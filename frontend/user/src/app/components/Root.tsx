@@ -1,5 +1,12 @@
-import React, { useState } from "react";
-import { Outlet, Link, useNavigate, useLocation } from "react-router";
+import React, { useEffect, useState } from "react";
+import {
+  Outlet,
+  Link,
+  useNavigate,
+  useLocation,
+  useNavigationType,
+  ScrollRestoration,
+} from "react-router";
 import { MessageCircle, Phone, CheckCircle2 } from "lucide-react";
 import Navbar, { AuthContext as NavAuthContext } from "./Navbar";
 import Footer from "./Footer";
@@ -15,6 +22,15 @@ export default function Root() {
   const { settings } = usePublicSettings();
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+
+  useEffect(() => {
+    if (navigationType !== "POP" && !location.hash) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }, [location.key, location.pathname, location.search, location.hash, navigationType]);
 
   const isDedicatedAICounselor = location.pathname.startsWith("/ai-counselor");
 
@@ -74,6 +90,7 @@ export default function Root() {
         />
 
         <VerificationReminderManager />
+        <ScrollRestoration />
       </div>
     </NavAuthContext.Provider>
   );
