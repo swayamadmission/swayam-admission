@@ -11,6 +11,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { bannersApi, BannerItem } from "../../../api/banners.api";
+import { resolveThumbnailUrl } from "../../../api/study-materials.api";
 
 interface PageBannerSliderProps {
   slot: string;
@@ -145,13 +146,13 @@ export default function PageBannerSlider({
       >
         {/* Banner Media Item */}
         <div className="absolute inset-0 w-full h-full overflow-hidden">
-          {currentBanner.mediaType === "VIDEO" && currentBanner.videoUrl ? (
+          {currentBanner.mediaType === "VIDEO" && resolveThumbnailUrl(currentBanner.videoUrl) ? (
             <video
               ref={(el) => {
                 videoRefs.current[currentBanner.id] = el;
               }}
               key={`vid-${currentBanner.id}`}
-              src={currentBanner.videoUrl}
+              src={resolveThumbnailUrl(currentBanner.videoUrl) || ""}
               className="w-full h-full object-cover object-center"
               autoPlay
               muted
@@ -160,10 +161,10 @@ export default function PageBannerSlider({
               preload="metadata"
               onError={() => handleMediaError(currentBanner.id)}
             />
-          ) : currentBanner.imageUrl ? (
+          ) : resolveThumbnailUrl(currentBanner.imageUrl) ? (
             <img
               key={`img-${currentBanner.id}`}
-              src={currentBanner.imageUrl}
+              src={resolveThumbnailUrl(currentBanner.imageUrl) || ""}
               alt={currentBanner.title || "Swayam Admission Banner"}
               className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.01]"
               loading={currentIndex === 0 ? "eager" : "lazy"}

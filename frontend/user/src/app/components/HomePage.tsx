@@ -201,6 +201,8 @@ export default function HomePage() {
   const { data: heroBannersRes } = useQuery({
     queryKey: ["banner_slot_HOME_HERO_VIDEO"],
     queryFn: () => bannersApi.getPublic("HOME_HERO_VIDEO"),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const DEFAULT_HERO_SLIDES: Array<{
@@ -256,6 +258,8 @@ export default function HomePage() {
   const { data: aiCounselorBannersRes } = useQuery({
     queryKey: ["banner_slot_HOME_AI_COUNSELOR"],
     queryFn: () => bannersApi.getPublic("HOME_AI_COUNSELOR"),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
   });
   const aiCounselorBanner: BannerItem | undefined = aiCounselorBannersRes?.data?.[0];
 

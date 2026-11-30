@@ -21,6 +21,9 @@ import {
   Loader2,
   Play,
   Film,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +32,8 @@ import {
   BannerDto,
   BannerQueryParams,
   SlotMetadata,
+  resolveBannerMediaUrl,
+  DEFAULT_HOME_HERO_SLIDES,
 } from "../../api/banners.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import BannerFormModal from "./BannerFormModal";
@@ -46,12 +51,21 @@ export default function BannersPage() {
   // Modal State
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState<BannerDto | null>(null);
+  const [modalDefaultSlot, setModalDefaultSlot] = useState<string | undefined>(undefined);
+  const [modalDefaultSortOrder, setModalDefaultSortOrder] = useState<number | undefined>(undefined);
 
   // Full Preview Modal State
   const [previewingBanner, setPreviewingBanner] = useState<BannerDto | null>(null);
 
   // Delete Confirmation State
   const [deletingBanner, setDeletingBanner] = useState<BannerDto | null>(null);
+  const [deletingDefaultIndex, setDeletingDefaultIndex] = useState<number | null>(null);
+  const [isMaterializingDefaults, setIsMaterializingDefaults] = useState(false);
+
+  const invalidateAllBanners = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin_banners"] });
+    queryClient.invalidateQueries({ queryKey: ["admin_hero_slider_banners"] });
+  };
 
   // 1. Slots Metadata Query
   const { data: slotsRes } = useQuery({
@@ -70,7 +84,18 @@ export default function BannersPage() {
     return params;
   }, [debouncedSearch, selectedSlot, selectedMediaType, selectedStatus]);
 
-  // 3. Banners List Query
+  // 3. Dedicated Home Page Hero Slider Query
+  const { data: heroSliderRes, isLoading: isLoadingHeroSlides } = useQuery({
+    queryKey: ["admin_hero_slider_banners"],
+    queryFn: () => bannersApi.findAll({ slot: "HOME_HERO_VIDEO", limit: 100 }),
+  });
+
+  const heroSliderBanners: BannerDto[] = useMemo(() => {
+    const items = heroSliderRes?.data?.items || [];
+    return [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }, [heroSliderRes]);
+
+  // 4. Banners List Query
   const {
     data: bannersRes,
     isLoading,
@@ -87,7 +112,7 @@ export default function BannersPage() {
   const toggleMutation = useMutation({
     mutationFn: (id: string) => bannersApi.toggleStatus(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_banners"] });
+      invalidateAllBanners();
       toast.success("Banner status toggled successfully!");
     },
     onError: (err: any) => {
@@ -98,7 +123,7 @@ export default function BannersPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => bannersApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_banners"] });
+      invalidateAllBanners();
       setDeletingBanner(null);
       toast.success("Banner deleted successfully!");
     },
@@ -126,13 +151,91 @@ export default function BannersPage() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin_banners"] });
+      invalidateAllBanners();
       toast.success("Banner duplicated successfully!");
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || "Failed to duplicate banner");
     },
   });
+
+  const reorderHeroMutation = useMutation({
+    mutationFn: async ({
+      current,
+      target,
+      currentIndex,
+      targetIndex,
+    }: {
+      current: BannerDto;
+      target: BannerDto;
+      currentIndex: number;
+      targetIndex: number;
+    }) => {
+      const currentOrder =
+        current.sortOrder === target.sortOrder ? currentIndex : (current.sortOrder ?? currentIndex);
+      const targetOrder =
+        current.sortOrder === target.sortOrder ? targetIndex : (target.sortOrder ?? targetIndex);
+
+      await Promise.all([
+        bannersApi.update(current.id, { sortOrder: targetOrder }),
+        bannersApi.update(target.id, { sortOrder: currentOrder }),
+      ]);
+    },
+    onSuccess: () => {
+      invalidateAllBanners();
+      toast.success("Hero slide order updated!");
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || "Failed to reorder slides");
+    },
+  });
+
+  const materializeDefaultSlides = async (opts?: {
+    excludeIndex?: number;
+    editIndex?: number;
+  }) => {
+    try {
+      setIsMaterializingDefaults(true);
+      const slidesToCreate = DEFAULT_HOME_HERO_SLIDES.filter(
+        (_, idx) => idx !== opts?.excludeIndex
+      );
+
+      const created: BannerDto[] = [];
+      for (let i = 0; i < slidesToCreate.length; i++) {
+        const s = slidesToCreate[i];
+        const res = await bannersApi.create({
+          slot: "HOME_HERO_VIDEO",
+          mediaType: "IMAGE",
+          title: s.title,
+          imageUrl: s.imageUrl,
+          buttonUrl: s.buttonUrl,
+          sortOrder: i,
+          priority: 0,
+          status: "ACTIVE",
+          isActive: true,
+        });
+        created.push(res.data);
+      }
+
+      invalidateAllBanners();
+
+      if (opts?.editIndex !== undefined && created[opts.editIndex]) {
+        setEditingBanner(created[opts.editIndex]);
+        setModalDefaultSlot("HOME_HERO_VIDEO");
+        setModalDefaultSortOrder(undefined);
+        setIsFormOpen(true);
+      } else if (opts?.excludeIndex !== undefined) {
+        setDeletingDefaultIndex(null);
+        toast.success("Default slide removed and remaining slides saved!");
+      } else {
+        toast.success("Default 3 hero slides imported for editing!");
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to save default slides");
+    } finally {
+      setIsMaterializingDefaults(false);
+    }
+  };
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -232,6 +335,253 @@ export default function BannersPage() {
           <p className="text-2xl font-bold text-slate-900">{stats.slotsCovered} / {slotsList.length || 13}</p>
           <span className="text-[11px] text-slate-500 mt-0.5 block">Slots with live media</span>
         </div>
+      </div>
+
+      {/* Dedicated Home Page Hero Image Slider Manager */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#E8F3EC] text-[#4A7B5B] flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold text-slate-900">
+                  Home Page Hero Image Slider
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {heroSliderBanners.length > 0
+                    ? `${heroSliderBanners.filter((b) => b.isActive).length} Active / ${heroSliderBanners.length} Total`
+                    : "3 Default Slides Active"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Update, add, reorder, or remove the sliding banner images displayed on the Home Page hero section (4:3 showcase).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {heroSliderBanners.length === 0 && (
+              <button
+                type="button"
+                disabled={isMaterializingDefaults}
+                onClick={() => materializeDefaultSlides()}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {isMaterializingDefaults ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>Import Default 3 Slides</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingBanner(null);
+                setModalDefaultSlot("HOME_HERO_VIDEO");
+                setModalDefaultSortOrder(
+                  heroSliderBanners.length > 0
+                    ? Math.max(...heroSliderBanners.map((b) => b.sortOrder ?? 0)) + 1
+                    : 0
+                );
+                setIsFormOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl bg-[#4A7B5B] hover:bg-[#3D664A] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Hero Slide</span>
+            </button>
+          </div>
+        </div>
+
+        {isLoadingHeroSlides ? (
+          <div className="flex items-center justify-center py-8 text-xs text-slate-500 gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-[#4A7B5B]" />
+            <span>Loading Home Page hero slides...</span>
+          </div>
+        ) : heroSliderBanners.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {heroSliderBanners.map((slide, idx) => {
+              const resolvedUrl = resolveBannerMediaUrl(slide.imageUrl || slide.image);
+              return (
+                <div
+                  key={slide.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden flex flex-col"
+                >
+                  <div
+                    onClick={() => setPreviewingBanner(slide)}
+                    className="relative aspect-[4/3] w-full bg-slate-900 overflow-hidden cursor-pointer group"
+                  >
+                    {resolvedUrl ? (
+                      <img
+                        src={resolvedUrl}
+                        alt={slide.title || `Slide ${idx + 1}`}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-500">
+                        <ImageIcon className="w-7 h-7" />
+                      </div>
+                    )}
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-bold">
+                      Slide #{idx + 1}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleMutation.mutate(slide.id);
+                      }}
+                      className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        slide.isActive
+                          ? "bg-emerald-500/90 text-white border-emerald-400"
+                          : "bg-slate-800/85 text-slate-200 border-slate-600"
+                      }`}
+                    >
+                      {slide.isActive ? "Active" : "Inactive"}
+                    </button>
+                  </div>
+
+                  <div className="p-3 flex-1 flex flex-col justify-between gap-2.5 bg-white">
+                    <div>
+                      <div className="text-xs font-bold text-slate-800 truncate">
+                        {slide.title || "Untitled Hero Slide"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {slide.buttonUrl ? `Link: ${slide.buttonUrl}` : "No click link"}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0 || reorderHeroMutation.isPending}
+                          onClick={() =>
+                            reorderHeroMutation.mutate({
+                              current: slide,
+                              target: heroSliderBanners[idx - 1],
+                              currentIndex: idx,
+                              targetIndex: idx - 1,
+                            })
+                          }
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed"
+                          title="Move earlier"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            idx === heroSliderBanners.length - 1 ||
+                            reorderHeroMutation.isPending
+                          }
+                          onClick={() =>
+                            reorderHeroMutation.mutate({
+                              current: slide,
+                              target: heroSliderBanners[idx + 1],
+                              currentIndex: idx,
+                              targetIndex: idx + 1,
+                            })
+                          }
+                          className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed"
+                          title="Move later"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingBanner(slide);
+                            setModalDefaultSlot("HOME_HERO_VIDEO");
+                            setModalDefaultSortOrder(undefined);
+                            setIsFormOpen(true);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] hover:bg-[#d8ebdf] text-[11px] font-bold flex items-center gap-1 transition-colors"
+                        >
+                          <Edit className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingBanner(slide)}
+                          className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="rounded-xl bg-amber-50/80 border border-amber-200/80 px-3.5 py-2.5 text-[11px] text-amber-900">
+              Currently displaying the <strong>3 built-in default slides</strong> on the Home Page. Click <strong>Edit</strong> or <strong>Remove</strong> on any slide below to customize them directly, or click <strong>Add Hero Slide</strong> to upload your own banners.
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {DEFAULT_HOME_HERO_SLIDES.map((slide, idx) => (
+                <div
+                  key={slide.title}
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden flex flex-col"
+                >
+                  <div className="relative aspect-[4/3] w-full bg-slate-900 overflow-hidden">
+                    <img
+                      src={slide.imageUrl}
+                      alt={slide.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-bold">
+                      Slide #{idx + 1}
+                    </div>
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                      Built-in Default
+                    </span>
+                  </div>
+                  <div className="p-3 flex-1 flex flex-col justify-between gap-2.5 bg-white">
+                    <div>
+                      <div className="text-xs font-bold text-slate-800 truncate">
+                        {slide.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        Link: {slide.buttonUrl}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                      <button
+                        type="button"
+                        disabled={isMaterializingDefaults}
+                        onClick={() => materializeDefaultSlides({ editIndex: idx })}
+                        className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] hover:bg-[#d8ebdf] text-[11px] font-bold flex items-center gap-1 transition-colors disabled:opacity-50"
+                      >
+                        <Edit className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isMaterializingDefaults}
+                        onClick={() => setDeletingDefaultIndex(idx)}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] font-bold flex items-center gap-1 transition-colors disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Filter and Control Bar */}
@@ -373,9 +723,9 @@ export default function BannersPage() {
                       >
                         {b.mediaType === "VIDEO" ? (
                           <div className="w-full h-full flex items-center justify-center bg-slate-900 text-white relative">
-                            {b.videoUrl ? (
+                            {resolveBannerMediaUrl(b.videoUrl) ? (
                               <video
-                                src={b.videoUrl}
+                                src={resolveBannerMediaUrl(b.videoUrl) || ""}
                                 className="w-full h-full object-cover"
                                 preload="metadata"
                               />
@@ -384,9 +734,9 @@ export default function BannersPage() {
                               <Play className="w-5 h-5 text-white fill-white/80" />
                             </div>
                           </div>
-                        ) : b.imageUrl || b.image ? (
+                        ) : resolveBannerMediaUrl(b.imageUrl || b.image) ? (
                           <img
-                            src={b.imageUrl || b.image || ""}
+                            src={resolveBannerMediaUrl(b.imageUrl || b.image) || ""}
                             alt={b.title || "Banner"}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             onError={(e) => {
@@ -534,15 +884,15 @@ export default function BannersPage() {
                 className="w-full h-44 bg-slate-900 relative overflow-hidden cursor-pointer"
                 onClick={() => setPreviewingBanner(b)}
               >
-                {b.mediaType === "VIDEO" && b.videoUrl ? (
+                {b.mediaType === "VIDEO" && resolveBannerMediaUrl(b.videoUrl) ? (
                   <video
-                    src={b.videoUrl}
+                    src={resolveBannerMediaUrl(b.videoUrl) || ""}
                     className="w-full h-full object-cover"
                     preload="metadata"
                   />
-                ) : b.imageUrl || b.image ? (
+                ) : resolveBannerMediaUrl(b.imageUrl || b.image) ? (
                   <img
-                    src={b.imageUrl || b.image || ""}
+                    src={resolveBannerMediaUrl(b.imageUrl || b.image) || ""}
                     alt={b.title || "Banner"}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     onError={(e) => {
@@ -660,12 +1010,16 @@ export default function BannersPage() {
         <BannerFormModal
           isOpen={isFormOpen}
           banner={editingBanner}
+          defaultSlot={modalDefaultSlot}
+          defaultSortOrder={modalDefaultSortOrder}
           onClose={() => {
             setIsFormOpen(false);
             setEditingBanner(null);
+            setModalDefaultSlot(undefined);
+            setModalDefaultSortOrder(undefined);
           }}
           onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ["admin_banners"] });
+            invalidateAllBanners();
           }}
         />
       )}
@@ -690,7 +1044,7 @@ export default function BannersPage() {
                     : "1440 / 70",
                 height:
                   previewingBanner.slot === "HOME_HERO_VIDEO"
-                    ? "280px"
+                    ? "320px"
                     : "70px",
                 minHeight:
                   previewingBanner.slot === "HOME_HERO_VIDEO"
@@ -698,20 +1052,25 @@ export default function BannersPage() {
                     : "70px",
                 maxHeight:
                   previewingBanner.slot === "HOME_HERO_VIDEO"
-                    ? "360px"
+                    ? "380px"
                     : "70px",
               }}
             >
-              {previewingBanner.mediaType === "VIDEO" && previewingBanner.videoUrl ? (
+              {previewingBanner.mediaType === "VIDEO" &&
+              resolveBannerMediaUrl(previewingBanner.videoUrl) ? (
                 <video
-                  src={previewingBanner.videoUrl}
+                  src={resolveBannerMediaUrl(previewingBanner.videoUrl) || ""}
                   className="w-full h-full object-cover object-center"
                   controls
                   autoPlay
                 />
-              ) : previewingBanner.imageUrl || previewingBanner.image ? (
+              ) : resolveBannerMediaUrl(previewingBanner.imageUrl || previewingBanner.image) ? (
                 <img
-                  src={previewingBanner.imageUrl || previewingBanner.image || ""}
+                  src={
+                    resolveBannerMediaUrl(
+                      previewingBanner.imageUrl || previewingBanner.image
+                    ) || ""
+                  }
                   alt={previewingBanner.title || "Banner Preview"}
                   className="w-full h-full object-cover object-center"
                 />
@@ -719,10 +1078,11 @@ export default function BannersPage() {
                 <div className="text-white text-xs">No media URL</div>
               )}
 
-              {/* Title & CTA Overlay — Sleek row layout within 70px */}
-              {(previewingBanner.title ||
-                previewingBanner.subtitle ||
-                previewingBanner.buttonText) && (
+              {/* Title & CTA Overlay — Sleek row layout for strip banners */}
+              {previewingBanner.slot !== "HOME_HERO_VIDEO" &&
+                (previewingBanner.title ||
+                  previewingBanner.subtitle ||
+                  previewingBanner.buttonText) && (
                 <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/50 to-transparent flex items-center justify-between px-4 sm:px-8 text-white pointer-events-none">
                   <div className="flex items-center gap-2 min-w-0 pr-2 pointer-events-auto">
                     {previewingBanner.title && (
@@ -765,41 +1125,64 @@ export default function BannersPage() {
       )}
 
       {/* Delete Confirmation Modal */}
-      {deletingBanner && (
+      {(deletingBanner || deletingDefaultIndex !== null) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
             <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">Delete Banner</h3>
+            <h3 className="text-lg font-bold text-slate-900 mb-1">
+              {deletingDefaultIndex !== null ? "Remove Default Hero Slide" : "Delete Banner"}
+            </h3>
             <p className="text-xs text-slate-500 mb-6">
-              Are you sure you want to delete this banner for slot{" "}
-              <span className="font-semibold text-slate-700">
-                "{getSlotLabel(deletingBanner.slot)}"
-              </span>
-              ? This action cannot be undone.
+              {deletingDefaultIndex !== null ? (
+                <>
+                  Remove{" "}
+                  <span className="font-semibold text-slate-700">
+                    "{DEFAULT_HOME_HERO_SLIDES[deletingDefaultIndex]?.title}"
+                  </span>{" "}
+                  from the Home Page Hero Slider? The remaining default slides will stay active.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete this banner for slot{" "}
+                  <span className="font-semibold text-slate-700">
+                    "{getSlotLabel(deletingBanner!.slot)}"
+                  </span>
+                  ? This action cannot be undone.
+                </>
+              )}
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setDeletingBanner(null)}
+                onClick={() => {
+                  setDeletingBanner(null);
+                  setDeletingDefaultIndex(null);
+                }}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => deleteMutation.mutate(deletingBanner.id)}
-                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  if (deletingDefaultIndex !== null) {
+                    materializeDefaultSlides({ excludeIndex: deletingDefaultIndex });
+                  } else if (deletingBanner) {
+                    deleteMutation.mutate(deletingBanner.id);
+                  }
+                }}
+                disabled={deleteMutation.isPending || isMaterializingDefaults}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors flex items-center gap-1.5 shadow"
               >
-                {deleteMutation.isPending ? (
+                {deleteMutation.isPending || isMaterializingDefaults ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Deleting...</span>
+                    <span>Removing...</span>
                   </>
                 ) : (
-                  <span>Delete Banner</span>
+                  <span>{deletingDefaultIndex !== null ? "Remove Slide" : "Delete Banner"}</span>
                 )}
               </button>
             </div>

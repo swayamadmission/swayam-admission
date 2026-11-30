@@ -20,12 +20,15 @@ import {
   BannerDto,
   CreateBannerPayload,
   SlotMetadata,
+  resolveBannerMediaUrl,
 } from "../../api/banners.api";
 
 interface BannerFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   banner?: BannerDto | null;
+  defaultSlot?: string;
+  defaultSortOrder?: number;
   onSuccess: () => void;
 }
 
@@ -42,12 +45,12 @@ const DEFAULT_SLOTS: SlotMetadata[] = [
   },
   {
     slot: "HOME_HERO_VIDEO",
-    label: "Home Page — Hero Video Showcase",
+    label: "Home Page — Hero Image Showcase",
     page: "Home Page",
-    location: "Hero section upper-left showcase",
+    location: "Hero section upper-left image showcase",
     recommendedDimensions: "1280 × 960 px / 1600 × 1200 px",
     aspectRatio: "4:3",
-    supportsVideo: true,
+    supportsVideo: false,
     supportsImage: true,
   },
   {
@@ -176,6 +179,8 @@ export default function BannerFormModal({
   isOpen,
   onClose,
   banner,
+  defaultSlot,
+  defaultSortOrder,
   onSuccess,
 }: BannerFormModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -218,7 +223,7 @@ export default function BannerFormModal({
   // Sync when editing
   useEffect(() => {
     if (banner) {
-      setSlot(banner.slot || "HOME_TOP");
+      setSlot(banner.slot || defaultSlot || "HOME_TOP");
       setMediaType(banner.mediaType || (banner.videoUrl ? "VIDEO" : "IMAGE"));
       setTitle(banner.title || "");
       setSubtitle(banner.subtitle || "");
@@ -233,7 +238,7 @@ export default function BannerFormModal({
       setEndDate(banner.endDate ? banner.endDate.slice(0, 10) : "");
       setIsActive(banner.isActive ?? true);
     } else {
-      setSlot("HOME_TOP");
+      setSlot(defaultSlot || "HOME_TOP");
       setMediaType("IMAGE");
       setTitle("");
       setSubtitle("");
@@ -242,17 +247,27 @@ export default function BannerFormModal({
       setButtonText("");
       setButtonUrl("");
       setOpenInNewTab(false);
-      setSortOrder(0);
+      setSortOrder(defaultSortOrder ?? 0);
       setPriority(0);
       setStartDate("");
       setEndDate("");
       setIsActive(true);
     }
     setPreviewTab("edit");
-  }, [banner, isOpen]);
+  }, [banner, isOpen, defaultSlot, defaultSortOrder]);
 
   const selectedSlotMeta =
     slotsList.find((s) => s.slot === slot) || DEFAULT_SLOTS[0];
+  const isHeroSliderSlot = slot === "HOME_HERO_VIDEO";
+  const resolvedPreviewVideoUrl = resolveBannerMediaUrl(videoUrl);
+  const resolvedPreviewImageUrl = resolveBannerMediaUrl(imageUrl);
+
+  // Enforce image mode when the selected slot only supports images
+  useEffect(() => {
+    if (!selectedSlotMeta.supportsVideo && mediaType === "VIDEO") {
+      setMediaType("IMAGE");
+    }
+  }, [selectedSlotMeta.supportsVideo, mediaType]);
 
   // Handle direct file upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -438,34 +453,31 @@ export default function BannerFormModal({
                 </button>
               </div>
 
-              {/* Banner Preview Frame — standard 1440 × 70 px strip */}
+              {/* Banner Preview Frame */}
               <div
                 className={`w-full transition-all duration-300 rounded-xl overflow-hidden shadow-lg border border-slate-200 bg-slate-900 relative ${
-                  previewDevice === "mobile" ? "max-w-sm" : "max-w-2xl"
+                  previewDevice === "mobile" ? "max-w-sm" : isHeroSliderSlot ? "max-w-md" : "max-w-2xl"
                 }`}
                 style={{
-                  aspectRatio:
-                    slot === "HOME_HERO_VIDEO"
-                      ? "4 / 3"
-                      : "1440 / 70",
-                  height: slot === "HOME_HERO_VIDEO" ? "220px" : "70px",
-                  minHeight: slot === "HOME_HERO_VIDEO" ? "180px" : "70px",
-                  maxHeight: slot === "HOME_HERO_VIDEO" ? "300px" : "70px",
+                  aspectRatio: isHeroSliderSlot ? "4 / 3" : "1440 / 70",
+                  height: isHeroSliderSlot ? "260px" : "70px",
+                  minHeight: isHeroSliderSlot ? "200px" : "70px",
+                  maxHeight: isHeroSliderSlot ? "320px" : "70px",
                 }}
               >
                 {/* Media layer */}
-                {mediaType === "VIDEO" && videoUrl ? (
+                {mediaType === "VIDEO" && resolvedPreviewVideoUrl ? (
                   <video
-                    src={videoUrl}
+                    src={resolvedPreviewVideoUrl}
                     className="w-full h-full object-cover object-center"
                     autoPlay
                     loop
                     muted
                     playsInline
                   />
-                ) : imageUrl ? (
+                ) : resolvedPreviewImageUrl ? (
                   <img
-                    src={imageUrl}
+                    src={resolvedPreviewImageUrl}
                     alt={title || "Banner Preview"}
                     className="w-full h-full object-cover object-center"
                     onError={(e) => {
@@ -478,8 +490,8 @@ export default function BannerFormModal({
                   </div>
                 )}
 
-                {/* Horizontal Content Overlay within 70px height */}
-                {(title || subtitle || buttonText) && (
+                {/* Horizontal Content Overlay for strip banners (Hero image slider shows clean image) */}
+                {!isHeroSliderSlot && (title || subtitle || buttonText) && (
                   <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/50 to-transparent flex items-center justify-between px-3 sm:px-6 text-white pointer-events-none">
                     <div className="flex items-center gap-2 min-w-0 pr-2 pointer-events-auto">
                       {title && (
@@ -511,6 +523,12 @@ export default function BannerFormModal({
                 <div className="absolute top-1.5 left-2 bg-slate-950/80 backdrop-blur-md text-white text-[9px] font-semibold px-2 py-0.5 rounded-full border border-white/10">
                   {selectedSlotMeta.label}
                 </div>
+
+                {isHeroSliderSlot && buttonUrl && (
+                  <div className="absolute bottom-2 left-2 bg-slate-950/80 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full border border-white/10">
+                    Click link: {buttonUrl}
+                  </div>
+                )}
               </div>
 
               <p className="text-xs text-slate-500 mt-4 text-center">
@@ -564,19 +582,33 @@ export default function BannerFormModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setMediaType("VIDEO")}
+                      disabled={!selectedSlotMeta.supportsVideo}
+                      onClick={() => {
+                        if (selectedSlotMeta.supportsVideo) setMediaType("VIDEO");
+                      }}
                       className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all ${
-                        mediaType === "VIDEO"
+                        !selectedSlotMeta.supportsVideo
+                          ? "opacity-40 cursor-not-allowed text-slate-400"
+                          : mediaType === "VIDEO"
                           ? "bg-white text-[#4A7B5B] shadow-sm"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
+                      title={
+                        selectedSlotMeta.supportsVideo
+                          ? "Use video media"
+                          : "This slot supports image banners only"
+                      }
                     >
                       <VideoIcon className="w-4 h-4" />
                       <span>Video Slot</span>
                     </button>
                   </div>
                   <div className="mt-1.5 text-[11px] text-slate-500">
-                    {mediaType === "VIDEO" ? "Autoplay video background" : "Responsive JPG, PNG or WebP banner (1440 × 70)"}
+                    {mediaType === "VIDEO"
+                      ? "Autoplay video background"
+                      : isHeroSliderSlot
+                      ? "4:3 hero slider image (multiple active banners auto-slide)"
+                      : `Responsive JPG, PNG or WebP banner (${selectedSlotMeta.recommendedDimensions})`}
                   </div>
                 </div>
               </div>
@@ -652,7 +684,7 @@ export default function BannerFormModal({
                       </div>
                       {mediaType === "VIDEO" ? (
                         <input
-                          type="url"
+                          type="text"
                           value={videoUrl}
                           onChange={(e) => setVideoUrl(e.target.value)}
                           placeholder="https://example.com/banner.mp4 or /uploads/..."
@@ -660,7 +692,7 @@ export default function BannerFormModal({
                         />
                       ) : (
                         <input
-                          type="url"
+                          type="text"
                           value={imageUrl}
                           onChange={(e) => setImageUrl(e.target.value)}
                           placeholder="https://images.unsplash.com/... or /uploads/..."
@@ -686,13 +718,17 @@ export default function BannerFormModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Banner Title (Optional)
+                    {isHeroSliderSlot ? "Slide Title / Image Alt Text (Optional)" : "Banner Title (Optional)"}
                   </label>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Accelerate Your Higher Education Journey"
+                    placeholder={
+                      isHeroSliderSlot
+                        ? "e.g. Swayam Admission Counseling"
+                        : "e.g. Accelerate Your Higher Education Journey"
+                    }
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/30 focus:border-[#4A7B5B]"
                   />
                 </div>
@@ -734,13 +770,13 @@ export default function BannerFormModal({
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Button Destination URL / Route
+                      {isHeroSliderSlot ? "Slide Click Redirect URL / Route" : "Button Destination URL / Route"}
                     </label>
                     <input
                       type="text"
                       value={buttonUrl}
                       onChange={(e) => setButtonUrl(e.target.value)}
-                      placeholder="e.g. /colleges or /scholarships"
+                      placeholder="e.g. /apply-now, /colleges or /scholarships"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/30 focus:border-[#4A7B5B]"
                     />
                   </div>
