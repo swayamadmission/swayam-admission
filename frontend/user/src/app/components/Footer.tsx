@@ -5,41 +5,17 @@ import {
   Mail,
   MapPin,
   MessageCircle,
-  Facebook,
-  Instagram,
-  Youtube,
-  Twitter,
-  Linkedin,
-  Github,
   ArrowRight,
 } from "lucide-react";
 import logoImg from "../../assets/SA_logo-removebg-preview.png";
+import githubIcon from "../../assets/social/github.png";
+import instagramIcon from "../../assets/social/instagram.png";
+import linkedinIcon from "../../assets/social/linkedin.png";
+import redditIcon from "../../assets/social/reddit.png";
+import telegramIcon from "../../assets/social/telegram.png";
+import whatsappIcon from "../../assets/social/whatsapp.png";
+import youtubeIcon from "../../assets/social/youtube.png";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
-
-// Clean custom SVG icons for platforms not built into lucide
-function RedditIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.56 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.703zM9.25 12C8.56 12 8 12.56 8 13.25c0 .688.56 1.25 1.25 1.25.688 0 1.25-.562 1.25-1.25 0-.69-.562-1.25-1.25-1.25zm5.5 0c-.69 0-1.25.56-1.25 1.25 0 .688.56 1.25 1.25 1.25.688 0 1.25-.562 1.25-1.25 0-.69-.562-1.25-1.25-1.25zm-5.465 4.015a.51.51 0 0 0-.094.708c.573.743 1.62 1.152 2.809 1.152 1.189 0 2.236-.409 2.809-1.152a.512.512 0 0 0-.094-.708.513.513 0 0 0-.71.094c-.42.544-1.196.844-2.005.844-.809 0-1.585-.3-2.005-.844a.513.513 0 0 0-.71-.094z" />
-    </svg>
-  );
-}
-
-function TelegramIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.458c.538-.196 1.006.128.832.939z" />
-    </svg>
-  );
-}
-
-function DiscordIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.893.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-    </svg>
-  );
-}
 
 export default function Footer() {
   const { settings } = usePublicSettings();
@@ -66,15 +42,41 @@ export default function Footer() {
     : "";
 
   const socialLinks = [
-    { name: "Instagram", url: settings.social?.instagram, icon: Instagram },
-    { name: "Facebook", url: settings.social?.facebook, icon: Facebook },
-    { name: "YouTube", url: settings.social?.youtube, icon: Youtube },
-    { name: "LinkedIn", url: settings.social?.linkedin, icon: Linkedin },
-    { name: "X", url: settings.social?.x, icon: Twitter },
-    { name: "GitHub", url: settings.social?.github, icon: Github },
-    { name: "Reddit", url: settings.social?.reddit, icon: RedditIcon },
-    { name: "Telegram", url: telegramHref, icon: TelegramIcon },
-    { name: "Discord", url: settings.social?.discord, icon: DiscordIcon },
+    {
+      name: "Instagram",
+      url: settings.social?.instagram || "https://www.instagram.com/swayamadmission",
+      iconSrc: instagramIcon,
+    },
+    {
+      name: "YouTube",
+      url: settings.social?.youtube || "https://www.youtube.com/@swayamadmission",
+      iconSrc: youtubeIcon,
+    },
+    {
+      name: "LinkedIn",
+      url: settings.social?.linkedin || "https://www.linkedin.com/company/swayamadmission",
+      iconSrc: linkedinIcon,
+    },
+    {
+      name: "WhatsApp",
+      url: whatsappHref,
+      iconSrc: whatsappIcon,
+    },
+    {
+      name: "Telegram",
+      url: telegramHref || "https://t.me/swayamadmission",
+      iconSrc: telegramIcon,
+    },
+    {
+      name: "Reddit",
+      url: settings.social?.reddit || "https://www.reddit.com/user/swayamadmission/",
+      iconSrc: redditIcon,
+    },
+    {
+      name: "GitHub",
+      url: settings.social?.github || "https://github.com/swayamadmission",
+      iconSrc: githubIcon,
+    },
   ].filter((item) => item.url && item.url.trim().length > 0);
 
   return (
@@ -172,10 +174,10 @@ export default function Footer() {
               {settings.primaryAudience || "Students seeking admission guidance across India."}
             </p>
 
-            {/* Outlined Square Social Icons */}
+            {/* Clickable Social Media Icons */}
             {socialLinks.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {socialLinks.map(({ name, url, icon: Icon }) => (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {socialLinks.map(({ name, url, iconSrc }) => (
                   <a
                     key={name}
                     href={url}
@@ -183,9 +185,14 @@ export default function Footer() {
                     rel="noopener noreferrer"
                     aria-label={name}
                     title={name}
-                    className="w-8 h-8 rounded-lg border border-slate-300/80 bg-white/80 backdrop-blur-xs flex items-center justify-center text-slate-700 hover:border-slate-900 hover:text-slate-900 hover:bg-white transition-all shadow-2xs"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7B5B] focus-visible:ring-offset-2"
                   >
-                    <Icon size={14} />
+                    <img
+                      src={iconSrc}
+                      alt={name}
+                      className="w-9 h-9 object-contain select-none"
+                      loading="lazy"
+                    />
                   </a>
                 ))}
               </div>

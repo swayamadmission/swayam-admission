@@ -505,7 +505,7 @@ export default function HomePage() {
 
             {/* RIGHT / BELOW BANNER ON MOBILE - EXISTING CONTENT */}
             <div className="order-2 text-center lg:text-left animate-[fadeIn_0.8s_ease-out_0.2s_both] relative z-30">
-              <h1 style={{ fontSize:"clamp(28px,5vw,52px)", fontWeight:800, lineHeight:1.15, color:"#4A7B5B" }} className="mb-5">
+              <h1 style={{ fontFamily:"'Gagalin', sans-serif", fontSize:"clamp(28px,5vw,52px)", fontWeight:400, lineHeight:1.15, letterSpacing:"0.02em", color:"#4A7B5B" }} className="mb-5">
                 Find Your Dream College{" "}
                 <span style={{ color:"#4A7B5B" }}>with Smart AI</span>{" "}
                 Guidance

@@ -137,6 +137,11 @@
     font-size: var(--font-size);
   }
 
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Gagalin', sans-serif;
+    letter-spacing: 0.02em;
+  }
+
   h1 {
     font-size: var(--text-2xl);
     font-weight: var(--font-weight-medium);
