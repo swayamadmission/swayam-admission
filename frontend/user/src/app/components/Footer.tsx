@@ -8,6 +8,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import logoImg from "../../assets/SA_logo-removebg-preview.png";
+import footerBgImg from "../../assets/footer-bg.webp";
 import githubIcon from "../../assets/social/github.png";
 import instagramIcon from "../../assets/social/instagram.png";
 import linkedinIcon from "../../assets/social/linkedin.png";
@@ -84,63 +85,20 @@ export default function Footer() {
       className="relative overflow-hidden border-t border-slate-200/80"
       style={{ backgroundColor: "#F6F7F9" }}
     >
-      {/* Decorative Brand #4A7B5B Grainy Horizon Waves */}
+      {/* Footer Background Image */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Soft upper #4A7B5B tint wash */}
+        <img
+          src={footerBgImg}
+          alt=""
+          className="w-full h-full object-cover object-bottom"
+        />
         <div
-          className="absolute inset-x-0 top-0 h-56"
+          className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 75% 80% at 15% 0%, rgba(74, 123, 91, 0.14) 0%, transparent 65%), radial-gradient(ellipse 65% 70% at 85% 5%, rgba(74, 123, 91, 0.10) 0%, transparent 65%)",
+              "linear-gradient(to bottom, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.68) 55%, rgba(248, 250, 252, 0.58) 100%)",
           }}
         />
-
-        {/* Bottom layered #4A7B5B brand wave hills */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-56 sm:h-72 opacity-95"
-          style={{
-            background:
-              "radial-gradient(ellipse 65% 85% at 12% 100%, rgba(74, 123, 91, 0.62) 0%, rgba(74, 123, 91, 0.28) 45%, transparent 75%), radial-gradient(ellipse 55% 90% at 48% 100%, rgba(56, 98, 70, 0.56) 0%, rgba(74, 123, 91, 0.24) 50%, transparent 78%), radial-gradient(ellipse 60% 88% at 84% 100%, rgba(74, 123, 91, 0.60) 0%, rgba(98, 150, 116, 0.28) 45%, transparent 76%), radial-gradient(ellipse 45% 70% at 62% 72%, rgba(135, 183, 151, 0.30) 0%, transparent 70%), radial-gradient(ellipse 50% 70% at 28% 68%, rgba(74, 123, 91, 0.24) 0%, transparent 72%)",
-          }}
-        />
-
-        {/* SVG flowing ridge waves in #4A7B5B shades */}
-        <svg
-          className="absolute inset-x-0 bottom-0 w-full h-44 sm:h-60 opacity-65 mix-blend-multiply"
-          viewBox="0 0 1440 320"
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id="swayamFooterWave1" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#87B797" stopOpacity="0.6" />
-              <stop offset="35%" stopColor="#4A7B5B" stopOpacity="0.72" />
-              <stop offset="70%" stopColor="#629674" stopOpacity="0.65" />
-              <stop offset="100%" stopColor="#4A7B5B" stopOpacity="0.78" />
-            </linearGradient>
-            <linearGradient id="swayamFooterWave2" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#4A7B5B" stopOpacity="0.8" />
-              <stop offset="40%" stopColor="#3B644A" stopOpacity="0.72" />
-              <stop offset="75%" stopColor="#629674" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="#4A7B5B" stopOpacity="0.82" />
-            </linearGradient>
-          </defs>
-          <path
-            fill="url(#swayamFooterWave1)"
-            d="M0,192 C240,110 420,250 690,158 C940,72 1180,195 1440,122 L1440,320 L0,320 Z"
-          />
-          <path
-            fill="url(#swayamFooterWave2)"
-            d="M0,248 C280,175 510,285 780,210 C1020,145 1230,245 1440,188 L1440,320 L0,320 Z"
-          />
-        </svg>
-
-        {/* Fine paper/film grain texture overlay */}
-        <svg className="absolute inset-0 w-full h-full opacity-[0.14]" aria-hidden="true">
-          <filter id="swayamFooterNoise">
-            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#swayamFooterNoise)" />
-        </svg>
       </div>
 
       {/* Main Content Area */}
@@ -155,7 +113,14 @@ export default function Footer() {
                 className="h-9 w-auto"
               />
               <div>
-                <div className="text-[16px] font-extrabold text-slate-900 leading-tight">
+                <div
+                  className="text-[18px] text-slate-900 leading-tight"
+                  style={{
+                    fontFamily: "'Gagalin', sans-serif",
+                    fontWeight: 400,
+                    letterSpacing: "0.03em",
+                  }}
+                >
                   {brandName}
                 </div>
                 <div

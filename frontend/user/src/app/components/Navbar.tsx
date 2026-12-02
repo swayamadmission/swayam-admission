@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, createContext, useContext } from "r
 import { Link, useLocation, useNavigate } from "react-router";
 import { Menu, X, UserCircle, BookOpen, GraduationCap, MapPin, FileText, Award, Newspaper, Bell, ChevronRight, Sparkles, ArrowRight, LogOut } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import logoImg from "../../assets/SA_logo-removebg-preview.png";
+import logoImg from "../../assets/SA_logo.jpg";
 import { notificationsApi } from "../../api/notifications.api";
 import { useAuth as useUserAuth } from "../../context/AuthContext";
 import { useUserLiveSync } from "../../hooks/useUserLiveSync";
@@ -135,9 +135,21 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <img src={settings.logo || logoImg} alt={settings.brandName || settings.platformName || "Swayam Admission"} className="h-9 w-auto" />
+            <img
+              src={settings.logo || logoImg}
+              alt={settings.brandName || settings.platformName || "Swayam Admission"}
+              className="h-10 w-10 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15"
+            />
             <div className="hidden sm:block leading-tight">
-              <div style={{ fontSize: "14px", fontWeight: 700, color: settings.primaryColor || "#4A7B5B" }}>
+              <div
+                style={{
+                  fontFamily: "'Gagalin', sans-serif",
+                  fontSize: "17px",
+                  fontWeight: 400,
+                  letterSpacing: "0.03em",
+                  color: settings.primaryColor || "#4A7B5B",
+                }}
+              >
                 {settings.brandName || settings.platformName || "Swayam Admission"}
               </div>
               <div style={{ fontSize: "9px", color: "#64748b", fontWeight: 500 }}>
@@ -319,11 +331,16 @@ export default function Navbar() {
               <img
                 src={settings.logo || logoImg}
                 alt={settings.brandName || settings.platformName || "Swayam Admission"}
-                className="h-8 w-auto"
+                className="h-9 w-9 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15"
               />
               <span
-                className="font-extrabold text-sm tracking-tight"
-                style={{ color: settings.primaryColor || "#4A7B5B" }}
+                className="text-base tracking-wide"
+                style={{
+                  fontFamily: "'Gagalin', sans-serif",
+                  fontWeight: 400,
+                  letterSpacing: "0.03em",
+                  color: settings.primaryColor || "#4A7B5B",
+                }}
               >
                 {settings.brandName || settings.platformName || "Swayam Admission"}
               </span>
