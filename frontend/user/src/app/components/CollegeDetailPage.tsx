@@ -22,7 +22,7 @@ import {
   Bookmark,
 } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
-import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi } from "../../api/colleges.api";
@@ -221,8 +221,8 @@ export default function CollegeDetailPage() {
                   )}
                   {matchData?.matchScore && (
                     <span
-                      style={{ background: ZIAF_GRADIENT, fontSize: "11px", fontWeight: 800 }}
-                      className="px-2.5 py-0.5 rounded-full text-white inline-flex items-center gap-1.5 shadow-xs"
+                      style={{ ...ZIAF_GLASS_STYLE, fontSize: "11px", fontWeight: 800 }}
+                      className="px-2.5 py-0.5 rounded-full text-[#214430] inline-flex items-center gap-1.5 shadow-xs"
                     >
                       <ZiafAiLogo size="xs" variant="outline" /> {matchData.matchScore}% Ziaf AI Match
                     </span>
@@ -771,20 +771,20 @@ export default function CollegeDetailPage() {
 
             {/* AI Admission Guidance Card */}
             <div
-              style={{ background: ZIAF_GRADIENT }}
-              className="rounded-2xl p-5 text-white shadow-md"
+              style={ZIAF_GLASS_STYLE}
+              className="rounded-2xl p-5 text-[#214430]"
             >
               <div className="flex items-center gap-2 mb-2.5">
                 <ZiafAiLogo size="sm" variant="outline" />
-                <span className="font-bold text-sm text-white">Ziaf AI Match</span>
+                <span className="font-bold text-sm text-[#1F3B2B]">Ziaf AI Match</span>
               </div>
-              <p className="text-white/90 text-xs leading-relaxed mb-4">
+              <p className="text-[#355342] text-xs leading-relaxed mb-4">
                 {matchData?.matchReason ||
                   `Ziaf AI analyzed ${apiCollege.name}'s curriculum, placement trends, and fee affordability to give you personalized guidance.`}
               </p>
               <Link
                 to="/ai-counselor"
-                className="w-full flex items-center justify-center gap-2 py-2.5 bg-white text-[#0e6b9e] rounded-xl font-bold text-xs hover:bg-sky-50 transition-colors shadow-sm"
+                className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#4A7B5B] text-white rounded-xl font-bold text-xs hover:bg-[#3d664b] transition-colors shadow-sm"
               >
                 Ask Ziaf AI about this College
               </Link>

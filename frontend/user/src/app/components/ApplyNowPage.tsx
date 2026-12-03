@@ -22,7 +22,7 @@ import {
   Gift,
 } from "lucide-react";
 import { leadsApi } from "../../api/leads.api";
-import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { applicationsApi } from "../../api/applications.api";
 import { geographyApi, StateItem, DistrictItem } from "../../api/geography.api";
 import { coursesApi, Course, CourseBranch } from "../../api/courses.api";
@@ -1549,8 +1549,8 @@ export default function ApplyNowPage() {
                     </a>
                     <Link
                       to="/ai-counselor"
-                      style={{ background: ZIAF_GRADIENT }}
-                      className="flex-1 flex items-center justify-center gap-2 py-2.5 text-white rounded-xl hover:opacity-95 transition-opacity text-xs font-bold shadow-sm"
+                      style={ZIAF_GLASS_STYLE}
+                      className="flex-1 flex items-center justify-center gap-2 py-2.5 text-[#214430] rounded-xl hover:opacity-95 transition-opacity text-xs font-bold shadow-sm"
                     >
                       <ZiafAiLogo size="xs" variant="outline" /> Ask Ziaf AI
                     </Link>
