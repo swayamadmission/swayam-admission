@@ -1,20 +1,10 @@
 import React from "react";
 
 export const ZIAF_GRADIENT =
-  "linear-gradient(135deg, rgba(232, 243, 236, 0.92) 0%, rgba(255, 255, 255, 0.78) 48%, rgba(217, 236, 224, 0.94) 100%)";
+  "linear-gradient(135deg, #43B5F5 0%, #08BD53 36%, #903C5A 72%, #F8CF98 100%)";
 
 export const ZIAF_SURFACE_WASH =
-  "linear-gradient(180deg, rgba(232, 243, 236, 0.65) 0%, rgba(255, 255, 255, 0.76) 46%, rgba(232, 243, 236, 0.94) 100%)";
-
-export const ZIAF_GLASS_STYLE: React.CSSProperties = {
-  backgroundColor: "rgba(232, 243, 236, 0.84)",
-  backgroundImage: ZIAF_GRADIENT,
-  backdropFilter: "blur(20px) saturate(165%)",
-  WebkitBackdropFilter: "blur(20px) saturate(165%)",
-  border: "1px solid rgba(74, 123, 91, 0.24)",
-  boxShadow:
-    "0 10px 32px rgba(74, 123, 91, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.88)",
-};
+  "linear-gradient(180deg, #FFFFFF 58%, rgba(67, 181, 245, 0.08) 80%, rgba(8, 189, 83, 0.06) 91%, rgba(248, 207, 152, 0.14) 100%)";
 
 export function ZiafAiLogo({
   size = "sm",
@@ -45,18 +35,13 @@ export function ZiafAiLogo({
     <span
       style={
         variant === "gradient"
-          ? ZIAF_GLASS_STYLE
-          : {
-              background: "rgba(74, 123, 91, 0.12)",
-              backdropFilter: "blur(10px)",
-              WebkitBackdropFilter: "blur(10px)",
-              border: "1px solid rgba(74, 123, 91, 0.24)",
-            }
+          ? { background: ZIAF_GRADIENT }
+          : { background: "rgba(255, 255, 255, 0.18)" }
       }
-      className={`${outerBox} inline-flex items-center justify-center shrink-0 text-[#214430] shadow-xs`}
+      className={`${outerBox} inline-flex items-center justify-center shrink-0 text-white shadow-xs`}
     >
       <span
-        className={`${innerBox} border-[#214430]/80 font-black tracking-tight inline-flex items-center justify-center leading-none`}
+        className={`${innerBox} border-white/95 font-black tracking-tight inline-flex items-center justify-center leading-none`}
       >
         AI
       </span>

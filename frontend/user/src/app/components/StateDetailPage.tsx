@@ -14,7 +14,7 @@ import { geographyApi } from "../../api/geography.api";
 
 import { scholarshipsApi, Scholarship } from "../../api/scholarships.api";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 
 const TABS = ["Overview", "Colleges", "Scholarships", "Exam", "Cities", "Updates"];
 
@@ -755,13 +755,13 @@ export default function StateDetailPage() {
               </div>
             </div>
 
-            <div style={ZIAF_GLASS_STYLE} className="rounded-2xl p-5">
+            <div style={{ background: ZIAF_GRADIENT }} className="rounded-2xl p-5 shadow-md">
               <div className="flex items-center gap-2.5 mb-2">
                 <ZiafAiLogo size="sm" variant="outline" />
-                <span className="text-[#1F3B2B]" style={{ fontSize: "13px", fontWeight: 700 }}>Ziaf AI</span>
+                <span className="text-white" style={{ fontSize: "13px", fontWeight: 700 }}>Ziaf AI</span>
               </div>
-              <p className="text-[#355342] mb-3" style={{ fontSize: "12px" }}>Find the best colleges in {stateName} for your profile</p>
-              <Link to="/ai-counselor" className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d664b] transition-colors shadow-xs" style={{ fontWeight: 700, fontSize: "13px" }}>
+              <p className="text-white/90 mb-3" style={{ fontSize: "12px" }}>Find the best colleges in {stateName} for your profile</p>
+              <Link to="/ai-counselor" className="w-full flex items-center justify-center gap-2 py-2.5 bg-white text-[#0e6b9e] rounded-xl hover:bg-sky-50 transition-colors shadow-xs" style={{ fontWeight: 700, fontSize: "13px" }}>
                 Ask Ziaf AI
               </Link>
             </div>

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { scholarshipsApi } from "../../api/scholarships.api";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 
 const getCategoryColor = (category: string) => {
   switch (category?.toLowerCase()) {
@@ -508,16 +508,16 @@ export default function ScholarshipDetailPage() {
             </div>
 
             {/* Ziaf AI */}
-            <div className="rounded-2xl p-5 text-[#214430]" style={ZIAF_GLASS_STYLE}>
+            <div className="rounded-2xl p-5 text-white shadow-md" style={{ background: ZIAF_GRADIENT }}>
               <div className="flex items-center gap-2.5 mb-3">
                 <ZiafAiLogo size="sm" variant="outline" />
-                <span className="text-[#1F3B2B]" style={{ fontSize: "14px", fontWeight: 700 }}>Ask Ziaf AI</span>
+                <span style={{ fontSize: "14px", fontWeight: 700 }}>Ask Ziaf AI</span>
               </div>
-              <p style={{ fontSize: "12px", lineHeight: 1.5 }} className="mb-4 text-[#355342]">
+              <p style={{ fontSize: "12px", opacity: 0.9, lineHeight: 1.5 }} className="mb-4">
                 Not sure if you qualify? Ask Ziaf AI about this scholarship and get personalized guidance.
               </p>
-              <Link to="/ai-counselor" className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d664b] transition-colors shadow-xs"
-                style={{ fontSize: "12px", fontWeight: 700 }}>
+              <Link to="/ai-counselor" className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white rounded-xl hover:bg-sky-50 transition-colors shadow-xs"
+                style={{ fontSize: "12px", fontWeight: 700, color: "#0e6b9e" }}>
                 Chat with Ziaf AI <ArrowRight size={13} />
               </Link>
             </div>

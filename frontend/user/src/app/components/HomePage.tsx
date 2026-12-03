@@ -7,7 +7,7 @@ import {
   Sparkles, Clock, TrendingUp as TrendingIcon, Trophy, ShieldCheck, HelpCircle,
   Eye, Lock, FileCode, ChevronLeft, ChevronRight
 } from "lucide-react";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { bannersApi, BannerItem } from "../../api/banners.api";
 import { PageBannerSlider } from "./common/PageBannerSlider";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
@@ -573,39 +573,33 @@ export default function HomePage() {
       <section className="py-14 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <div
-            className="rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-8 overflow-hidden relative"
-            style={
-              aiCounselorBanner?.imageUrl
-                ? {
-                    ...ZIAF_GLASS_STYLE,
-                    backgroundImage: `linear-gradient(135deg, rgba(232, 243, 236, 0.90), rgba(255, 255, 255, 0.78)), url(${aiCounselorBanner.imageUrl})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }
-                : ZIAF_GLASS_STYLE
-            }
+            className="rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-center gap-8 overflow-hidden relative shadow-lg"
+            style={{
+              background: aiCounselorBanner?.imageUrl
+                ? `linear-gradient(135deg, rgba(14, 107, 158, 0.88), rgba(144, 60, 90, 0.9)), url(${aiCounselorBanner.imageUrl}) center/cover no-repeat`
+                : ZIAF_GRADIENT,
+            }}
           >
-            <div className="absolute right-0 top-0 w-72 h-72 bg-white/45 rounded-full blur-2xl -translate-y-1/3 translate-x-1/4 pointer-events-none"/>
-            <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-[#4A7B5B]/10 rounded-full blur-2xl pointer-events-none"/>
+            <div className="absolute right-0 top-0 w-72 h-72 bg-white/10 rounded-full -translate-y-1/3 translate-x-1/4 pointer-events-none"/>
             <div className="flex-1 relative z-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/75 backdrop-blur-md border border-[#4A7B5B]/20 rounded-full mb-4 shadow-2xs">
-                <div className="w-2 h-2 bg-[#4A7B5B] rounded-full animate-pulse"/>
-                <span style={{fontSize:"11px",fontWeight:700,color:"#214430"}}>Ziaf AI Active — Online Now</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/20 backdrop-blur-xs rounded-full mb-4">
+                <div className="w-2 h-2 bg-white rounded-full animate-pulse"/>
+                <span style={{fontSize:"11px",fontWeight:700,color:"white"}}>Ziaf AI Active — Online Now</span>
               </div>
               <div className="flex items-center gap-3 mb-3">
                 <ZiafAiLogo size="md" variant="outline" />
-                <h2 className="text-[#1F3B2B]" style={{fontSize:"clamp(20px,3vw,30px)",fontWeight:800}}>
+                <h2 className="text-white" style={{fontSize:"clamp(20px,3vw,30px)",fontWeight:800}}>
                   {aiCounselorBanner?.title?.replace(/Swayam (Admission )?AI Counselor/gi, "Ziaf AI") || "Ziaf AI"}
                 </h2>
               </div>
-              <p className="text-[#355342] mb-6 max-w-md" style={{fontSize:"14px",lineHeight:1.7}}>
+              <p className="text-white/90 mb-6 max-w-md" style={{fontSize:"14px",lineHeight:1.7}}>
                 {aiCounselorBanner?.subtitle || "Tell your marks, budget and career goals. Ziaf AI will instantly recommend perfect colleges and courses — for free."}
               </p>
               <div className="flex items-center gap-3 flex-wrap">
-                <Link to="/ai-counselor" className="flex items-center gap-2 px-5 py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d664b] transition-colors shadow-sm" style={{fontWeight:700,fontSize:"14px"}}>
+                <Link to="/ai-counselor" className="flex items-center gap-2 px-5 py-2.5 bg-white text-[#0e6b9e] rounded-xl hover:bg-sky-50 transition-colors shadow-sm" style={{fontWeight:700,fontSize:"14px"}}>
                   <ZiafAiLogo size="xs" /> Ask Ziaf AI
                 </Link>
-                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-5 py-2.5 bg-white/75 backdrop-blur-md border border-[#4A7B5B]/25 text-[#214430] rounded-xl hover:bg-white transition-colors shadow-sm" style={{fontWeight:600,fontSize:"14px"}}>
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-5 py-2.5 bg-white/15 border border-white/30 text-white rounded-xl hover:bg-white/25 transition-colors shadow-sm" style={{fontWeight:600,fontSize:"14px"}}>
                   <MessageCircle size={15}/> WhatsApp Us
                 </a>
                 {aiCounselorBanner?.buttonText && aiCounselorBanner.buttonUrl && (
@@ -623,7 +617,7 @@ export default function HomePage() {
             </div>
             {/* Chat preview */}
             <div className="w-full md:w-72 relative z-10 shrink-0">
-              <div className="bg-white/65 backdrop-blur-md border border-[#4A7B5B]/20 rounded-2xl p-4 space-y-3 shadow-sm">
+              <div className="bg-slate-950/20 backdrop-blur-md border border-white/20 rounded-2xl p-4 space-y-3">
                 {[
                   {side:"ai", msg:"Namaste! I am Ziaf AI. Share your marks and budget to get personalized recommendations."},
                   {side:"user", msg:"I got 75% in PCM. Budget is ₹2L/year"},
@@ -631,7 +625,7 @@ export default function HomePage() {
                 ].map((m,i)=>(
                   <div key={i} className={`flex items-end gap-2 ${m.side==="user"?"justify-end":""}`}>
                     {m.side==="ai" && <ZiafAiLogo size="xs" variant="outline" />}
-                    <div className={`rounded-2xl px-3 py-2 max-w-[85%] ${m.side==="ai"?"bg-[#E8F3EC]/90 border border-[#4A7B5B]/15 rounded-tl-none text-[#1F3B2B]":"bg-[#4A7B5B] rounded-tr-none text-white"}`} style={{fontSize:"12px",lineHeight:1.5}}>
+                    <div className={`rounded-2xl px-3 py-2 max-w-[85%] ${m.side==="ai"?"bg-white/20 rounded-tl-none text-white":"bg-white rounded-tr-none text-slate-800"}`} style={{fontSize:"12px",lineHeight:1.5}}>
                       {m.msg}
                     </div>
                   </div>
@@ -1440,8 +1434,8 @@ export default function HomePage() {
                 </Link>
                 <Link
                   to="/ai-counselor"
-                  style={ZIAF_GLASS_STYLE}
-                  className="flex items-center gap-2 px-7 py-3.5 text-[#214430] rounded-2xl hover:opacity-95 transition-opacity shadow-sm"
+                  style={{ background: ZIAF_GRADIENT }}
+                  className="flex items-center gap-2 px-7 py-3.5 text-white rounded-2xl hover:opacity-95 transition-opacity shadow-sm"
                 >
                   <ZiafAiLogo size="xs" variant="outline" />
                   <span style={{ fontWeight: 700 }}>Ask Ziaf AI</span>

@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { examsApi } from "../../api/exams.api";
 import { studyMaterialsApi, StudyMaterial } from "../../api/study-materials.api";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 
 import { Cpu, Stethoscope, TrendingUp, Scale } from "lucide-react";
 
@@ -496,15 +496,15 @@ export default function ExamDetailPage() {
             </div>
 
             {/* Ziaf AI */}
-            <div style={ZIAF_GLASS_STYLE} className="rounded-2xl p-5">
+            <div style={{ background: ZIAF_GRADIENT }} className="rounded-2xl p-5 shadow-md">
               <div className="flex items-center gap-2.5 mb-3">
                 <ZiafAiLogo size="sm" variant="outline" />
-                <span className="text-[#1F3B2B]" style={{ fontSize: "13px", fontWeight: 700 }}>Ask Ziaf AI</span>
+                <span className="text-white" style={{ fontSize: "13px", fontWeight: 700 }}>Ask Ziaf AI</span>
               </div>
-              <p className="text-[#355342] mb-4" style={{ fontSize: "12px", lineHeight: 1.6 }}>
+              <p className="text-white/90 mb-4" style={{ fontSize: "12px", lineHeight: 1.6 }}>
                 Get personalized guidance on {exam?.name} preparation and college selection.
               </p>
-              <Link to="/ai-counselor" className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d664b] transition-colors shadow-xs" style={{ fontWeight: 700, fontSize: "13px" }}>
+              <Link to="/ai-counselor" className="w-full flex items-center justify-center gap-2 py-2.5 bg-white text-[#0e6b9e] rounded-xl hover:bg-sky-50 transition-colors shadow-xs" style={{ fontWeight: 700, fontSize: "13px" }}>
                 Chat with Ziaf AI
               </Link>
             </div>

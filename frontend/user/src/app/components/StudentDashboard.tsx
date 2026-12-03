@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { useAuth } from "./Navbar";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -1894,13 +1894,13 @@ export default function StudentDashboard() {
                 </div>
 
                 {/* Ziaf AI card */}
-                <div style={ZIAF_GLASS_STYLE} className="rounded-2xl p-5">
+                <div style={{ background: ZIAF_GRADIENT }} className="rounded-2xl p-5 shadow-sm">
                   <div className="flex items-center gap-2.5 mb-3">
                     <ZiafAiLogo size="sm" variant="outline" />
-                    <span className="text-[#1F3B2B]" style={{fontSize:"14px",fontWeight:700}}>Ziaf AI Active</span>
+                    <span className="text-white" style={{fontSize:"14px",fontWeight:700}}>Ziaf AI Active</span>
                   </div>
-                  <p className="text-[#355342] mb-4" style={{fontSize:"12px"}}>Interact with Ziaf AI to find your best college and course matches.</p>
-                  <Link to="/ai-counselor" className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d664b] transition-colors" style={{fontWeight:700,fontSize:"13px"}}>
+                  <p className="text-white/90 mb-4" style={{fontSize:"12px"}}>Interact with Ziaf AI to find your best college and course matches.</p>
+                  <Link to="/ai-counselor" className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#0e6b9e] rounded-xl hover:bg-sky-50 transition-colors" style={{fontWeight:700,fontSize:"13px"}}>
                     Chat with Ziaf AI <ChevronRight size={14}/>
                   </Link>
                 </div>
@@ -2813,8 +2813,8 @@ export default function StudentDashboard() {
                       </Link>
                       <Link
                         to="/ai-counselor"
-                        style={ZIAF_GLASS_STYLE}
-                        className="px-4 py-2.5 text-[#214430] text-xs font-bold rounded-xl hover:opacity-95 transition-opacity flex items-center gap-1.5 shadow-sm"
+                        style={{ background: ZIAF_GRADIENT }}
+                        className="px-4 py-2.5 text-white text-xs font-bold rounded-xl hover:opacity-95 transition-opacity flex items-center gap-1.5 shadow-sm"
                       >
                         <ZiafAiLogo size="xs" variant="outline" /> Ask Ziaf AI
                       </Link>

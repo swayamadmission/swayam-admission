@@ -22,7 +22,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ZIAF_GLASS_STYLE, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { faqsApi, PublicFaqQueryParams } from "../../api/faqs.api";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -516,8 +516,8 @@ export default function FAQPage() {
                       </button>
                       <Link
                         to="/ai-counselor"
-                        style={ZIAF_GLASS_STYLE}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-[#214430] rounded-xl text-xs font-bold hover:opacity-95 shadow-sm"
+                        style={{ background: ZIAF_GRADIENT }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-white rounded-xl text-xs font-bold hover:opacity-95 shadow-sm"
                       >
                         <ZiafAiLogo size="xs" variant="outline" /> Ask Ziaf AI
                       </Link>
@@ -606,19 +606,19 @@ export default function FAQPage() {
           <div className="lg:w-80 space-y-6 shrink-0">
             {/* Ziaf AI Banner */}
             <div
-              style={ZIAF_GLASS_STYLE}
-              className="rounded-2xl p-6 text-[#214430] space-y-3"
+              style={{ background: ZIAF_GRADIENT }}
+              className="rounded-2xl p-6 text-white shadow-sm space-y-3"
             >
               <div className="flex items-center gap-2.5">
                 <ZiafAiLogo size="sm" variant="outline" />
-                <h3 className="font-bold text-base text-[#1F3B2B]">Have a specific question?</h3>
+                <h3 className="font-bold text-base">Have a specific question?</h3>
               </div>
-              <p className="text-[#355342] text-xs leading-relaxed">
+              <p className="text-white/90 text-xs leading-relaxed">
                 Chat with Ziaf AI for personalized admission answers based on your marks, location, and budget.
               </p>
               <Link
                 to="/ai-counselor"
-                className="inline-flex items-center justify-center gap-2 w-full py-2.5 bg-[#4A7B5B] text-white rounded-xl text-xs font-bold hover:bg-[#3d664b] transition-colors"
+                className="inline-flex items-center justify-center gap-2 w-full py-2.5 bg-white text-[#0e6b9e] rounded-xl text-xs font-bold hover:bg-sky-50 transition-colors"
               >
                 Ask Ziaf AI <ArrowRight size={14} />
               </Link>
