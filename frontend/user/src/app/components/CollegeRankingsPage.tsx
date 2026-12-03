@@ -439,7 +439,7 @@ export const CollegeRankingsPage: React.FC = () => {
                         className="p-2.5 bg-[#E8F3EC] hover:bg-[#4A7B5B] text-[#4A7B5B] hover:text-white rounded-xl transition-all shadow-xs"
                         title="View Full Profile"
                       >
-                        <ArrowRight size={16} />
+                        <Eye size={16} />
                       </Link>
                     </div>
                   </div>

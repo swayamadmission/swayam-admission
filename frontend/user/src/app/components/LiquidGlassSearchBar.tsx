@@ -405,7 +405,6 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
           className="px-4 py-2 sm:px-6 sm:py-2.5 bg-[#4A7B5B] hover:bg-[#3d6b4d] active:scale-95 text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold shadow-md shadow-[#4A7B5B]/20 transition-all duration-200 shrink-0 flex items-center gap-1.5"
         >
           <span>Search</span>
-          <ArrowRight size={14} className="hidden sm:inline" />
         </button>
       </div>
 
@@ -604,7 +603,6 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
               className="flex items-center gap-1.5 font-semibold text-[#4A7B5B] hover:underline"
             >
               <span>View complete search results for &ldquo;{query || "everything"}&rdquo;</span>
-              <ArrowRight size={13} />
             </button>
             <div className="hidden sm:flex items-center gap-2 text-[11px] text-gray-400">
               <span>Use <kbd className="px-1 py-0.5 bg-white border border-gray-200 rounded text-[10px]">↑</kbd> <kbd className="px-1 py-0.5 bg-white border border-gray-200 rounded text-[10px]">↓</kbd> to navigate</span>

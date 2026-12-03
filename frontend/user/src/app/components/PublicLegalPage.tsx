@@ -130,7 +130,6 @@ export default function PublicLegalPage() {
 
                   <div className="mt-5 pt-3 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#4A7B5B]">
                     <span>Read Full Policy</span>
-                    <span className="group-hover:translate-x-1 transition-transform">→</span>
                   </div>
                 </Link>
               ))}

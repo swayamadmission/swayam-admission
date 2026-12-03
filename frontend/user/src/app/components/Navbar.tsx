@@ -253,7 +253,7 @@ export default function Navbar() {
                           onClick={() => setShowNotifications(false)}
                           className="text-xs font-bold text-[#4A7B5B] hover:underline"
                         >
-                          View all →
+                          View all
                         </Link>
                       </div>
                     </div>
@@ -440,7 +440,6 @@ export default function Navbar() {
                   className="mt-3.5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
                 >
                   <span>Login / Signup</span>
-                  <ArrowRight size={14} />
                 </button>
               </div>
             ) : (
@@ -458,7 +457,6 @@ export default function Navbar() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white text-xs font-bold shadow-sm transition-colors"
                   >
                     <span>Dashboard</span>
-                    <ArrowRight size={13} />
                   </Link>
                   <button
                     type="button"
@@ -566,7 +564,6 @@ export default function Navbar() {
             className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white rounded-xl text-sm font-bold shadow-sm transition-colors"
           >
             <span>Apply Now</span>
-            <ArrowRight size={16} />
           </Link>
         </div>
       </div>

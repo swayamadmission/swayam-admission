@@ -495,7 +495,7 @@ export const ReferralDashboard: React.FC = () => {
           onClick={() => setShowTermsModal(true)}
           className="text-[#4A7B5B] hover:text-[#3B6349] font-bold underline whitespace-nowrap cursor-pointer"
         >
-          View Referral &amp; Rewards Terms →
+          View Referral &amp; Rewards Terms
         </button>
       </div>
 

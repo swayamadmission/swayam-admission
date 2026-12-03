@@ -190,7 +190,7 @@ export default function BlogPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-[#4A7B5B]" style={{ fontSize: "13px", fontWeight: 600 }}>
-                      Read Article <ArrowRight size={14} />
+                      Read Article
                     </div>
                   </div>
                 </div>
@@ -282,7 +282,7 @@ export default function BlogPage() {
                     <div className="p-4 pt-0 flex items-center justify-between text-slate-400 text-[11px]">
                       <span>{blog.publishedAt ? formatIndianDate(blog.publishedAt) : "Recent"}</span>
                       <span className="flex items-center gap-1 text-[#4A7B5B]" style={{ fontSize: "11px", fontWeight: 600 }}>
-                        Read Article <ArrowRight size={11} />
+                        Read Article
                       </span>
                     </div>
                   </Link>

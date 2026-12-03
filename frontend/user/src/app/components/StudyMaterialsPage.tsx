@@ -1567,7 +1567,7 @@ export default function StudyMaterialsPage() {
               to="/login"
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-sm bg-white text-[#1a3a2c] hover:bg-white/90 transition shadow-sm"
             >
-              Sign In Now <ArrowRight size={15} />
+              Sign In Now
             </Link>
           </div>
         )}

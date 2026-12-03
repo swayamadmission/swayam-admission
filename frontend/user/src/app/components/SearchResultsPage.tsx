@@ -376,7 +376,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-[#4A7B5B] hover:underline flex items-center gap-1"
                   >
                     <span>View all colleges</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -446,7 +445,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-[#4A7B5B] hover:underline flex items-center gap-1"
                   >
                     <span>View all courses</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -501,7 +499,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1"
                   >
                     <span>View all materials</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -555,7 +552,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-amber-700 hover:underline flex items-center gap-1"
                   >
                     <span>View all guides</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -610,7 +606,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-1"
                   >
                     <span>View all exams</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -663,7 +658,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1"
                   >
                     <span>View all scholarships</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -716,7 +710,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-indigo-700 hover:underline flex items-center gap-1"
                   >
                     <span>Browse all courses by stream</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -763,7 +756,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-rose-700 hover:underline flex items-center gap-1"
                   >
                     <span>View all blogs</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 
@@ -813,7 +805,6 @@ export const SearchResultsPage: React.FC = () => {
                     className="text-xs font-semibold text-[#4A7B5B] hover:underline flex items-center gap-1"
                   >
                     <span>View Ranking & Research Portal</span>
-                    <ArrowRight size={13} />
                   </Link>
                 </div>
 

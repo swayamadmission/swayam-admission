@@ -150,7 +150,7 @@ export default function BlogDetailPage() {
             to="/blogs"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#4A7B5B] text-white rounded-xl text-sm font-semibold hover:bg-[#3d664b] transition-colors"
           >
-            Browse All Articles <ArrowRight size={16} />
+            Browse All Articles
           </Link>
         </div>
       </div>
@@ -330,7 +330,7 @@ export default function BlogDetailPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-extrabold text-slate-900">Related Articles & Guides</h2>
               <Link to="/blogs" className="text-xs font-bold text-[#4A7B5B] hover:underline flex items-center gap-1">
-                View All <ArrowRight size={14} />
+                View All
               </Link>
             </div>
 
@@ -359,7 +359,7 @@ export default function BlogDetailPage() {
                     </div>
                     <div className="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-100">
                       <span>{rel.readingTime || 5} min read</span>
-                      <span className="text-[#4A7B5B] font-semibold flex items-center gap-0.5">Read <ArrowRight size={10} /></span>
+                      <span className="text-[#4A7B5B] font-semibold flex items-center gap-0.5">Read</span>
                     </div>
                   </div>
                 </Link>

@@ -423,7 +423,7 @@ export default function FAQPage() {
                                 to={`/faq/${q.slug}`}
                                 className="text-xs font-bold text-[#4A7B5B] hover:underline inline-flex items-center gap-1"
                               >
-                                View Full Article & Related Insights <ArrowRight size={12} />
+                                View Full Article & Related Insights
                               </Link>
                             </div>
                           </div>
@@ -588,7 +588,7 @@ export default function FAQPage() {
                                   to={`/faq/${faq.slug}`}
                                   className="text-[#4A7B5B] font-semibold flex items-center gap-1 hover:underline text-xs"
                                 >
-                                  Full Article View <ArrowRight size={12} />
+                                  Full Article View
                                 </Link>
                               </div>
                             </div>
@@ -620,7 +620,7 @@ export default function FAQPage() {
                 to="/ai-counselor"
                 className="inline-flex items-center justify-center gap-2 w-full py-2.5 bg-white text-[#0e6b9e] rounded-xl text-xs font-bold hover:bg-sky-50 transition-colors"
               >
-                Ask Ziaf AI <ArrowRight size={14} />
+                Ask Ziaf AI
               </Link>
             </div>
 

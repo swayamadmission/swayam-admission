@@ -1520,14 +1520,14 @@ export default function ApplyNowPage() {
                         to={`/dashboard?tab=applications&appId=${createdApplication.id}`}
                         className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white rounded-xl transition-all shadow-md font-bold text-sm"
                       >
-                        <ArrowRight size={16} /> Continue Application (Review & Submit)
+                        Continue Application (Review & Submit)
                       </Link>
                     ) : (
                       <Link
                         to="/dashboard?tab=applications"
                         className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white rounded-xl transition-all shadow-md font-bold text-sm"
                       >
-                        <ArrowRight size={16} /> View My Applications
+                        View My Applications
                       </Link>
                     )}
                     <Link
@@ -1594,7 +1594,6 @@ export default function ApplyNowPage() {
                 ) : (
                   "Continue"
                 )}
-                {!isSubmitting && <ArrowRight size={15} />}
               </button>
             </div>
           )}

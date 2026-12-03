@@ -419,7 +419,6 @@ export default function CareersPage() {
 
                       <span className="inline-flex items-center gap-1 font-semibold text-[#4A7B5B]">
                         View Details
-                        <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
                   </div>

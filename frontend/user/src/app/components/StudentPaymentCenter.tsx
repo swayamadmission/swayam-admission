@@ -676,14 +676,14 @@ export const StudentPaymentCenter: React.FC<StudentPaymentCenterProps> = ({
                         onClick={() => handleOpenCollegePayModal(req)}
                         className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs"
                       >
-                        <Building2 size={14} /> Pay to College & Submit Proof →
+                        <Building2 size={14} /> Pay to College & Submit Proof
                       </button>
                     ) : (
                       <button
                         onClick={() => handleOpenOnlinePayModal(req)}
                         className="w-full py-2.5 bg-[#4A7B5B] hover:bg-[#3d674c] text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs"
                       >
-                        <CreditCard size={14} /> Pay Now ({formatINR(amountDue)}) →
+                        <CreditCard size={14} /> Pay Now ({formatINR(amountDue)})
                       </button>
                     )}
                   </div>

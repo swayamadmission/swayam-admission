@@ -205,7 +205,6 @@ export default function PageBannerSlider({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-[#F0AE1A] hover:bg-[#dba019] text-slate-950 text-[11px] sm:text-xs font-bold rounded-lg shadow-md transition-transform hover:scale-105"
                   >
                     <span>{currentBanner.buttonText}</span>
-                    <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   </Link>
                 ) : (
                   <a
@@ -215,10 +214,8 @@ export default function PageBannerSlider({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-[#F0AE1A] hover:bg-[#dba019] text-slate-950 text-[11px] sm:text-xs font-bold rounded-lg shadow-md transition-transform hover:scale-105"
                   >
                     <span>{currentBanner.buttonText}</span>
-                    {currentBanner.openInNewTab ? (
+                    {currentBanner.openInNewTab && (
                       <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    ) : (
-                      <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     )}
                   </a>
                 )}

@@ -166,7 +166,7 @@ export default function EmailVerificationModal({
                     <Loader2 size={14} className="animate-spin" />
                   ) : (
                     <>
-                      Send Code <ArrowRight size={14} />
+                      Send Code
                     </>
                   )}
                 </button>

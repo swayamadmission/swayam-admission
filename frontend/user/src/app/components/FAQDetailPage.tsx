@@ -144,7 +144,7 @@ export default function FAQDetailPage() {
             to="/faq"
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#4A7B5B] text-white rounded-xl text-sm font-semibold hover:bg-[#3d664b]"
           >
-            Browse All FAQs <ArrowRight size={16} />
+            Browse All FAQs
           </Link>
         </div>
       </div>

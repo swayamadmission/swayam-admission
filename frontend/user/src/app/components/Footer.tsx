@@ -190,11 +190,6 @@ export default function Footer() {
                     to={link.href}
                     className="group inline-flex items-center text-[13px] font-medium text-slate-600 hover:text-[#4A7B5B] active:text-[#4A7B5B] focus-visible:text-[#4A7B5B] transition-colors duration-200"
                   >
-                    <ArrowRight
-                      size={12}
-                      strokeWidth={2.5}
-                      className="w-0 opacity-0 -translate-x-1.5 mr-0 text-[#4A7B5B] group-hover:w-3.5 group-hover:opacity-100 group-hover:translate-x-0 group-hover:mr-1.5 group-active:w-3.5 group-active:opacity-100 group-active:translate-x-0 group-active:mr-1.5 group-focus-visible:w-3.5 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:mr-1.5 transition-all duration-200 shrink-0"
-                    />
                     <span className="group-hover:font-semibold group-active:font-semibold transition-all duration-200">
                       {link.label}
                     </span>
@@ -226,11 +221,6 @@ export default function Footer() {
                     to={`/courses?search=${encodeURIComponent(c)}`}
                     className="group inline-flex items-center text-[13px] font-medium text-slate-600 hover:text-[#4A7B5B] active:text-[#4A7B5B] focus-visible:text-[#4A7B5B] transition-colors duration-200"
                   >
-                    <ArrowRight
-                      size={12}
-                      strokeWidth={2.5}
-                      className="w-0 opacity-0 -translate-x-1.5 mr-0 text-[#4A7B5B] group-hover:w-3.5 group-hover:opacity-100 group-hover:translate-x-0 group-hover:mr-1.5 group-active:w-3.5 group-active:opacity-100 group-active:translate-x-0 group-active:mr-1.5 group-focus-visible:w-3.5 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:mr-1.5 transition-all duration-200 shrink-0"
-                    />
                     <span className="group-hover:font-semibold group-active:font-semibold transition-all duration-200">
                       {c}
                     </span>
@@ -251,11 +241,6 @@ export default function Footer() {
                 className="group inline-flex items-center text-[12px] font-semibold transition-colors"
                 style={{ color: primaryColor }}
               >
-                <ArrowRight
-                  size={12}
-                  strokeWidth={2.5}
-                  className="w-0 opacity-0 -translate-x-1.5 mr-0 group-hover:w-3 group-hover:opacity-100 group-hover:translate-x-0 group-hover:mr-1 group-active:w-3 group-active:opacity-100 group-active:translate-x-0 group-active:mr-1 transition-all duration-200 shrink-0"
-                />
                 <span>Helpdesk &amp; Form</span>
               </Link>
             </div>
@@ -342,11 +327,6 @@ export default function Footer() {
                 to={item.href}
                 className="group inline-flex items-center text-xs text-slate-800/85 hover:text-[#4A7B5B] active:text-[#4A7B5B] font-medium transition-colors"
               >
-                <ArrowRight
-                  size={11}
-                  strokeWidth={2.5}
-                  className="w-0 opacity-0 -translate-x-1 mr-0 text-[#4A7B5B] group-hover:w-3 group-hover:opacity-100 group-hover:translate-x-0 group-hover:mr-1 group-active:w-3 group-active:opacity-100 group-active:translate-x-0 group-active:mr-1 transition-all duration-200 shrink-0"
-                />
                 <span className="group-hover:font-semibold transition-all duration-200">
                   {item.label}
                 </span>
@@ -356,7 +336,7 @@ export default function Footer() {
               to="/policies"
               className="group inline-flex items-center text-xs text-slate-900 hover:text-[#4A7B5B] active:text-[#4A7B5B] font-bold underline underline-offset-4 transition-colors"
             >
-              <span>All Policies →</span>
+              <span>All Policies</span>
             </Link>
           </div>
         </div>

@@ -617,7 +617,7 @@ export default function CareerAdmissionGuides() {
                       {new Date(guide.updatedAt || guide.createdAt).toLocaleDateString()}
                     </span>
                     <span className="font-bold text-[#4A7B5B] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                      Read Guide <ArrowRight size={12} />
+                      Read Guide
                     </span>
                   </div>
                 </div>

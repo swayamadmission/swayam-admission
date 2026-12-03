@@ -366,7 +366,7 @@ export default function ExamDetailPage() {
                       <FileText className="w-10 h-10 mx-auto mb-2 opacity-40" />
                       <p className="text-sm">No study materials linked to this exam yet.</p>
                       <Link to="/study-materials" className="text-sm text-[#4A7B5B] font-semibold hover:underline mt-1 inline-block">
-                        Browse All Materials →
+                        Browse All Materials
                       </Link>
                     </div>
                   ) : (
@@ -410,7 +410,7 @@ export default function ExamDetailPage() {
                     to={`/study-materials?q=${encodeURIComponent(exam?.name || "")}`}
                     className="flex items-center justify-center gap-1 text-sm text-[#4A7B5B] font-semibold py-3 mt-3 hover:underline"
                   >
-                    View All {exam?.name} Materials →
+                    View All {exam?.name} Materials
                   </Link>
                 </div>
               </div>
@@ -488,7 +488,7 @@ export default function ExamDetailPage() {
                 <span style={{ fontSize: "11px", color: "#DC2626" }}>Reg. closes: <strong>{exam?.registrationEnd}</strong></span>
               </div>
               <Link to="/apply-now" className="w-full flex items-center justify-center gap-2 py-3 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d6b4d] transition-colors mb-3" style={{ fontWeight: 600, fontSize: "14px" }}>
-                Apply Now <ArrowRight size={14} />
+                Apply Now
               </Link>
               <a href={`tel:${phoneNum}`} className="w-full flex items-center justify-center gap-2 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors" style={{ fontSize: "13px" }}>
                 <Phone size={13} /> Free Counseling
@@ -514,7 +514,7 @@ export default function ExamDetailPage() {
               <h4 style={{ fontSize: "13px", fontWeight: 700, color: "#4A7B5B" }} className="mb-3">Related Exams</h4>
               <div className="space-y-2">
                 <Link to="/exams" className="flex items-center gap-1.5 text-[#4A7B5B] pt-1" style={{ fontSize: "12px", fontWeight: 600 }}>
-                  View all exams <ArrowRight size={11} />
+                  View all exams
                 </Link>
               </div>
             </div>

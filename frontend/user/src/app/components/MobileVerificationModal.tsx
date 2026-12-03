@@ -175,7 +175,7 @@ export default function MobileVerificationModal({
                     <Loader2 size={14} className="animate-spin" />
                   ) : (
                     <>
-                      Send OTP <ArrowRight size={14} />
+                      Send OTP
                     </>
                   )}
                 </button>

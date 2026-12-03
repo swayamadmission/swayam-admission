@@ -679,7 +679,7 @@ export default function AuthModal({
                       }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#4A7B5B] text-white rounded-lg text-xs font-semibold hover:bg-[#3d6b4d] transition-colors shadow-sm"
                     >
-                      Create Account / Register Now →
+                      Create Account / Register Now
                     </button>
                   </div>
                 )}

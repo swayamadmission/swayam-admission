@@ -629,7 +629,7 @@ export default function FloatingAICounselor() {
                               onClick={() => setStage("closed")}
                               className="text-[#0e6b9e] font-bold underline mt-1 block"
                             >
-                              View full comparison matrix →
+                              View full comparison matrix
                             </Link>
                           </div>
                         )}

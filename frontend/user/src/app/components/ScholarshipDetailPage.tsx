@@ -518,7 +518,7 @@ export default function ScholarshipDetailPage() {
               </p>
               <Link to="/ai-counselor" className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white rounded-xl hover:bg-sky-50 transition-colors shadow-xs"
                 style={{ fontSize: "12px", fontWeight: 700, color: "#0e6b9e" }}>
-                Chat with Ziaf AI <ArrowRight size={13} />
+                Chat with Ziaf AI
               </Link>
             </div>
 

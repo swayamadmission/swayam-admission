@@ -2757,7 +2757,7 @@ export const ApplicationWorkflowForm: React.FC<ApplicationWorkflowFormProps> = (
                   ? (appData?.status === 'SUBMITTED' || appData?.status === 'UNDER_REVIEW' || appData?.status === 'APPROVED'
                     ? 'Proceed to Payment'
                     : 'Submit & Proceed to Payment')
-                  : 'Next Step'} <ArrowRight className="w-4 h-4" />
+                  : 'Next Step'}
               </button>
             ) : null}
           </div>

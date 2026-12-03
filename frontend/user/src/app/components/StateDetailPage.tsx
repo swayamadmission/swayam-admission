@@ -355,7 +355,7 @@ export default function StateDetailPage() {
                       to="/colleges" 
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4A7B5B] text-white rounded-xl text-xs font-semibold hover:bg-[#3d6b4d]"
                     >
-                      Browse All Colleges <ArrowRight size={12} />
+                      Browse All Colleges
                     </Link>
                   </div>
                 )}
@@ -485,7 +485,7 @@ export default function StateDetailPage() {
                             <div style={{ fontSize: "16px", fontWeight: 800, color: "#4A7B5B" }}>
                               {sch.amount ? `₹${sch.amount.toLocaleString("en-IN")}` : "Full / Partial"}
                             </div>
-                            <Link to={sch.slug ? `/scholarships/${sch.slug}` : (sch.id ? `/scholarships/${sch.id}` : "/scholarships")} className="text-xs text-[#4A7B5B] hover:underline">Details →</Link>
+                            <Link to={sch.slug ? `/scholarships/${sch.slug}` : (sch.id ? `/scholarships/${sch.id}` : "/scholarships")} className="text-xs text-[#4A7B5B] hover:underline">Details</Link>
                           </div>
                         </div>
                       </div>
@@ -508,7 +508,7 @@ export default function StateDetailPage() {
                           </div>
                           <div className="text-right shrink-0">
                             <div style={{ fontSize: "16px", fontWeight: 800, color: "#4A7B5B" }}>{sch.amount}</div>
-                            <Link to="/scholarships" className="text-xs text-[#4A7B5B] hover:underline">Details →</Link>
+                            <Link to="/scholarships" className="text-xs text-[#4A7B5B] hover:underline">Details</Link>
                           </div>
                         </div>
                       </div>
@@ -518,7 +518,6 @@ export default function StateDetailPage() {
 
                 <Link to="/scholarships" className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-[#4A7B5B]/30 text-[#4A7B5B] rounded-2xl hover:bg-[#E8F3EC] transition-colors">
                   <span style={{ fontSize: "13px", fontWeight: 600 }}>View All Scholarships</span>
-                  <ArrowRight size={14} />
                 </Link>
               </div>
             )}
@@ -568,7 +567,7 @@ export default function StateDetailPage() {
                       to="/exams"
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4A7B5B] text-white rounded-xl text-xs font-semibold hover:bg-[#3d6b4d] transition-colors"
                     >
-                      Browse National Exams <ArrowRight size={12} />
+                      Browse National Exams
                     </Link>
                   </div>
                 )}
@@ -659,7 +658,7 @@ export default function StateDetailPage() {
                       className="mt-4 inline-flex items-center gap-1.5 text-[#4A7B5B]" 
                       style={{ fontSize: "12px", fontWeight: 600 }}
                     >
-                      Browse Colleges in {d.name} <ArrowRight size={12} />
+                      Browse Colleges in {d.name}
                     </Link>
                   </div>
                 ))}
@@ -735,7 +734,7 @@ export default function StateDetailPage() {
             <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm sticky top-20">
               <h3 className="mb-4" style={{ fontSize: "15px", fontWeight: 700, color: "#4A7B5B" }}>Get Admission in {stateName}</h3>
               <Link to="/apply-now" className="w-full flex items-center justify-center gap-2 py-3 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d6b4d] transition-colors mb-3" style={{ fontWeight: 600, fontSize: "14px" }}>
-                Apply Now Free <ArrowRight size={14} />
+                Apply Now Free
               </Link>
               <a href={`tel:${phoneNum}`} className="w-full flex items-center justify-center gap-2 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors mb-4" style={{ fontSize: "13px" }}>
                 <Phone size={13} /> Free Counseling
@@ -779,7 +778,7 @@ export default function StateDetailPage() {
                   </Link>
                 ))}
                 <Link to="/states" className="flex items-center gap-1.5 text-[#4A7B5B] pt-1 pl-2" style={{ fontSize: "12px", fontWeight: 600 }}>
-                  All states <ArrowRight size={11} />
+                  All states
                 </Link>
               </div>
             </div>

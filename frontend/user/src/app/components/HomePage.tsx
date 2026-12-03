@@ -168,7 +168,6 @@ function SectionEmptyState({
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4A7B5B] text-white rounded-xl text-xs font-semibold hover:bg-[#3d6b4d] transition-colors"
         >
           <span>{actionText}</span>
-          <ArrowRight size={13} />
         </Link>
       )}
     </div>
@@ -524,7 +523,7 @@ export default function HomePage() {
               {/* CTAs */}
               <div className="flex items-center lg:justify-start justify-center gap-3 flex-wrap mb-10 relative z-10">
                 <Link to="/apply-now" className="flex items-center gap-2 px-7 py-3 bg-[#4A7B5B] text-white rounded-2xl shadow-md hover:bg-[#3d6b4d] transition-all hover:shadow-lg hover:scale-105" style={{fontWeight:600,fontSize:"15px"}}>
-                  Apply Now <ArrowRight size={16}/>
+                  Apply Now
                 </Link>
                 <button onClick={openAuth} className="flex items-center gap-2 px-7 py-3 bg-white border border-gray-200 text-gray-700 rounded-2xl hover:border-[#4A7B5B] hover:text-[#4A7B5B] transition-all hover:scale-105" style={{fontSize:"15px"}}>
                   Free Counselling <Phone size={14}/>
@@ -605,11 +604,11 @@ export default function HomePage() {
                 {aiCounselorBanner?.buttonText && aiCounselorBanner.buttonUrl && (
                   aiCounselorBanner.buttonUrl.startsWith("/") ? (
                     <Link to={aiCounselorBanner.buttonUrl} className="flex items-center gap-2 px-5 py-2.5 bg-[#F0AE1A] text-slate-900 rounded-xl hover:bg-[#e0a012] transition-colors shadow-sm font-bold text-sm">
-                      <span>{aiCounselorBanner.buttonText}</span> <ArrowRight size={14}/>
+                      <span>{aiCounselorBanner.buttonText}</span>
                     </Link>
                   ) : (
                     <a href={aiCounselorBanner.buttonUrl} target={aiCounselorBanner.openInNewTab ? "_blank" : "_self"} rel="noopener noreferrer" className="flex items-center gap-2 px-5 py-2.5 bg-[#F0AE1A] text-slate-900 rounded-xl hover:bg-[#e0a012] transition-colors shadow-sm font-bold text-sm">
-                      <span>{aiCounselorBanner.buttonText}</span> <ArrowRight size={14}/>
+                      <span>{aiCounselorBanner.buttonText}</span>
                     </a>
                   )
                 )}
@@ -646,7 +645,6 @@ export default function HomePage() {
             </div>
             <Link to="/courses" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline">
               <span>View All</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {isLoadingCourses ? (
@@ -719,7 +717,6 @@ export default function HomePage() {
             </div>
             <Link to="/states" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline">
               <span>All States</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {isLoadingStates ? (
@@ -778,7 +775,6 @@ export default function HomePage() {
             </div>
             <Link to="/colleges" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline font-semibold">
               <span>View All</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {isLoadingColleges ? (
@@ -1034,7 +1030,6 @@ export default function HomePage() {
             </div>
             <Link to="/study-materials" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline font-semibold">
               <span>View All</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {isLoadingStudyMaterials ? (
@@ -1159,7 +1154,6 @@ export default function HomePage() {
             </div>
             <Link to="/blogs" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline">
               <span>All Blogs</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {isLoadingBlogs ? (
@@ -1296,7 +1290,7 @@ export default function HomePage() {
                     to={`/blog/swayam-annual-college-ranking-research-report-${publishedReport?.rankingYear || publishedEdition?.year || new Date().getFullYear()}`}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A7B5B] hover:underline"
                   >
-                    Read Full Report <ArrowRight size={13} />
+                    Read Full Report
                   </Link>
                 </div>
               </div>
@@ -1350,7 +1344,7 @@ export default function HomePage() {
                     to="/rankings"
                     className="w-full py-2 bg-[#F8FAFC] hover:bg-[#E8F3EC] text-[#4A7B5B] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-slate-200/60"
                   >
-                    Explore Complete Rankings & Pillars <ArrowRight size={12} />
+                    Explore Complete Rankings & Pillars
                   </Link>
                 </div>
               </div>
@@ -1369,7 +1363,6 @@ export default function HomePage() {
             </div>
             <Link to="/faq" className="flex items-center gap-1 text-sm text-[#4A7B5B] hover:underline font-semibold">
               <span>View All FAQs</span>
-              <ArrowRight size={13}/>
             </Link>
           </div>
           {homeFaqs.length > 0 ? (
@@ -1400,7 +1393,7 @@ export default function HomePage() {
                           to={`/faq/${f.slug}`}
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-[#4A7B5B] hover:underline"
                         >
-                          Learn more <ArrowRight size={12} />
+                          Learn more
                         </Link>
                       )}
                     </div>
@@ -1430,7 +1423,7 @@ export default function HomePage() {
               <p className="text-white/80 mb-7 max-w-lg mx-auto" style={{fontSize:"15px"}}>Join 50,000+ students who found their dream college through Swayam Admission. It's free!</p>
               <div className="flex items-center justify-center gap-3 flex-wrap">
                 <Link to="/apply-now" className="flex items-center gap-2 px-7 py-3.5 bg-white text-[#4A7B5B] rounded-2xl hover:bg-gray-50 transition-colors" style={{fontWeight:700}}>
-                  Apply Now Free <ArrowRight size={16}/>
+                  Apply Now Free
                 </Link>
                 <Link
                   to="/ai-counselor"

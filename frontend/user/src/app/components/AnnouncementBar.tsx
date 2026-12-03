@@ -91,9 +91,8 @@ const CATEGORY_ICON: Record<TickerCategory, React.ElementType> = {
 function TickerEntry({ item }: { item: AnnouncementTickerItem }) {
   const Icon = CATEGORY_ICON[item.category] || Megaphone;
   const ctaContent = (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#D62839] group-hover:bg-[#F0AE1A] group-hover:text-slate-900 text-[11px] font-extrabold tracking-tight shadow-xs transition-colors whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white text-[#D62839] group-hover:bg-[#F0AE1A] group-hover:text-slate-900 text-[11px] font-extrabold tracking-tight shadow-xs transition-colors whitespace-nowrap shrink-0">
       <span>{item.buttonText}</span>
-      <ArrowRight size={11} strokeWidth={2.5} />
     </span>
   );
 

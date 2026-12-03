@@ -167,7 +167,6 @@ export default function CareersHeroBanner({ settings }: CareersHeroBannerProps) 
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F0AE1A] hover:bg-[#d89b14] text-slate-950 font-bold rounded-xl shadow-lg transition-transform hover:scale-105"
                   >
                     <span>{currentBanner.buttonText}</span>
-                    <ArrowRight className="w-4 h-4" />
                   </Link>
                 ) : (
                   <a
@@ -177,10 +176,8 @@ export default function CareersHeroBanner({ settings }: CareersHeroBannerProps) 
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F0AE1A] hover:bg-[#d89b14] text-slate-950 font-bold rounded-xl shadow-lg transition-transform hover:scale-105"
                   >
                     <span>{currentBanner.buttonText}</span>
-                    {currentBanner.openInNewTab ? (
+                    {currentBanner.openInNewTab && (
                       <ExternalLink className="w-4 h-4" />
-                    ) : (
-                      <ArrowRight className="w-4 h-4" />
                     )}
                   </a>
                 )}

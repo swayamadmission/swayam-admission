@@ -2319,7 +2319,7 @@ export default function StudentDashboard() {
                                   onClick={() => setSelectedStudentAppJourney(app)}
                                   className="px-3 py-1.5 rounded-xl bg-[#E8F3EC] text-[#4A7B5B] font-bold text-xs hover:bg-[#4A7B5B] hover:text-white transition-all"
                                 >
-                                  View Journey →
+                                  View Journey
                                 </button>
                               </div>
                             </div>
@@ -5389,7 +5389,7 @@ export default function StudentDashboard() {
                                     }}
                                     className="px-2.5 py-1 text-xs font-bold text-[#4A7B5B] bg-[#E8F3EC] rounded-lg hover:bg-[#4A7B5B] hover:text-white transition"
                                   >
-                                    Take Action →
+                                    Take Action
                                   </button>
                                 )}
                                 {isUnread && (

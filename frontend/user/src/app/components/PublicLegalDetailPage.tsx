@@ -179,7 +179,7 @@ export default function PublicLegalDetailPage() {
                   to="/policies#grievance"
                   className="font-semibold text-[#4A7B5B] hover:underline"
                 >
-                  File a Grievance →
+                  File a Grievance
                 </Link>
               </div>
             </div>

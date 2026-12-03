@@ -284,7 +284,7 @@ export default function CollegeDetailPage() {
                   to="/apply-now"
                   className="px-6 py-3 bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white rounded-xl font-bold text-sm shadow-lg transition-all inline-flex items-center gap-2"
                 >
-                  Apply for Admission <ArrowRight size={16} />
+                  Apply for Admission
                 </Link>
               </div>
             </div>
@@ -475,7 +475,7 @@ export default function CollegeDetailPage() {
                                 to="/apply-now"
                                 className="inline-flex items-center gap-1 px-4 py-1.5 bg-[#4A7B5B] text-white rounded-lg text-xs font-semibold hover:bg-[#3d6b4d] transition-colors"
                               >
-                                Apply Now <ArrowRight size={12} />
+                                Apply Now
                               </Link>
                             </div>
                           </div>
@@ -610,7 +610,7 @@ export default function CollegeDetailPage() {
                       <FileText className="w-10 h-10 mx-auto mb-2 opacity-40 text-[#4A7B5B]" />
                       <p className="text-sm font-medium text-gray-600">No study materials linked to this college yet.</p>
                       <Link to="/study-materials" className="text-sm text-[#4A7B5B] font-semibold hover:underline mt-2 inline-block">
-                        Browse Swayam Study Library →
+                        Browse Swayam Study Library
                       </Link>
                     </div>
                   ) : (
@@ -650,7 +650,7 @@ export default function CollegeDetailPage() {
                       ))}
                       <div className="pt-2 text-center">
                         <Link to="/study-materials" className="text-xs text-[#4A7B5B] font-bold hover:underline">
-                          View All Free Engineering & Medical Study Materials →
+                          View All Free Engineering & Medical Study Materials
                         </Link>
                       </div>
                     </div>
@@ -713,7 +713,7 @@ export default function CollegeDetailPage() {
                 to="/apply-now"
                 className="w-full flex items-center justify-center gap-2 py-3 bg-[#4A7B5B] hover:bg-[#3d6b4d] text-white rounded-xl transition-all shadow-md mb-2 font-bold text-sm"
               >
-                Apply Now <ArrowRight size={15} />
+                Apply Now
               </Link>
 
               {apiCollege.brochureUrl && (
