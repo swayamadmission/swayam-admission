@@ -361,7 +361,7 @@ export default function FloatingAICounselor() {
     <>
       {/* Step 1: Collapsed Circular Launcher Button (IBM reference style) */}
       {stage === "closed" && (
-        <div className="fixed bottom-[168px] sm:bottom-[104px] right-4 sm:right-6 z-40">
+        <div className="fixed bottom-[96px] sm:bottom-[104px] right-4 sm:right-6 z-40">
           <button
             type="button"
             onClick={() => setStage("launcher")}
@@ -379,7 +379,7 @@ export default function FloatingAICounselor() {
 
       {/* Step 2: Quick Starter Chips + Gradient Input Dock */}
       {stage === "launcher" && (
-        <div className="fixed bottom-[98px] sm:bottom-6 right-4 sm:right-6 z-50 flex flex-col items-end gap-2 w-[calc(100vw-2rem)] sm:w-[440px] animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 right-4 sm:right-6 z-50 flex flex-col items-end gap-2 w-[calc(100vw-2rem)] sm:w-[440px] animate-in fade-in slide-in-from-bottom-3 duration-200">
           <button
             type="button"
             onClick={() => setStage("closed")}
