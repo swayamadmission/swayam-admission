@@ -132,19 +132,19 @@ export default function Navbar() {
       <AnnouncementBar />
       <nav className={`transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-lg shadow-sm border-b border-gray-100" : "bg-white/95 backdrop-blur-sm border-b border-gray-100/60"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between gap-2 h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
             <img
               src={settings.logo || logoImg}
               alt={settings.brandName || settings.platformName || "Swayam Admission"}
-              className="h-10 w-10 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15 shrink-0"
             />
-            <div className="hidden sm:block leading-tight">
+            <div className="min-w-0 leading-tight">
               <div
+                className="text-[15px] sm:text-[17px] leading-tight truncate"
                 style={{
                   fontFamily: "'Gagalin', sans-serif",
-                  fontSize: "17px",
                   fontWeight: 400,
                   letterSpacing: "0.03em",
                   color: settings.primaryColor || "#4A7B5B",
@@ -152,7 +152,7 @@ export default function Navbar() {
               >
                 {settings.brandName || settings.platformName || "Swayam Admission"}
               </div>
-              <div style={{ fontSize: "9px", color: "#64748b", fontWeight: 500 }}>
+              <div className="text-[8.5px] sm:text-[9px] text-slate-500 font-medium truncate">
                 {settings.mainTagline || settings.tagline || "India Ka Mission Swayam Admission"}
               </div>
             </div>
@@ -275,8 +275,8 @@ export default function Navbar() {
           </div>
 
           {/* Mobile actions: Notification Bell + hamburger */}
-          <div className="flex items-center gap-1.5 lg:hidden">
-            {isLoggedIn && (
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:hidden shrink-0">
+            {isLoggedIn ? (
               <Link
                 to="/dashboard?section=notifications"
                 className="relative p-2 text-gray-600 hover:text-[#4A7B5B] hover:bg-[#E8F3EC] rounded-xl transition-colors flex items-center justify-center"
@@ -290,6 +290,16 @@ export default function Navbar() {
                   </span>
                 )}
               </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={openAuth}
+                className="relative p-2 text-gray-600 hover:text-[#4A7B5B] hover:bg-[#E8F3EC] rounded-xl transition-colors flex items-center justify-center cursor-pointer"
+                title="Notifications"
+                aria-label="Notifications"
+              >
+                <Bell size={20} />
+              </button>
             )}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
@@ -348,7 +358,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {isLoggedIn && (
+            {isLoggedIn ? (
               <Link
                 to="/dashboard?section=notifications"
                 onClick={() => setMobileOpen(false)}
@@ -362,6 +372,18 @@ export default function Navbar() {
                   </span>
                 )}
               </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  openAuth();
+                }}
+                className="relative p-2 text-slate-600 hover:text-[#4A7B5B] hover:bg-[#E8F3EC] rounded-xl transition-colors cursor-pointer"
+                aria-label="Notifications"
+              >
+                <Bell size={20} />
+              </button>
             )}
             <button
               type="button"
