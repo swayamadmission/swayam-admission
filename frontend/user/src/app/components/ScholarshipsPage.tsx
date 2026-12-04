@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router";
 import { Search, Award, ChevronRight, Filter, X, CheckCircle, IndianRupee, Calendar, Users, TrendingUp, Sparkles } from "lucide-react";
 import { PageBannerSlider } from "./common/PageBannerSlider";
+import { ScholarshipListSkeleton } from "./common/SkeletonLoaders";
 
 export interface Scholarship {
   slug: string;
@@ -295,7 +296,7 @@ export default function ScholarshipsPage() {
 
           {/* Scholarship Cards */}
           <div className="space-y-4">
-            {isLoading && <div className="text-center py-10 text-gray-500">Loading scholarships...</div>}
+            {isLoading && <ScholarshipListSkeleton count={4} />}
             {!isLoading && filtered.map((s: any) => {
               const style = getCategoryColor(s.category);
               return (

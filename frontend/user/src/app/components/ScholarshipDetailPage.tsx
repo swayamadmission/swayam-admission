@@ -7,6 +7,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { scholarshipsApi } from "../../api/scholarships.api";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 const getCategoryColor = (category: string) => {
   switch (category?.toLowerCase()) {
@@ -251,6 +252,10 @@ export default function ScholarshipDetailPage() {
     { key: "dates", label: "Important Dates" },
     { key: "faqs", label: "FAQs" },
   ];
+
+  if (isLoading) {
+    return <DetailPageSkeleton withHero={false} />;
+  }
 
   return (
     <div style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>

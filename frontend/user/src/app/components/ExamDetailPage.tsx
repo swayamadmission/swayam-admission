@@ -9,6 +9,7 @@ import { examsApi } from "../../api/exams.api";
 import { studyMaterialsApi, StudyMaterial } from "../../api/study-materials.api";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 import { Cpu, Stethoscope, TrendingUp, Scale } from "lucide-react";
 
@@ -145,6 +146,10 @@ export default function ExamDetailPage() {
   const [openSyllabus, setOpenSyllabus] = useState<string | null>(null);
 
   const TABS = ["Overview", "Pattern", "Syllabus", "Dates", "Study Resources", "Apply", "FAQs"];
+
+  if (isLoading) {
+    return <DetailPageSkeleton withHero={false} />;
+  }
 
   return (
     <div style={{ backgroundColor: "#F8FAFC" }}>

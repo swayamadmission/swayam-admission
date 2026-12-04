@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router";
 import { Shield, Calendar, ArrowLeft, Loader2, FileText, CheckCircle2 } from "lucide-react";
 import { LegalUserApi, PublicLegalPolicy } from "../../api/legal.api";
+import { LegalDocumentSkeleton } from "./common/SkeletonLoaders";
 
 function formatDateDDMMYYYY(dateStr?: string | null): string {
   if (!dateStr) return "-";
@@ -60,9 +61,10 @@ export default function PublicLegalDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center bg-[#F8FAFC]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#4A7B5B] mb-3" />
-        <p className="text-sm text-[#64748B]">Loading legal document...</p>
+      <div className="max-w-4xl mx-auto px-4 py-10">
+        <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 md:p-10">
+          <LegalDocumentSkeleton />
+        </div>
       </div>
     );
   }

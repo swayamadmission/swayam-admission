@@ -40,6 +40,7 @@ import CouponApplyWidget from './CouponApplyWidget';
 import { CouponValidationResponse } from '../../api/coupons.api';
 import OfficialAdmissionReceiptModal from './OfficialAdmissionReceiptModal';
 import ActionConsentSection, { AcceptedPolicyPayload } from './ActionConsentSection';
+import { ApplicationFormSkeleton } from './common/SkeletonLoaders';
 
 const loadRazorpayScript = (): Promise<boolean> => {
   return new Promise((resolve) => {
@@ -1053,13 +1054,7 @@ export const ApplicationWorkflowForm: React.FC<ApplicationWorkflowFormProps> = (
   };
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
-        <RefreshCw className="w-8 h-8 text-[#4A7B5B] animate-spin mx-auto mb-3" />
-        <p className="text-sm font-semibold text-gray-700">Loading your application details...</p>
-        <p className="text-xs text-gray-400 mt-1">Connecting to authoritative PostgreSQL admission records</p>
-      </div>
-    );
+    return <ApplicationFormSkeleton />;
   }
 
   if (submissionReceipt) {

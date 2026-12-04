@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { CompactListSkeleton, FaqListSkeleton } from "./common/SkeletonLoaders";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { faqsApi, PublicFaqQueryParams } from "../../api/faqs.api";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -365,9 +366,7 @@ export default function FAQPage() {
                 </div>
 
                 {isLoadingMyQuestions ? (
-                  <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 text-gray-400 text-sm">
-                    Loading your submitted questions...
-                  </div>
+                  <CompactListSkeleton count={3} />
                 ) : myQuestions.length === 0 ? (
                   <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 p-6 space-y-3">
                     <FileQuestion className="mx-auto text-slate-300" size={40} />
@@ -476,9 +475,7 @@ export default function FAQPage() {
 
                 {/* Accordion list */}
                 {isLoading ? (
-                  <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 text-gray-400 text-sm">
-                    Loading Knowledge Base answers...
-                  </div>
+                  <FaqListSkeleton count={6} />
                 ) : isError ? (
                   <div className="text-center py-14 bg-white rounded-2xl border border-gray-100 p-6 space-y-3">
                     <AlertCircle className="mx-auto text-amber-500" size={36} />

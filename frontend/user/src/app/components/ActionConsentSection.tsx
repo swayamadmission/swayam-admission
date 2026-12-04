@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Shield, ExternalLink, Loader2 } from "lucide-react";
 import { LegalUserApi, ActionPolicyRequirement } from "../../api/legal.api";
 import PolicyViewerModal from "./PolicyViewerModal";
+import { Skeleton } from "./ui/skeleton";
 
 export interface AcceptedPolicyPayload {
   policyId: string;
@@ -96,9 +97,10 @@ export default function ActionConsentSection({
 
   if (loading) {
     return (
-      <div className={`flex items-center gap-2 py-2 text-xs text-[#64748B] ${className}`}>
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4A7B5B]" />
-        <span>Loading terms and legal conditions...</span>
+      <div className={`space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 ${className}`} role="status" aria-label="Loading legal conditions">
+        <Skeleton className="h-3.5 w-44 rounded" />
+        <Skeleton className="h-3.5 w-full rounded" />
+        <Skeleton className="h-3.5 w-3/4 rounded" />
       </div>
     );
   }

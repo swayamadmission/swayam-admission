@@ -47,6 +47,7 @@ import {
 import { useAuth as useNavAuth } from "./Navbar";
 import { useAuth } from "../../context/AuthContext";
 import PolicyViewerModal from "./PolicyViewerModal";
+import { Skeleton } from "./ui/skeleton";
 
 const ZIAF_GRADIENT =
   "linear-gradient(135deg, #43B5F5 0%, #08BD53 36%, #903C5A 72%, #F8CF98 100%)";
@@ -659,8 +660,13 @@ function AICounselorContent() {
               </div>
 
               {isLoadingHistory ? (
-                <div className="p-4 text-center text-xs text-slate-400 animate-pulse">
-                  Loading saved sessions...
+                <div className="space-y-2 p-2" role="status" aria-label="Loading saved sessions">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="p-3 rounded-2xl border border-slate-100 bg-slate-50 space-y-1.5">
+                      <Skeleton className="h-3.5 w-4/5 rounded" />
+                      <Skeleton className="h-2.5 w-1/2 rounded" />
+                    </div>
+                  ))}
                 </div>
               ) : pastConversations.length === 0 ? (
                 <div className="p-4 text-center text-xs text-slate-400">

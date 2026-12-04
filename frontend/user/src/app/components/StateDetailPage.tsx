@@ -15,6 +15,12 @@ import { geographyApi } from "../../api/geography.api";
 import { scholarshipsApi, Scholarship } from "../../api/scholarships.api";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import {
+  CollegeCardGridSkeleton,
+  CompactListSkeleton,
+  DetailPageSkeleton,
+  ScholarshipListSkeleton,
+} from "./common/SkeletonLoaders";
 
 const TABS = ["Overview", "Colleges", "Scholarships", "Exam", "Cities", "Updates"];
 
@@ -132,11 +138,7 @@ export default function StateDetailPage() {
   ];
 
   if (isLoadingState) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center bg-[#F8FAFC]">
-        <div className="text-center text-xs font-semibold text-gray-500">Loading state details...</div>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!stateDetail || !isPublished(stateDetail.status)) {
@@ -337,9 +339,10 @@ export default function StateDetailPage() {
                 </div>
 
                 {isLoadingColleges && (
-                  <div className="py-12 text-center text-sm text-gray-500">
-                    Loading verified institutions in {stateName}...
-                  </div>
+                  <CollegeCardGridSkeleton
+                    count={4}
+                    gridClassName="grid sm:grid-cols-2 gap-4"
+                  />
                 )}
 
                 {!isLoadingColleges && filteredColleges.length === 0 && (
@@ -450,11 +453,7 @@ export default function StateDetailPage() {
                   </p>
                 </div>
 
-                {isLoadingScholarships && (
-                  <div className="py-12 text-center text-sm text-gray-500">
-                    Loading scholarships for {stateName}...
-                  </div>
-                )}
+                {isLoadingScholarships && <ScholarshipListSkeleton count={3} />}
 
                 {!isLoadingScholarships && dbScholarships.length > 0 && (
                   <div className="space-y-4">
@@ -548,11 +547,7 @@ export default function StateDetailPage() {
                   )}
                 </div>
 
-                {isLoadingExams && (
-                  <div className="py-12 text-center text-sm text-gray-500">
-                    Loading entrance exams for {stateName}...
-                  </div>
-                )}
+                {isLoadingExams && <CompactListSkeleton count={3} />}
 
                 {!isLoadingExams && filteredExams.length === 0 && (
                   <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -668,11 +663,7 @@ export default function StateDetailPage() {
             {/* 6. UPDATES (Live Database Synced from Admin) */}
             {activeTab === "Updates" && (
               <div className="space-y-3">
-                {isLoadingUpdates && (
-                  <div className="py-10 text-center text-sm text-gray-500">
-                    Loading state updates & announcements...
-                  </div>
-                )}
+                {isLoadingUpdates && <CompactListSkeleton count={3} />}
 
                 {!isLoadingUpdates && dbUpdates.length > 0 && (
                   <div className="space-y-3">

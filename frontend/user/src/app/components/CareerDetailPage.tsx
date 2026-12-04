@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { careersApi, Vacancy } from "../../api/careers.api";
 import CareersApplyModal from "./CareersApplyModal";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 const labelFmt = (s?: string) =>
   s ? s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
@@ -43,11 +44,7 @@ export default function CareerDetailPage() {
   const vacancy = vacancyRes?.data;
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center pt-20">
-        <div className="w-10 h-10 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <DetailPageSkeleton withHero={false} />;
   }
 
   if (!vacancy) {

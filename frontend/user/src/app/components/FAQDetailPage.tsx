@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { faqsApi } from "../../api/faqs.api";
 import { ZiafAiLogo } from "./common/ZiafAiBrand";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 export default function FAQDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -120,16 +121,7 @@ export default function FAQDetailPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] py-20 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-medium text-slate-500">
-            Loading Knowledge Base answer...
-          </p>
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton withHero={false} />;
   }
 
   if (isError || !faq) {

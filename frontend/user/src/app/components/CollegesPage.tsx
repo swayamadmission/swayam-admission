@@ -10,6 +10,8 @@ import { usersApi } from "../../api/users.api";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
 import { useDebounce } from "../../hooks/useDebounce";
 import PageBannerSlider from "./common/PageBannerSlider";
+import { CollegeCardGridSkeleton } from "./common/SkeletonLoaders";
+import { Skeleton } from "./ui/skeleton";
 
 const COURSES_FILTER = ["All Courses","B.Tech","MBA","BCA","MCA","Nursing","Law","BBA","Hotel Management"];
 const TYPES = ["All Types","Government","Private","Deemed"];
@@ -210,10 +212,13 @@ export default function CollegesPage() {
         )}
 
         <p className="mb-5" style={{fontSize:"13px",color:"#94a3b8"}}>
-          {isLoading ? "Loading colleges..." : `${collegesRes?.data?.total || 0} colleges found`}
+          {isLoading ? <Skeleton className="h-4 w-32 inline-block align-middle rounded" /> : `${collegesRes?.data?.total || 0} colleges found`}
         </p>
 
         {/* College cards */}
+        {isLoading ? (
+          <CollegeCardGridSkeleton count={6} />
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map(c=>(
             <Link key={c.id} to={`/colleges/${c.id}`} className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1 relative">
@@ -298,6 +303,7 @@ export default function CollegesPage() {
             </Link>
           ))}
         </div>
+        )}
 
         {!isLoading && filtered.length === 0 && (
           <div className="text-center py-20">

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { reviewsRankingApi } from '../../api/reviews-ranking.api';
 import { formatIndianDate } from '../../utils/date.utils';
+import { RankingListSkeleton } from './common/SkeletonLoaders';
 import { useAuth } from '../../context/AuthContext';
 
 export const CollegeRankingsPage: React.FC = () => {
@@ -339,7 +340,7 @@ export const CollegeRankingsPage: React.FC = () => {
 
         {/* Rankings Cards List */}
         {isLoading ? (
-          <div className="py-24 text-center text-slate-400">Loading ranking leaderboard...</div>
+          <RankingListSkeleton count={5} />
         ) : results.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-2">
             <Building2 className="mx-auto text-slate-300" size={40} />

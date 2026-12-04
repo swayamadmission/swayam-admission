@@ -26,6 +26,7 @@ import {
   StudentReferralBenefitResponse,
 } from '../../api/referral.api';
 import PolicyViewerModal from './PolicyViewerModal';
+import { ReferralDashboardSkeleton } from './common/SkeletonLoaders';
 
 export const ReferralDashboard: React.FC = () => {
   const [data, setData] = useState<StudentReferralHubResponse | null>(null);
@@ -91,14 +92,7 @@ export const ReferralDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-[400px] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-medium text-[#4A7B5B]">Loading Swayam Admission rewards...</p>
-        </div>
-      </div>
-    );
+    return <ReferralDashboardSkeleton />;
   }
 
   if (error) {

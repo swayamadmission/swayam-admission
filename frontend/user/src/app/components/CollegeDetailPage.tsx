@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi } from "../../api/colleges.api";
@@ -116,12 +117,7 @@ export default function CollegeDetailPage() {
   const [selectedGalleryImg, setSelectedGalleryImg] = useState<string | null>(null);
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-32 text-gray-500">
-        <div className="w-10 h-10 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-medium">Loading verified college profile...</p>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   if (!apiCollege) {

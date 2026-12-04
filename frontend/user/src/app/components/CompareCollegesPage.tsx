@@ -5,6 +5,7 @@ import { counselingApi } from "../../api/counseling.api";
 import { reviewsRankingApi } from "../../api/reviews-ranking.api";
 import { ArrowLeft, CheckCircle2, XCircle, Sparkles, Send, Trophy, ShieldCheck, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { ComparisonSkeleton } from "./common/SkeletonLoaders";
 
 export default function CompareCollegesPage() {
   const [searchParams] = useSearchParams();
@@ -84,7 +85,7 @@ export default function CompareCollegesPage() {
     return found?.ranking || null;
   };
 
-  if (loading) return <div className="p-20 text-center text-gray-500">Loading comparison...</div>;
+  if (loading) return <ComparisonSkeleton />;
   if (colleges.length === 0) return <div className="p-20 text-center text-gray-500">No colleges selected to compare.</div>;
 
   return (

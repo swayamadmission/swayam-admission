@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Search, Clock, ArrowRight, TrendingUp, BookOpen, Award, GraduationCap, Newspaper, Eye, ThumbsUp } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { PageBannerSlider } from "./common/PageBannerSlider";
+import { BlogCardGridSkeleton } from "./common/SkeletonLoaders";
 import { useQuery } from "@tanstack/react-query";
 import { blogsApi, PublicBlogQueryParams } from "../../api/blogs.api";
 import { alertsApi } from "../../api/alerts.api";
@@ -237,7 +238,14 @@ export default function BlogPage() {
 
             {/* Blog grid */}
             <div className="grid sm:grid-cols-2 gap-5">
-              {isLoading && <div className="col-span-2 text-center py-16 text-gray-500 text-sm">Loading articles...</div>}
+              {isLoading && (
+                <BlogCardGridSkeleton
+                  count={4}
+                  gridClassName="col-span-2 grid sm:grid-cols-2 gap-5"
+                  imageHeightClass="h-44"
+                  withExcerpt={true}
+                />
+              )}
 
               {!isLoading &&
                 rest.map((blog: any) => (

@@ -22,6 +22,7 @@ import {
 import { careersApi, Vacancy } from "../../api/careers.api";
 import CareersHeroBanner from "./CareersHeroBanner";
 import CareersApplyModal from "./CareersApplyModal";
+import { CareerListSkeleton } from "./common/SkeletonLoaders";
 
 const labelFmt = (s?: string) =>
   s ? s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
@@ -280,12 +281,7 @@ export default function CareersPage() {
 
         {/* 4. Vacancies Display Area */}
         {isLoading ? (
-          <div className="p-16 text-center space-y-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
-            <div className="w-10 h-10 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm font-medium text-slate-500">
-              Loading available positions...
-            </p>
-          </div>
+          <CareerListSkeleton count={4} />
         ) : isError ? (
           <div className="p-12 text-center bg-white rounded-2xl border border-red-200 text-red-600 space-y-3">
             <p className="font-semibold text-base">

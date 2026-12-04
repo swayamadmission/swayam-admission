@@ -28,6 +28,8 @@ import { studyMaterialsApi, StudyMaterial } from "../../api/study-materials.api"
 import { blogsApi, GuideItem } from "../../api/blogs.api";
 import { faqsApi } from "../../api/faqs.api";
 import { paymentsApi } from "../../api/payments.api";
+import { DashboardAuthSkeleton } from "./common/SkeletonLoaders";
+import { Skeleton } from "./ui/skeleton";
 import { reportingEnrollmentApi } from "../../api/reporting-enrollment.api";
 import { supportApi } from "../../api/support.api";
 import ErrorState from "./ui/ErrorState";
@@ -1599,11 +1601,7 @@ export default function StudentDashboard() {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: "#F8FAFC" }}>
-        <div className="animate-spin w-8 h-8 border-3 border-[#4A7B5B] border-t-transparent rounded-full" />
-      </div>
-    );
+    return <DashboardAuthSkeleton />;
   }
 
   if (!isLoggedIn) return null;
@@ -4887,8 +4885,10 @@ export default function StudentDashboard() {
                       </div>
 
                       {isDocHistoryLoading ? (
-                        <div className="py-8 text-center text-gray-500 text-xs animate-pulse">
-                          Loading version audit log...
+                        <div className="space-y-2.5 py-2" role="status" aria-label="Loading audit log">
+                          {[1, 2].map((i) => (
+                            <Skeleton key={i} className="h-14 w-full rounded-xl" />
+                          ))}
                         </div>
                       ) : !Array.isArray(docHistoryRes?.data?.data) || docHistoryRes.data.data.length === 0 ? (
                         <div className="py-6 text-center text-gray-500 text-xs">

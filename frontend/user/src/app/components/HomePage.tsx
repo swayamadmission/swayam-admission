@@ -26,6 +26,15 @@ import { reviewsRankingApi } from "../../api/reviews-ranking.api";
 import { formatIndianDate } from "../../utils/date.utils";
 import { LiquidGlassSearchBar } from "./LiquidGlassSearchBar";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
+import {
+  BlogCardGridSkeleton,
+  CollegeCardGridSkeleton,
+  FaqListSkeleton,
+  HomeCoursesSkeleton,
+  HomeStatesSkeleton,
+  HomeTestimonialsSkeleton,
+  StudyMaterialGridSkeleton,
+} from "./common/SkeletonLoaders";
 
 const HOW_IT_WORKS = [
   { step:"01", title:"Fill Application", desc:"Share your details, course interest and budget preferences in 2 minutes.", color:"#4A7B5B" },
@@ -648,7 +657,7 @@ export default function HomePage() {
             </Link>
           </div>
           {isLoadingCourses ? (
-            <div className="py-8 text-center text-sm text-gray-500">Loading popular courses...</div>
+            <HomeCoursesSkeleton />
           ) : courses.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-3">
               {courses.map((c: any) => {
@@ -720,7 +729,7 @@ export default function HomePage() {
             </Link>
           </div>
           {isLoadingStates ? (
-            <div className="py-8 text-center text-sm text-gray-500">Loading top states...</div>
+            <HomeStatesSkeleton />
           ) : topStates.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
               {topStates.map((s: any) => (
@@ -778,7 +787,7 @@ export default function HomePage() {
             </Link>
           </div>
           {isLoadingColleges ? (
-            <div className="col-span-full text-center text-gray-500 py-10">Loading popular colleges...</div>
+            <CollegeCardGridSkeleton count={3} />
           ) : popularColleges.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {popularColleges.map((c: any) => {
@@ -964,7 +973,7 @@ export default function HomePage() {
             <h2 style={{fontWeight:700,color:"#4A7B5B"}}>Success Stories</h2>
           </div>
           {isLoadingTestimonials ? (
-            <div className="text-center text-sm text-gray-500 py-8">Loading student stories...</div>
+            <HomeTestimonialsSkeleton />
           ) : testimonials.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {testimonials.map((t: any) => (
@@ -1033,7 +1042,7 @@ export default function HomePage() {
             </Link>
           </div>
           {isLoadingStudyMaterials ? (
-            <div className="text-center text-sm text-gray-500 py-8">Loading resources...</div>
+            <StudyMaterialGridSkeleton count={4} />
           ) : studyMaterials.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {studyMaterials.map((m: any) => {
@@ -1157,7 +1166,7 @@ export default function HomePage() {
             </Link>
           </div>
           {isLoadingBlogs ? (
-            <div className="text-center text-sm text-gray-500 py-8">Loading articles...</div>
+            <BlogCardGridSkeleton count={3} />
           ) : homeBlogs.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {homeBlogs.map((b: any) => {
@@ -1365,7 +1374,9 @@ export default function HomePage() {
               <span>View All FAQs</span>
             </Link>
           </div>
-          {homeFaqs.length > 0 ? (
+          {isLoadingFaqs ? (
+            <FaqListSkeleton count={5} />
+          ) : homeFaqs.length > 0 ? (
             <div className="space-y-3">
               {homeFaqs.map((f: any, i: number) => (
                 <div key={f.id || f.slug || i} className="bg-[#F8FAFC] rounded-2xl border border-gray-100 overflow-hidden">

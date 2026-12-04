@@ -13,6 +13,7 @@ import { useAuth as useAuthContext } from "../../context/AuthContext";
 import ErrorState from "./ui/ErrorState";
 import { StudyMaterialPurchaseModal } from "./StudyMaterialPurchaseModal";
 import PageBannerSlider from "./common/PageBannerSlider";
+import { CompactListSkeleton } from "./common/SkeletonLoaders";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -1366,10 +1367,7 @@ export default function StudyMaterialsPage() {
         {tab === "purchases" ? (
           /* Purchases Tab */
           isPurchasesLoading ? (
-            <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-[#4A7B5B]" />
-              <span>Loading purchase history...</span>
-            </div>
+            <CompactListSkeleton count={3} />
           ) : purchasesList.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-3xl border border-[#E2E8F0] p-8">
               <ShoppingBag className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />

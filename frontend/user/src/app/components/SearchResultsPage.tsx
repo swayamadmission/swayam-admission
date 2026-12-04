@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { LiquidGlassSearchBar } from "./LiquidGlassSearchBar";
 import { searchApi, GlobalSearchResponse } from "../../api/search.api";
+import { SearchResultsSkeleton } from "./common/SkeletonLoaders";
 
 export const SearchResultsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -259,12 +260,7 @@ export const SearchResultsPage: React.FC = () => {
         </div>
 
         {/* LOADING STATE */}
-        {isLoading && (
-          <div className="py-20 text-center">
-            <div className="w-12 h-12 border-4 border-[#4A7B5B]/20 border-t-[#4A7B5B] rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-gray-600 font-medium text-sm">Searching live database...</p>
-          </div>
-        )}
+        {isLoading && <SearchResultsSkeleton />}
 
         {/* EMPTY STATE */}
         {!isLoading && totalResults === 0 && query && (

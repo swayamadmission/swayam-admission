@@ -18,6 +18,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { careersApi, RespondOfferPayload } from "../../api/careers.api";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 export default function CandidateOfferViewPage() {
   const { identifier } = useParams<{ identifier: string }>();
@@ -67,14 +68,7 @@ export default function CandidateOfferViewPage() {
   });
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-slate-600 font-medium text-sm">Loading employment offer details...</p>
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton withHero={false} />;
   }
 
   if (isError || !offer) {

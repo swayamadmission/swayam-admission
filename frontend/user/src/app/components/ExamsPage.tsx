@@ -6,6 +6,8 @@ import {
   Star, Bell, ChevronRight, Filter
 } from "lucide-react";
 import { PageBannerSlider } from "./common/PageBannerSlider";
+import { ExamCardGridSkeleton } from "./common/SkeletonLoaders";
+import { Skeleton } from "./ui/skeleton";
 
 export interface Exam {
   slug: string;
@@ -155,10 +157,13 @@ export default function ExamsPage() {
         </div>
 
         <p className="mb-5" style={{ fontSize: "13px", color: "#94a3b8" }}>
-          {isLoading ? "Loading exams..." : `${examsRes?.data?.total || 0} exams found`}
+          {isLoading ? <Skeleton className="h-4 w-28 inline-block align-middle rounded" /> : `${examsRes?.data?.total || 0} exams found`}
         </p>
 
         {/* Exam cards grid */}
+        {isLoading ? (
+          <ExamCardGridSkeleton count={6} />
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map(exam => {
             const { icon: Icon, color, bg } = getDefaultExamData(exam.category);
@@ -229,6 +234,7 @@ export default function ExamsPage() {
             </Link>
           )})}
         </div>
+        )}
 
         {!isLoading && filtered.length === 0 && (
           <div className="text-center py-20">

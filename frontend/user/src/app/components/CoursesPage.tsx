@@ -16,6 +16,8 @@ import { useQuery } from "@tanstack/react-query";
 import { coursesApi, CourseQueryParams } from "../../api/courses.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { PageBannerSlider } from "./common/PageBannerSlider";
+import { CourseCardGridSkeleton } from "./common/SkeletonLoaders";
+import { Skeleton } from "./ui/skeleton";
 
 const FEE_RANGES = ["All Fees","Under ₹1L","₹1L–₹3L","₹3L–₹5L","Above ₹5L"];
 const DURATIONS = ["All Duration","1 Year","2 Years","3 Years","4+ Years"];
@@ -86,10 +88,13 @@ export default function CoursesPage() {
 
         {/* Results count */}
         <p className="mb-5" style={{fontSize:"13px",color:"#94a3b8"}}>
-          {isLoading ? "Loading courses..." : `${coursesRes?.total || 0} courses found`}
+          {isLoading ? <Skeleton className="h-4 w-32 inline-block align-middle rounded" /> : `${coursesRes?.total || 0} courses found`}
         </p>
 
         {/* Course cards grid */}
+        {isLoading ? (
+          <CourseCardGridSkeleton count={6} />
+        ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map(course=>(
             <div key={course.id} className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-md transition-all hover:-translate-y-0.5 flex flex-col">
@@ -148,6 +153,7 @@ export default function CoursesPage() {
             </div>
           ))}
         </div>
+        )}
 
         {!isLoading && filtered.length === 0 && (
           <div className="text-center py-20">

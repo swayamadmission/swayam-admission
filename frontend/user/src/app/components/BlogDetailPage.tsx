@@ -24,6 +24,7 @@ import { blogsApi } from "../../api/blogs.api";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "sonner";
+import { DetailPageSkeleton } from "./common/SkeletonLoaders";
 
 export default function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -130,14 +131,7 @@ export default function BlogDetailPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] py-20 flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-medium text-slate-500">Loading article & Knowledge Hub details...</p>
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton withHero={true} />;
   }
 
   if (isError || !blog) {

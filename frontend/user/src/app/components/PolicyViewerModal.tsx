@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, Shield, Calendar, Loader2 } from "lucide-react";
 import { LegalUserApi, PublicLegalPolicy } from "../../api/legal.api";
+import { LegalDocumentSkeleton } from "./common/SkeletonLoaders";
 
 interface PolicyViewerModalProps {
   slug?: string;
@@ -119,10 +120,7 @@ export default function PolicyViewerModal({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-6 md:p-8 bg-white">
           {loading ? (
-            <div className="flex h-full flex-col items-center justify-center text-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-[#4A7B5B] mb-3" />
-              <p className="text-sm text-[#64748B]">Loading published legal document...</p>
-            </div>
+            <LegalDocumentSkeleton />
           ) : error ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-20">
               <div className="rounded-full bg-[#FEE2E2] p-3 text-[#DC2626] mb-3">

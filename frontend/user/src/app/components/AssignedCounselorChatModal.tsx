@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatApi, ChatMessage } from '../../api/chat.api';
+import { Skeleton } from './ui/skeleton';
 
 interface AssignedCounselorChatModalProps {
   isOpen: boolean;
@@ -167,9 +168,16 @@ export default function AssignedCounselorChatModal({
         {/* ── CHAT MESSAGES BODY ── */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 bg-slate-50/70">
           {isLoading ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-2">
-              <Loader2 className="animate-spin text-[#4A7B5B]" size={28} />
-              <p className="text-xs font-semibold">Connecting to assigned counselor...</p>
+            <div className="space-y-3 py-2" role="status" aria-label="Loading counselor messages">
+              <div className="flex justify-start">
+                <Skeleton className="h-14 w-3/4 rounded-2xl rounded-tl-none" />
+              </div>
+              <div className="flex justify-end">
+                <Skeleton className="h-12 w-2/3 rounded-2xl rounded-tr-none" />
+              </div>
+              <div className="flex justify-start">
+                <Skeleton className="h-16 w-4/5 rounded-2xl rounded-tl-none" />
+              </div>
             </div>
           ) : isError || !counselor ? (
             <div className="h-full flex flex-col items-center justify-center p-6 text-center">
