@@ -29,6 +29,7 @@ import { SearchResultsPage } from "./components/SearchResultsPage";
 import ContactUsPage from "./components/ContactUsPage";
 import PublicLegalPage from "./components/PublicLegalPage";
 import PublicLegalDetailPage from "./components/PublicLegalDetailPage";
+import NotFoundPage from "./components/NotFoundPage";
 
 export const router = createBrowserRouter([
   {
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
       { path: "recommendations", element: <Navigate to="/ai-counselor" replace /> },
       { path: "saved-colleges", element: <Navigate to="/dashboard?tab=saved" replace /> },
       { path: "saved", element: <Navigate to="/dashboard?tab=saved" replace /> },
+      { path: "*", Component: NotFoundPage },
     ],
   },
 ]);
