@@ -7,7 +7,7 @@ import {
   IsEnum,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { CourseLevel, CollegeStatus, CourseCategory } from '@prisma/client';
+import { CourseLevel, CollegeStatus, CourseCategory, CourseMode } from '@prisma/client';
 
 export class CreateCourseDto {
   @IsNotEmpty()
@@ -67,6 +67,28 @@ export class CreateCourseDto {
   @IsOptional()
   @IsString()
   scholarshipInfo?: string;
+
+  @IsOptional()
+  @IsString()
+  entranceExam?: string;
+
+  @IsOptional()
+  @IsString()
+  careerScope?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  averageSalary?: number;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsEnum(CourseMode)
+  mode?: CourseMode;
 
   @IsOptional()
   @IsEnum(CollegeStatus)

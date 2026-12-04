@@ -18,9 +18,15 @@ import {
   Upload,
   Download,
   ExternalLink,
+  HelpCircle,
+  Calendar,
+  TrendingUp,
+  Video,
+  Search,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, College } from "../../api/colleges.api";
+import { materialsApi, StudyMaterial } from "../../api/materials.api";
 import { organizationApi, StateItem, DistrictItem } from "../../api/organization.api";
 
 interface CollegeFormModalProps {
@@ -44,12 +50,13 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
   const [newGalleryImg, setNewGalleryImg] = useState({
     imageUrl: "",
     caption: "",
+    category: "Campus",
     isCover: false,
     sortOrder: 0,
   });
 
-  // Course item draft for adding new course
-  const [newCourse, setNewCourse] = useState({
+  // Course item draft for adding / editing course
+  const emptyCourseDraft = {
     name: "",
     level: "UG",
     duration: "4 Years",
@@ -60,11 +67,30 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
     eligibility: "",
     specialization: "",
     scholarshipInfo: "",
-  });
+    entranceExam: "",
+    careerScope: "",
+    averageSalary: 0,
+    mode: "FULL_TIME",
+  };
+  const [newCourse, setNewCourse] = useState(emptyCourseDraft);
+  const [editingCourseIndex, setEditingCourseIndex] = useState<number | null>(null);
 
-  // Study material link draft
+  // Study material search & link draft
   const [materialLinkInput, setMaterialLinkInput] = useState("");
+  const [materialSearchQuery, setMaterialSearchQuery] = useState("");
+  const [materialSearchResults, setMaterialSearchResults] = useState<StudyMaterial[]>([]);
+  const [isSearchingMaterials, setIsSearchingMaterials] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  // Structured sub-entity drafts (Overview, Hostel, Placement, Materials, Gallery)
+  const [newRanking, setNewRanking] = useState({ agency: "", rank: "", year: "2026", category: "" });
+  const [newDate, setNewDate] = useState({ event: "", date: "", status: "Upcoming" });
+  const [newScholarship, setNewScholarship] = useState({ title: "", criteria: "", benefit: "" });
+  const [newFaq, setNewFaq] = useState({ question: "", answer: "" });
+  const [newRoomType, setNewRoomType] = useState({ roomType: "", acType: "Non-AC", annualFee: "", notes: "" });
+  const [newPlacementStat, setNewPlacementStat] = useState({ year: "", placementRate: "", highestPackage: "", averagePackage: "", companiesVisited: "" });
+  const [newAcademicResource, setNewAcademicResource] = useState({ title: "", type: "Syllabus", fileUrl: "", description: "" });
+  const [newCampusVideo, setNewCampusVideo] = useState({ title: "", videoUrl: "", category: "Campus Tour" });
 
   // Load complete college record if editing
   useEffect(() => {
@@ -76,15 +102,29 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         .findById(college.id)
         .then((res) => {
           if (res.data) {
+            const d: any = res.data;
             setFormData({
-              ...res.data,
-              approvals: res.data.approvals || [],
-              placementCompanies: res.data.placementCompanies || [],
-              hostelFacilities: res.data.hostelFacilities || [],
-              seoKeywords: res.data.seoKeywords || [],
-              gallery: res.data.gallery || [],
-              courses: res.data.courses || [],
-              StudyMaterial: res.data.StudyMaterial || [],
+              ...d,
+              approvals: d.approvals || [],
+              placementCompanies: d.placementCompanies || [],
+              hostelFacilities: d.hostelFacilities || [],
+              otherFacilities: Array.isArray(d.otherFacilities) ? d.otherFacilities : [],
+              acceptedExams: d.acceptedExams || [],
+              relatedTags: d.relatedTags || [],
+              placementSectors: d.placementSectors || [],
+              rankingHighlights: Array.isArray(d.rankingHighlights) ? d.rankingHighlights : [],
+              importantDates: Array.isArray(d.importantDates) ? d.importantDates : [],
+              scholarshipDetails: Array.isArray(d.scholarshipDetails) ? d.scholarshipDetails : [],
+              hostelRoomTypes: Array.isArray(d.hostelRoomTypes) ? d.hostelRoomTypes : [],
+              placementStats: Array.isArray(d.placementStats) ? d.placementStats : [],
+              academicResources: Array.isArray(d.academicResources) ? d.academicResources : [],
+              campusVideos: Array.isArray(d.campusVideos) ? d.campusVideos : [],
+              CollegeFAQ: Array.isArray(d.CollegeFAQ) ? d.CollegeFAQ : (Array.isArray(d.faqs) ? d.faqs : []),
+              reviewBreakdown: d.reviewBreakdown || {},
+              seoKeywords: d.seoKeywords || [],
+              gallery: d.gallery || [],
+              courses: d.courses || [],
+              StudyMaterial: d.StudyMaterial || [],
             });
           }
         })
@@ -94,6 +134,19 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
             approvals: college.approvals || [],
             placementCompanies: college.placementCompanies || [],
             hostelFacilities: college.hostelFacilities || [],
+            otherFacilities: Array.isArray(college.otherFacilities) ? college.otherFacilities : [],
+            acceptedExams: college.acceptedExams || [],
+            relatedTags: college.relatedTags || [],
+            placementSectors: college.placementSectors || [],
+            rankingHighlights: college.rankingHighlights || [],
+            importantDates: college.importantDates || [],
+            scholarshipDetails: college.scholarshipDetails || [],
+            hostelRoomTypes: college.hostelRoomTypes || [],
+            placementStats: college.placementStats || [],
+            academicResources: college.academicResources || [],
+            campusVideos: college.campusVideos || [],
+            CollegeFAQ: college.CollegeFAQ || college.faqs || [],
+            reviewBreakdown: college.reviewBreakdown || {},
             seoKeywords: college.seoKeywords || [],
             gallery: college.gallery || [],
             courses: college.courses || [],
@@ -115,13 +168,29 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         hostelAvailable: true,
         boysHostelAvailable: true,
         girlsHostelAvailable: true,
+        scholarshipAvailable: true,
         hostelFacilities: ["Wi-Fi", "24/7 Security", "Gym", "Cafeteria"],
+        otherFacilities: ["Wi-Fi Campus", "Central Library", "Computer Centre", "Sports Complex", "Medical Facility", "Auditorium"],
         placementCompanies: ["TCS", "Infosys", "Wipro", "Capgemini"],
+        placementSectors: ["IT & Software", "Core Engineering", "Banking & Finance"],
+        acceptedExams: [],
+        relatedTags: [],
+        rankingHighlights: [],
+        importantDates: [],
+        scholarshipDetails: [],
+        hostelRoomTypes: [],
+        placementStats: [],
+        academicResources: [],
+        campusVideos: [],
+        CollegeFAQ: [],
+        reviewBreakdown: {},
         gallery: [],
         courses: [],
         StudyMaterial: [],
       });
     }
+    setEditingCourseIndex(null);
+    setNewCourse(emptyCourseDraft);
   }, [college, isOpen]);
 
   // Load states when modal opens
@@ -230,6 +299,31 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
     setFormData((prev) => ({ ...prev, status: nextStatus }));
   };
 
+  const appendArrayItem = (field: keyof College, item: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: [...(((prev as any)[field] as any[]) || []), item],
+    }));
+  };
+
+  const removeArrayItem = (field: keyof College, index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: (((prev as any)[field] as any[]) || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const toggleTagInList = (field: "hostelFacilities" | "otherFacilities" | "acceptedExams" | "placementSectors", tag: string) => {
+    setFormData((prev) => {
+      const current = Array.isArray(prev[field]) ? (prev[field] as string[]) : [];
+      const exists = current.includes(tag);
+      return {
+        ...prev,
+        [field]: exists ? current.filter((t) => t !== tag) : [...current, tag],
+      };
+    });
+  };
+
   const handleAddGalleryImage = () => {
     if (!newGalleryImg.imageUrl.trim()) {
       alert("Please provide an image URL");
@@ -240,12 +334,13 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       {
         imageUrl: newGalleryImg.imageUrl.trim(),
         caption: newGalleryImg.caption.trim(),
+        category: newGalleryImg.category || "Campus",
         isCover: newGalleryImg.isCover,
         sortOrder: (formData.gallery?.length || 0),
       },
     ];
     setFormData((prev) => ({ ...prev, gallery: updatedGallery }));
-    setNewGalleryImg({ imageUrl: "", caption: "", isCover: false, sortOrder: 0 });
+    setNewGalleryImg({ imageUrl: "", caption: "", category: "Campus", isCover: false, sortOrder: 0 });
   };
 
   const handleRemoveGalleryImage = (index: number) => {
@@ -284,6 +379,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
               {
                 imageUrl: res.data.url,
                 caption: file.name.replace(/\.[^/.]+$/, ""),
+                category: newGalleryImg.category || "Campus",
                 isCover: false,
                 sortOrder: prev.gallery?.length || 0,
               },
@@ -303,8 +399,13 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       alert("Please provide course name");
       return;
     }
+    const existingCourse =
+      editingCourseIndex !== null && formData.courses?.[editingCourseIndex]
+        ? formData.courses[editingCourseIndex]
+        : null;
     const courseObj: any = {
-      id: `temp-${Date.now()}`,
+      ...(existingCourse || {}),
+      id: existingCourse?.id || `temp-${Date.now()}`,
       name: newCourse.name.trim(),
       level: newCourse.level,
       duration: newCourse.duration,
@@ -315,41 +416,90 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       eligibility: newCourse.eligibility.trim(),
       specialization: newCourse.specialization.trim(),
       scholarshipInfo: newCourse.scholarshipInfo.trim(),
-      status: "PUBLISHED",
+      entranceExam: newCourse.entranceExam.trim(),
+      careerScope: newCourse.careerScope.trim(),
+      averageSalary: Number(newCourse.averageSalary) || 0,
+      mode: newCourse.mode || "FULL_TIME",
+      status: existingCourse?.status || "PUBLISHED",
     };
-    setFormData((prev) => ({
-      ...prev,
-      courses: [...(prev.courses || []), courseObj],
-    }));
+
+    if (editingCourseIndex !== null) {
+      setFormData((prev) => ({
+        ...prev,
+        courses: (prev.courses || []).map((c, idx) => (idx === editingCourseIndex ? courseObj : c)),
+      }));
+      setEditingCourseIndex(null);
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        courses: [...(prev.courses || []), courseObj],
+      }));
+    }
+    setNewCourse(emptyCourseDraft);
+  };
+
+  const handleEditCourse = (idx: number) => {
+    const c: any = formData.courses?.[idx];
+    if (!c) return;
+    setEditingCourseIndex(idx);
     setNewCourse({
-      name: "",
-      level: "UG",
-      duration: "4 Years",
-      totalFees: 0,
-      semesterFees: 0,
-      applicationFee: 0,
-      seats: 60,
-      eligibility: "",
-      specialization: "",
-      scholarshipInfo: "",
+      name: c.name || "",
+      level: c.level || "UG",
+      duration: c.duration || "4 Years",
+      totalFees: Number(c.totalFees || c.fees || 0),
+      semesterFees: Number(c.semesterFees || 0),
+      applicationFee: Number(c.applicationFee || 0),
+      seats: Number(c.seats || 60),
+      eligibility: c.eligibility || "",
+      specialization: c.specialization || "",
+      scholarshipInfo: c.scholarshipInfo || "",
+      entranceExam: c.entranceExam || "",
+      careerScope: c.careerScope || "",
+      averageSalary: Number(c.averageSalary || 0),
+      mode: c.mode || "FULL_TIME",
     });
   };
 
   const handleRemoveCourse = (courseIndex: number) => {
     const updated = (formData.courses || []).filter((_, i) => i !== courseIndex);
     setFormData((prev) => ({ ...prev, courses: updated }));
+    if (editingCourseIndex === courseIndex) {
+      setEditingCourseIndex(null);
+      setNewCourse(emptyCourseDraft);
+    }
   };
 
-  const handleLinkMaterial = async () => {
-    if (!materialLinkInput.trim() || !formData.id) return;
+  const handleSearchMaterials = async () => {
+    setIsSearchingMaterials(true);
     try {
-      await collegesApi.linkStudyMaterial(formData.id, materialLinkInput.trim());
+      const res = await materialsApi.findAll({
+        search: materialSearchQuery.trim() || undefined,
+        limit: 10,
+      } as any);
+      const list = Array.isArray((res.data as any)?.data)
+        ? (res.data as any).data
+        : Array.isArray(res.data)
+        ? res.data
+        : [];
+      setMaterialSearchResults(list);
+    } catch {
+      setMaterialSearchResults([]);
+    } finally {
+      setIsSearchingMaterials(false);
+    }
+  };
+
+  const handleLinkMaterial = async (materialIdOverride?: string) => {
+    const targetId = (materialIdOverride || materialLinkInput).trim();
+    if (!targetId || !formData.id) return;
+    try {
+      await collegesApi.linkStudyMaterial(formData.id, targetId);
       // Refresh study materials
       const res = await collegesApi.getStudyMaterials(formData.id);
       if (res.data) {
         setFormData((prev) => ({ ...prev, StudyMaterial: res.data }));
       }
-      setMaterialLinkInput("");
+      if (!materialIdOverride) setMaterialLinkInput("");
     } catch (err: any) {
       alert("Failed to link study material: " + (err.response?.data?.message || err.message));
     }
@@ -546,6 +696,16 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           value={formData.rating !== undefined ? formData.rating : 4.5}
                           onChange={handleChange}
                           className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Campus Area / Size</label>
+                        <input
+                          name="campusArea"
+                          value={formData.campusArea || ""}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                          placeholder="e.g. 50 Acres Campus"
                         />
                       </div>
                     </div>
@@ -922,6 +1082,352 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         Verified Partner Institution
                       </label>
                     </div>
+
+                    <div className="pt-3 border-t border-gray-100 space-y-3 text-xs">
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Statutory Recognition / Accreditation Summary</label>
+                        <input
+                          name="recognitionSummary"
+                          value={formData.recognitionSummary || ""}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                          placeholder="e.g. Recognized under UGC Act Sec 2(f) & 12(B), NAAC A+ Accredited"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1.5">Ranking Highlights (NIRF / QS / India Today)</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2">
+                          <input
+                            value={newRanking.agency}
+                            onChange={(e) => setNewRanking((p) => ({ ...p, agency: e.target.value }))}
+                            placeholder="Agency (e.g. NIRF Engineering)"
+                            className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                          />
+                          <input
+                            value={newRanking.rank}
+                            onChange={(e) => setNewRanking((p) => ({ ...p, rank: e.target.value }))}
+                            placeholder="Rank (e.g. #42 or Top 50)"
+                            className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                          />
+                          <input
+                            value={newRanking.year}
+                            onChange={(e) => setNewRanking((p) => ({ ...p, year: e.target.value }))}
+                            placeholder="Year (2026)"
+                            className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!newRanking.agency.trim() || !newRanking.rank.trim()) return;
+                              appendArrayItem("rankingHighlights", { ...newRanking });
+                              setNewRanking({ agency: "", rank: "", year: "2026", category: "" });
+                            }}
+                            className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                          >
+                            + Add Ranking
+                          </button>
+                        </div>
+                        {(formData.rankingHighlights || []).length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {(formData.rankingHighlights || []).map((rk, i) => (
+                              <span key={i} className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2">
+                                <span className="font-bold text-[#4A7B5B]">{rk.agency}: {rk.rank}</span>
+                                {rk.year && <span className="text-gray-400">({rk.year})</span>}
+                                <button type="button" onClick={() => removeArrayItem("rankingHighlights", i)} className="text-rose-500 font-bold">✕</button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Admissions, Eligibility, Accepted Exams, Cutoffs & Important Dates */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
+                    <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-[#4A7B5B]" /> Admissions, Eligibility, Cutoffs & Dates (Overview Tab)
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Admission Process Steps</label>
+                        <textarea
+                          name="admissionProcess"
+                          value={formData.admissionProcess || ""}
+                          onChange={handleChange}
+                          rows={3}
+                          className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
+                          placeholder="Step 1: Register online -> Step 2: Entrance score / Merit screening -> Step 3: Counseling & Document verification"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">General Eligibility Criteria Summary</label>
+                        <textarea
+                          name="eligibilitySummary"
+                          value={formData.eligibilitySummary || ""}
+                          onChange={handleChange}
+                          rows={3}
+                          className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
+                          placeholder="e.g. UG: 10+2 with 50% aggregate; PG: Bachelor's degree with 50% + entrance score."
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Accepted Entrance Exams (Comma Separated)</label>
+                      <input
+                        value={formData.acceptedExams?.join(", ") || ""}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            acceptedExams: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                          }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm mb-2"
+                        placeholder="JEE Main, NEET UG, CUET UG, CAT, GATE, CLAT"
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {["JEE Main", "NEET UG", "CUET UG", "CAT", "MAT", "GATE", "CLAT", "Merit Based"].map((ex) => {
+                          const active = formData.acceptedExams?.includes(ex);
+                          return (
+                            <button
+                              key={ex}
+                              type="button"
+                              onClick={() => toggleTagInList("acceptedExams", ex)}
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${active ? "bg-[#4A7B5B] text-white border-[#4A7B5B]" : "bg-slate-50 text-gray-600 border-gray-200"}`}
+                            >
+                              {active ? "✓ " : "+ "} {ex}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Cutoff Highlights / Expected Percentile</label>
+                      <textarea
+                        name="cutoffHighlights"
+                        value={formData.cutoffHighlights || ""}
+                        onChange={handleChange}
+                        rows={2}
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
+                        placeholder="e.g. B.Tech CSE cutoff: 85+ Percentile in JEE Main; MBA: 70+ Percentile in CAT/MAT"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Important Admission Dates</label>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2">
+                        <input
+                          value={newDate.event}
+                          onChange={(e) => setNewDate((p) => ({ ...p, event: e.target.value }))}
+                          placeholder="Event (e.g. Application Last Date)"
+                          className="h-9 px-3 rounded-xl border border-[#E2E8F0] sm:col-span-2"
+                        />
+                        <input
+                          value={newDate.date}
+                          onChange={(e) => setNewDate((p) => ({ ...p, date: e.target.value }))}
+                          placeholder="Date (e.g. 30 Jun 2026)"
+                          className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!newDate.event.trim() || !newDate.date.trim()) return;
+                            appendArrayItem("importantDates", { ...newDate });
+                            setNewDate({ event: "", date: "", status: "Upcoming" });
+                          }}
+                          className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                        >
+                          + Add Date
+                        </button>
+                      </div>
+                      {(formData.importantDates || []).length > 0 && (
+                        <div className="space-y-1.5">
+                          {(formData.importantDates || []).map((dt, i) => (
+                            <div key={i} className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                              <span><strong className="text-[#4A7B5B]">{dt.event}:</strong> {dt.date}</span>
+                              <button type="button" onClick={() => removeArrayItem("importantDates", i)} className="text-rose-500 font-bold">✕</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Scholarships, Campus Facilities, Rating Breakdown, Related Tags & FAQs */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
+                    <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#F0AE1A]" /> Scholarships, Campus Facilities & Reviews Breakdown
+                    </h3>
+
+                    <label className="flex items-center gap-2 cursor-pointer font-semibold text-gray-800">
+                      <input
+                        type="checkbox"
+                        name="scholarshipAvailable"
+                        checked={!!formData.scholarshipAvailable}
+                        onChange={handleChange}
+                        className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"
+                      />
+                      Scholarships & Financial Aid Available
+                    </label>
+
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Scholarship Schemes</label>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-2">
+                        <input
+                          value={newScholarship.title}
+                          onChange={(e) => setNewScholarship((p) => ({ ...p, title: e.target.value }))}
+                          placeholder="Scholarship Name"
+                          className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                        />
+                        <input
+                          value={newScholarship.criteria}
+                          onChange={(e) => setNewScholarship((p) => ({ ...p, criteria: e.target.value }))}
+                          placeholder="Eligibility (e.g. 90%+ in 12th)"
+                          className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                        />
+                        <input
+                          value={newScholarship.benefit}
+                          onChange={(e) => setNewScholarship((p) => ({ ...p, benefit: e.target.value }))}
+                          placeholder="Benefit (e.g. 50% Tuition Waiver)"
+                          className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!newScholarship.title.trim()) return;
+                            appendArrayItem("scholarshipDetails", { ...newScholarship });
+                            setNewScholarship({ title: "", criteria: "", benefit: "" });
+                          }}
+                          className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                        >
+                          + Add Scheme
+                        </button>
+                      </div>
+                      {(formData.scholarshipDetails || []).length > 0 && (
+                        <div className="space-y-1.5">
+                          {(formData.scholarshipDetails || []).map((sc, i) => (
+                            <div key={i} className="flex items-center justify-between px-3 py-2 bg-[#E8F3EC]/50 border border-[#4A7B5B]/20 rounded-xl">
+                              <span>
+                                <strong className="text-[#4A7B5B]">{sc.title}</strong> — {sc.benefit} <span className="text-gray-500">({sc.criteria})</span>
+                              </span>
+                              <button type="button" onClick={() => removeArrayItem("scholarshipDetails", i)} className="text-rose-500 font-bold">✕</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Campus Facilities & Infrastructure</label>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {["Wi-Fi Campus", "Central Library", "Computer Centre", "Laboratories", "Gymnasium", "Sports Complex", "Swimming Pool", "Medical Facilities", "Cafeteria", "Auditorium", "AC Classrooms", "ATM / Bank", "Transportation", "24x7 Security"].map((fac) => {
+                          const list = Array.isArray(formData.otherFacilities) ? formData.otherFacilities : [];
+                          const active = list.includes(fac);
+                          return (
+                            <button
+                              key={fac}
+                              type="button"
+                              onClick={() => toggleTagInList("otherFacilities", fac)}
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${active ? "bg-[#4A7B5B] text-white border-[#4A7B5B]" : "bg-slate-50 text-gray-600 border-gray-200"}`}
+                            >
+                              {active ? "✓ " : "+ "} {fac}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1.5">Student Category Ratings (Out of 5.0)</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        {(["academics", "faculty", "infrastructure", "placements", "hostel"] as const).map((k) => (
+                          <div key={k}>
+                            <label className="block text-[11px] text-gray-500 capitalize mb-0.5">{k}</label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              max="5"
+                              value={formData.reviewBreakdown?.[k] ?? ""}
+                              onChange={(e) =>
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  reviewBreakdown: {
+                                    ...(prev.reviewBreakdown || {}),
+                                    [k]: e.target.value === "" ? undefined : Number(e.target.value),
+                                  },
+                                }))
+                              }
+                              placeholder="4.5"
+                              className="w-full h-9 px-2.5 rounded-xl border border-[#E2E8F0]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Discovery / Related Tags (Comma Separated)</label>
+                      <input
+                        value={formData.relatedTags?.join(", ") || ""}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            relatedTags: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                          }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="Best Engineering College in Punjab, NAAC A+, Scholarship Partner"
+                      />
+                    </div>
+                  </div>
+
+                  {/* College-Specific FAQs */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
+                    <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                      <HelpCircle className="w-4 h-4 text-[#4A7B5B]" /> College Frequently Asked Questions (Overview Tab)
+                    </h3>
+                    <div className="space-y-2">
+                      <input
+                        value={newFaq.question}
+                        onChange={(e) => setNewFaq((p) => ({ ...p, question: e.target.value }))}
+                        placeholder="FAQ Question (e.g. What is the admission eligibility for B.Tech?)"
+                        className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <textarea
+                        value={newFaq.answer}
+                        onChange={(e) => setNewFaq((p) => ({ ...p, answer: e.target.value }))}
+                        rows={2}
+                        placeholder="Detailed answer..."
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newFaq.question.trim() || !newFaq.answer.trim()) return;
+                          appendArrayItem("CollegeFAQ", {
+                            question: newFaq.question.trim(),
+                            answer: newFaq.answer.trim(),
+                            sortOrder: (formData.CollegeFAQ || []).length,
+                          });
+                          setNewFaq({ question: "", answer: "" });
+                        }}
+                        className="px-4 py-2 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                      >
+                        + Add College FAQ
+                      </button>
+                    </div>
+                    {(formData.CollegeFAQ || []).length > 0 && (
+                      <div className="space-y-2 pt-2">
+                        {(formData.CollegeFAQ || []).map((f: any, idx: number) => (
+                          <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start justify-between gap-3">
+                            <div>
+                              <div className="font-bold text-[#4A7B5B]">Q: {f.question}</div>
+                              <div className="text-gray-600 mt-0.5">{f.answer}</div>
+                            </div>
+                            <button type="button" onClick={() => removeArrayItem("CollegeFAQ", idx)} className="text-rose-500 font-bold shrink-0">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -929,11 +1435,54 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
               {/* 2. COURSES & FEES TAB */}
               {activeTab === "courses" && (
                 <div className="space-y-6">
-                  {/* Add New Course Section */}
-                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4">
+                  {/* Fee Policy Note & One-time Fees */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-3 text-xs">
                     <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
-                      <Plus className="w-4 h-4 text-[#4A7B5B]" /> Add Program / Course
+                      <BookOpen className="w-4 h-4 text-[#4A7B5B]" /> Institutional Fee Structure Notice & Charges
                     </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Fee Structure Note / Academic Session Disclaimer</label>
+                        <input
+                          name="feeStructureNote"
+                          value={formData.feeStructureNote || ""}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                          placeholder="e.g. Approved 2026-27 tuition fees; excludes refundable caution deposit."
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">One-Time Fees / Caution Deposit Summary</label>
+                        <input
+                          name="oneTimeFees"
+                          value={formData.oneTimeFees || ""}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                          placeholder="e.g. Admission Fee: ₹10,000 | Refundable Security: ₹5,000"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Add / Edit Course Section */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                        <Plus className="w-4 h-4 text-[#4A7B5B]" /> {editingCourseIndex !== null ? "Edit Course Details" : "Add Program / Course"}
+                      </h3>
+                      {editingCourseIndex !== null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCourseIndex(null);
+                            setNewCourse(emptyCourseDraft);
+                          }}
+                          className="text-xs text-gray-500 hover:text-gray-800 underline"
+                        >
+                          Cancel Edit
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                       <div className="sm:col-span-2">
                         <label className="block font-semibold text-gray-700 mb-1">Course Name *</label>
@@ -995,12 +1544,54 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         />
                       </div>
                       <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Study Mode</label>
+                        <select
+                          value={newCourse.mode}
+                          onChange={(e) => setNewCourse((prev) => ({ ...prev, mode: e.target.value }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white focus:border-[#4A7B5B] outline-none"
+                        >
+                          <option value="FULL_TIME">Full Time</option>
+                          <option value="PART_TIME">Part Time</option>
+                          <option value="ONLINE">Online</option>
+                          <option value="DISTANCE">Distance</option>
+                        </select>
+                      </div>
+                      <div>
                         <label className="block font-semibold text-gray-700 mb-1">Specialization</label>
                         <input
                           value={newCourse.specialization}
                           onChange={(e) => setNewCourse((prev) => ({ ...prev, specialization: e.target.value }))}
                           className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
                           placeholder="AI & Data Science"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Accepted Entrance Exam</label>
+                        <input
+                          value={newCourse.entranceExam}
+                          onChange={(e) => setNewCourse((prev) => ({ ...prev, entranceExam: e.target.value }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
+                          placeholder="e.g. JEE Main / CUET"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Avg Grad CTC (LPA)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={newCourse.averageSalary || ""}
+                          onChange={(e) => setNewCourse((prev) => ({ ...prev, averageSalary: Number(e.target.value) }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
+                          placeholder="e.g. 7.5"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Application Fee (₹)</label>
+                        <input
+                          type="number"
+                          value={newCourse.applicationFee || ""}
+                          onChange={(e) => setNewCourse((prev) => ({ ...prev, applicationFee: Number(e.target.value) }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -1013,12 +1604,12 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block font-semibold text-gray-700 mb-1">Scholarship Info</label>
+                        <label className="block font-semibold text-gray-700 mb-1">Scholarship Info & Career Scope</label>
                         <input
                           value={newCourse.scholarshipInfo}
                           onChange={(e) => setNewCourse((prev) => ({ ...prev, scholarshipInfo: e.target.value }))}
                           className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
-                          placeholder="Up to 100% merit scholarship for top rankers"
+                          placeholder="Up to 100% merit scholarship | Software & R&D Roles"
                         />
                       </div>
                     </div>
@@ -1027,7 +1618,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                       onClick={handleAddCourse}
                       className="px-4 py-2 bg-[#E8F3EC] hover:bg-[#d5ebd9] text-[#4A7B5B] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors border border-[#4A7B5B]/30"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Add Course to College
+                      <Plus className="w-3.5 h-3.5" /> {editingCourseIndex !== null ? "Update Course" : "Add Course to College"}
                     </button>
                   </div>
 
@@ -1046,20 +1637,26 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                     ) : (
                       <div className="divide-y divide-gray-100 text-xs">
                         {formData.courses.map((c: any, idx: number) => (
-                          <div key={idx} className="p-4 flex items-center justify-between hover:bg-gray-50">
+                          <div key={idx} className="p-4 flex items-center justify-between hover:bg-gray-50 gap-3">
                             <div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-bold text-sm text-[#4A7B5B]">{c.name}</span>
                                 {c.level && (
                                   <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">
                                     {c.level}
                                   </span>
                                 )}
+                                {c.entranceExam && (
+                                  <span className="px-2 py-0.5 bg-[#E8F3EC] text-[#4A7B5B] rounded text-[10px] font-semibold">
+                                    {c.entranceExam}
+                                  </span>
+                                )}
                               </div>
-                              <div className="text-gray-500 mt-1 flex items-center gap-3">
+                              <div className="text-gray-500 mt-1 flex items-center gap-3 flex-wrap">
                                 <span>Duration: {c.duration || "4 Years"}</span>
                                 <span>· Seats: {c.seats || 60}</span>
                                 <span>· Total Fee: ₹{(c.totalFees || c.fees || 0).toLocaleString()}</span>
+                                {c.semesterFees ? <span>· Sem Fee: ₹{c.semesterFees.toLocaleString()}</span> : null}
                               </div>
                               {c.eligibility && (
                                 <div className="text-gray-600 text-[11px] mt-1 italic">
@@ -1067,13 +1664,22 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                                 </div>
                               )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCourse(idx)}
-                              className="w-8 h-8 rounded-lg hover:bg-rose-50 text-rose-500 flex items-center justify-center transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleEditCourse(idx)}
+                                className="px-2.5 py-1.5 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-[11px] font-bold hover:bg-[#d5ebd9]"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveCourse(idx)}
+                                className="w-8 h-8 rounded-lg hover:bg-rose-50 text-rose-500 flex items-center justify-center transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -1124,7 +1730,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                       <label className="block font-semibold text-gray-700 mb-1">Hostel Fee / Range</label>
                       <input
@@ -1136,52 +1742,190 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1">Hostel Amenities (Comma Separated)</label>
+                      <label className="block font-semibold text-gray-700 mb-1">Security / Caution Deposit</label>
                       <input
-                        value={formData.hostelFacilities?.join(", ") || ""}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            hostelFacilities: e.target.value
-                              .split(",")
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          }))
-                        }
+                        name="hostelSecurityDeposit"
+                        value={formData.hostelSecurityDeposit || ""}
+                        onChange={handleChange}
                         className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
-                        placeholder="Wi-Fi, AC Rooms, 24/7 Power, Mess, Sports, Gym"
+                        placeholder="e.g. ₹10,000 (Refundable)"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Boys Hostel Capacity</label>
+                      <input
+                        type="number"
+                        name="boysHostelCapacity"
+                        value={formData.boysHostelCapacity ?? ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 1200"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Girls Hostel Capacity</label>
+                      <input
+                        type="number"
+                        name="girlsHostelCapacity"
+                        value={formData.girlsHostelCapacity ?? ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 900"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Mess & Food Details</label>
-                    <textarea
-                      name="messInfo"
-                      value={formData.messInfo || ""}
-                      onChange={handleChange}
-                      rows={2}
-                      className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
-                      placeholder="e.g. Clean hygienic mess with multi-cuisine vegetarian and non-vegetarian selections"
-                    />
+                    <label className="block font-semibold text-gray-700 mb-1.5">Hostel Room Tiers & Fee Breakdown</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-2">
+                      <input
+                        value={newRoomType.roomType}
+                        onChange={(e) => setNewRoomType((p) => ({ ...p, roomType: e.target.value }))}
+                        placeholder="Sharing (e.g. 2-Seater Room)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <select
+                        value={newRoomType.acType}
+                        onChange={(e) => setNewRoomType((p) => ({ ...p, acType: e.target.value }))}
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white"
+                      >
+                        <option value="Non-AC">Non-AC</option>
+                        <option value="AC">AC</option>
+                        <option value="Air Cooled">Air Cooled</option>
+                      </select>
+                      <input
+                        value={newRoomType.annualFee}
+                        onChange={(e) => setNewRoomType((p) => ({ ...p, annualFee: e.target.value }))}
+                        placeholder="Fee (e.g. ₹1,15,000/yr)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <input
+                        value={newRoomType.notes}
+                        onChange={(e) => setNewRoomType((p) => ({ ...p, notes: e.target.value }))}
+                        placeholder="Includes Mess / Laundry"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newRoomType.roomType.trim() || !newRoomType.annualFee.trim()) return;
+                          appendArrayItem("hostelRoomTypes", { ...newRoomType });
+                          setNewRoomType({ roomType: "", acType: "Non-AC", annualFee: "", notes: "" });
+                        }}
+                        className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                      >
+                        + Add Room Tier
+                      </button>
+                    </div>
+                    {(formData.hostelRoomTypes || []).length > 0 && (
+                      <div className="space-y-1.5">
+                        {(formData.hostelRoomTypes || []).map((rm, i) => (
+                          <div key={i} className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span>
+                              <strong className="text-[#4A7B5B]">{rm.roomType} ({rm.acType || "Standard"})</strong> — {rm.annualFee} {rm.notes ? `· ${rm.notes}` : ""}
+                            </span>
+                            <button type="button" onClick={() => removeArrayItem("hostelRoomTypes", i)} className="text-rose-500 font-bold">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Other Campus Amenities (Comma Separated)</label>
+                    <label className="block font-semibold text-gray-700 mb-1.5">Hostel Amenities (Select or Type Comma Separated)</label>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {["Wi-Fi", "24/7 Security", "Laundry", "Gym", "Hot Water", "Power Backup", "Reading Room", "CCTV", "Medical Room", "Indoor Games"].map((item) => {
+                        const active = formData.hostelFacilities?.includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleTagInList("hostelFacilities", item)}
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${active ? "bg-[#4A7B5B] text-white border-[#4A7B5B]" : "bg-slate-50 text-gray-600 border-gray-200"}`}
+                          >
+                            {active ? "✓ " : "+ "} {item}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <input
-                      value={Array.isArray(formData.otherFacilities) ? formData.otherFacilities.join(", ") : (formData.otherFacilities || "")}
+                      value={formData.hostelFacilities?.join(", ") || ""}
                       onChange={(e) =>
                         setFormData((prev) => ({
                           ...prev,
-                          otherFacilities: e.target.value
+                          hostelFacilities: e.target.value
                             .split(",")
                             .map((s) => s.trim())
                             .filter(Boolean),
                         }))
                       }
                       className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
-                      placeholder="Central Library, Sports Arena, Innovation Center, Auditorium"
+                      placeholder="Wi-Fi, AC Rooms, 24/7 Power, Mess, Sports, Gym"
                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Hostel Overview & Rules</label>
+                      <textarea
+                        name="hostelOverview"
+                        value={formData.hostelOverview || ""}
+                        onChange={handleChange}
+                        rows={2}
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
+                        placeholder="Warden supervision, gate curfew timings, visitor policies, and quiet study hours"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Mess & Food Details</label>
+                      <textarea
+                        name="messInfo"
+                        value={formData.messInfo || ""}
+                        onChange={handleChange}
+                        rows={2}
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
+                        placeholder="e.g. Clean hygienic mess with multi-cuisine vegetarian and non-vegetarian selections"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-2 font-semibold text-gray-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="transportAvailable"
+                          checked={!!formData.transportAvailable}
+                          onChange={handleChange}
+                          className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"
+                        />
+                        Campus Bus & Transport Facility Available
+                      </label>
+                      <input
+                        name="transportDetails"
+                        value={formData.transportDetails || ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. AC buses across 18 city routes (₹18,000–₹28,000/yr)"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Other Campus Amenities (Comma Separated)</label>
+                      <input
+                        value={Array.isArray(formData.otherFacilities) ? formData.otherFacilities.join(", ") : (formData.otherFacilities || "")}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            otherFacilities: e.target.value
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          }))
+                        }
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm mt-5"
+                        placeholder="Central Library, Sports Arena, Innovation Center, Auditorium"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1244,15 +1988,51 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Placement Year / Session</label>
-                    <input
-                      name="placementYear"
-                      value={formData.placementYear || ""}
-                      onChange={handleChange}
-                      className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
-                      placeholder="e.g. 2024-2025"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Placement Year / Session</label>
+                      <input
+                        name="placementYear"
+                        value={formData.placementYear || ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 2025-2026"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Total Recruiters Visited</label>
+                      <input
+                        type="number"
+                        name="totalRecruiters"
+                        value={formData.totalRecruiters ?? ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 250"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Total Offers Made</label>
+                      <input
+                        type="number"
+                        name="totalOffers"
+                        value={formData.totalOffers ?? ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 1450"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Intl. Highest Package (LPA)</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        name="internationalHighestPackage"
+                        value={formData.internationalHighestPackage ?? ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="e.g. 95.0"
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -1274,15 +2054,102 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Placement Highlights & Notes</label>
-                    <textarea
-                      name="placementInfo"
-                      value={formData.placementInfo || ""}
-                      onChange={handleChange}
-                      rows={3}
-                      className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
-                      placeholder="Detailed insights into career fairs, internship stipends, and recruiter diversity"
+                    <label className="block font-semibold text-gray-700 mb-1">Placement Sectors (Comma Separated)</label>
+                    <input
+                      value={formData.placementSectors?.join(", ") || ""}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          placementSectors: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                        }))
+                      }
+                      className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                      placeholder="IT & Software, Core Engineering, BFSI, Consulting, Healthcare"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-gray-700 mb-1.5">Year-Wise Placement Trend</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-2">
+                      <input
+                        value={newPlacementStat.year}
+                        onChange={(e) => setNewPlacementStat((p) => ({ ...p, year: e.target.value }))}
+                        placeholder="Year (2025)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <input
+                        value={newPlacementStat.placementRate}
+                        onChange={(e) => setNewPlacementStat((p) => ({ ...p, placementRate: e.target.value }))}
+                        placeholder="Rate (91%)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <input
+                        value={newPlacementStat.highestPackage}
+                        onChange={(e) => setNewPlacementStat((p) => ({ ...p, highestPackage: e.target.value }))}
+                        placeholder="Highest (48 LPA)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <input
+                        value={newPlacementStat.averagePackage}
+                        onChange={(e) => setNewPlacementStat((p) => ({ ...p, averagePackage: e.target.value }))}
+                        placeholder="Avg (8.5 LPA)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <input
+                        value={newPlacementStat.companiesVisited}
+                        onChange={(e) => setNewPlacementStat((p) => ({ ...p, companiesVisited: e.target.value }))}
+                        placeholder="Recruiters (240+)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newPlacementStat.year.trim()) return;
+                          appendArrayItem("placementStats", { ...newPlacementStat });
+                          setNewPlacementStat({ year: "", placementRate: "", highestPackage: "", averagePackage: "", companiesVisited: "" });
+                        }}
+                        className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                      >
+                        + Add Row
+                      </button>
+                    </div>
+                    {(formData.placementStats || []).length > 0 && (
+                      <div className="space-y-1.5">
+                        {(formData.placementStats || []).map((st, i) => (
+                          <div key={i} className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span>
+                              <strong className="text-[#4A7B5B]">{st.year}</strong> · Rate: {st.placementRate || "-"} · Avg: {st.averagePackage || "-"} · Highest: {st.highestPackage || "-"} · Companies: {st.companiesVisited || "-"}
+                            </span>
+                            <button type="button" onClick={() => removeArrayItem("placementStats", i)} className="text-rose-500 font-bold">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Placement Highlights & Notes</label>
+                      <textarea
+                        name="placementInfo"
+                        value={formData.placementInfo || ""}
+                        onChange={handleChange}
+                        rows={3}
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
+                        placeholder="Detailed insights into career fairs, recruitment drives, and alumni outcomes"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Internship, Career Support & Mentoring</label>
+                      <textarea
+                        name="internshipSupport"
+                        value={formData.internshipSupport || ""}
+                        onChange={handleChange}
+                        rows={3}
+                        className="w-full p-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-xs"
+                        placeholder="Mandatory summer internships, PPO conversions, aptitude & mock interview cell"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1299,20 +2166,63 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                     </p>
 
                     {formData.id && (
-                      <div className="flex items-center gap-3">
-                        <input
-                          value={materialLinkInput}
-                          onChange={(e) => setMaterialLinkInput(e.target.value)}
-                          placeholder="Paste Study Material ID to link"
-                          className="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs focus:border-[#4A7B5B] outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleLinkMaterial}
-                          className="px-4 py-2 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl text-xs hover:bg-[#d5ebd9] transition-colors"
-                        >
-                          Link Material
-                        </button>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <input
+                            value={materialSearchQuery}
+                            onChange={(e) => setMaterialSearchQuery(e.target.value)}
+                            placeholder="Search Study Materials library by title or subject..."
+                            className="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs focus:border-[#4A7B5B] outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSearchMaterials}
+                            disabled={isSearchingMaterials}
+                            className="px-4 py-2 bg-[#4A7B5B] text-white font-bold rounded-xl text-xs hover:bg-[#3d6b4d] flex items-center gap-1.5"
+                          >
+                            <Search className="w-3.5 h-3.5" /> {isSearchingMaterials ? "Searching..." : "Search Library"}
+                          </button>
+                        </div>
+
+                        {materialSearchResults.length > 0 && (
+                          <div className="border border-[#E2E8F0] rounded-xl divide-y divide-gray-100 max-h-44 overflow-y-auto bg-slate-50/70">
+                            {materialSearchResults.map((mat) => {
+                              const alreadyLinked = (formData.StudyMaterial || []).some((m) => m.id === mat.id);
+                              return (
+                                <div key={mat.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-gray-800 truncate">{mat.title}</div>
+                                    <div className="text-[10px] text-gray-500">{mat.materialType} · {mat.category}</div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={alreadyLinked}
+                                    onClick={() => handleLinkMaterial(mat.id)}
+                                    className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] font-bold text-[11px] disabled:opacity-50 shrink-0"
+                                  >
+                                    {alreadyLinked ? "Linked" : "+ Link"}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="flex items-center gap-3">
+                          <input
+                            value={materialLinkInput}
+                            onChange={(e) => setMaterialLinkInput(e.target.value)}
+                            placeholder="Or paste Study Material ID to link directly"
+                            className="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] text-xs focus:border-[#4A7B5B] outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleLinkMaterial()}
+                            className="px-4 py-2 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl text-xs hover:bg-[#d5ebd9] transition-colors"
+                          >
+                            Link by ID
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -1340,18 +2250,138 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                       </div>
                     )}
                   </div>
+
+                  {/* Direct Academic Downloads / Prospectus / Syllabus */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
+                    <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                      <Download className="w-4 h-4 text-[#4A7B5B]" /> Syllabus, Prospectus & Placement Report Links
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                      <input
+                        value={newAcademicResource.title}
+                        onChange={(e) => setNewAcademicResource((p) => ({ ...p, title: e.target.value }))}
+                        placeholder="Title (e.g. B.Tech Syllabus 2026)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <select
+                        value={newAcademicResource.type}
+                        onChange={(e) => setNewAcademicResource((p) => ({ ...p, type: e.target.value }))}
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white"
+                      >
+                        <option value="Syllabus">Syllabus</option>
+                        <option value="Prospectus">Prospectus / Brochure</option>
+                        <option value="Placement Report">Placement Report</option>
+                        <option value="Academic Calendar">Academic Calendar</option>
+                        <option value="Previous Papers">Sample / PYQ Papers</option>
+                      </select>
+                      <input
+                        value={newAcademicResource.fileUrl}
+                        onChange={(e) => setNewAcademicResource((p) => ({ ...p, fileUrl: e.target.value }))}
+                        placeholder="Document URL (https://...)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newAcademicResource.title.trim() || !newAcademicResource.fileUrl.trim()) return;
+                          appendArrayItem("academicResources", { ...newAcademicResource });
+                          setNewAcademicResource({ title: "", type: "Syllabus", fileUrl: "", description: "" });
+                        }}
+                        className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                      >
+                        + Add Resource
+                      </button>
+                    </div>
+                    {(formData.academicResources || []).length > 0 && (
+                      <div className="space-y-1.5">
+                        {(formData.academicResources || []).map((ar, i) => (
+                          <div key={i} className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span className="truncate pr-2">
+                              <span className="px-2 py-0.5 bg-[#E8F3EC] text-[#4A7B5B] rounded text-[10px] font-bold mr-2">{ar.type || "Resource"}</span>
+                              <strong className="text-gray-800">{ar.title}</strong> — <span className="text-gray-400">{ar.fileUrl}</span>
+                            </span>
+                            <button type="button" onClick={() => removeArrayItem("academicResources", i)} className="text-rose-500 font-bold shrink-0">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
-              {/* 6. GALLERY TAB */}
+              {/* 6. GALLERY & CAMPUS VIDEOS TAB */}
               {activeTab === "gallery" && (
                 <div className="space-y-5">
+                  {/* Campus Video Tour */}
+                  <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
+                    <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
+                      <Video className="w-4 h-4 text-[#4A7B5B]" /> Campus Tour & Virtual Videos (Gallery Tab)
+                    </h3>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">Primary Campus Video Tour URL (YouTube)</label>
+                      <input
+                        name="campusVideoUrl"
+                        value={formData.campusVideoUrl || ""}
+                        onChange={handleChange}
+                        className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                        placeholder="https://www.youtube.com/watch?v=..."
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                      <input
+                        value={newCampusVideo.title}
+                        onChange={(e) => setNewCampusVideo((p) => ({ ...p, title: e.target.value }))}
+                        placeholder="Video Title (e.g. Hostel Tour)"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <select
+                        value={newCampusVideo.category}
+                        onChange={(e) => setNewCampusVideo((p) => ({ ...p, category: e.target.value }))}
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white"
+                      >
+                        <option value="Campus Tour">Campus Tour</option>
+                        <option value="Hostel & Labs">Hostel & Labs</option>
+                        <option value="Placements">Placements</option>
+                        <option value="Convocation / Events">Convocation / Events</option>
+                      </select>
+                      <input
+                        value={newCampusVideo.videoUrl}
+                        onChange={(e) => setNewCampusVideo((p) => ({ ...p, videoUrl: e.target.value }))}
+                        placeholder="YouTube URL"
+                        className="h-9 px-3 rounded-xl border border-[#E2E8F0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newCampusVideo.title.trim() || !newCampusVideo.videoUrl.trim()) return;
+                          appendArrayItem("campusVideos", { ...newCampusVideo });
+                          setNewCampusVideo({ title: "", videoUrl: "", category: "Campus Tour" });
+                        }}
+                        className="h-9 px-3 bg-[#E8F3EC] text-[#4A7B5B] font-bold rounded-xl border border-[#4A7B5B]/30 hover:bg-[#d5ebd9]"
+                      >
+                        + Add Video
+                      </button>
+                    </div>
+                    {(formData.campusVideos || []).length > 0 && (
+                      <div className="space-y-1.5">
+                        {(formData.campusVideos || []).map((v, i) => (
+                          <div key={i} className="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span className="truncate pr-2">
+                              <strong className="text-[#4A7B5B]">{v.title}</strong> ({v.category}) — <span className="text-gray-400">{v.videoUrl}</span>
+                            </span>
+                            <button type="button" onClick={() => removeArrayItem("campusVideos", i)} className="text-rose-500 font-bold shrink-0">✕</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Add Image Card */}
                   <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-4 text-xs">
                     <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
                       <ImageIcon className="w-4 h-4 text-[#4A7B5B]" /> Add Campus Photo to Gallery
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                       <div className="sm:col-span-2">
                         <label className="block font-semibold text-gray-700 mb-1">Image URL *</label>
                         <input
@@ -1360,6 +2390,21 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none"
                           placeholder="https://images.unsplash.com/..."
                         />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Category</label>
+                        <select
+                          value={newGalleryImg.category}
+                          onChange={(e) => setNewGalleryImg((prev) => ({ ...prev, category: e.target.value }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white focus:border-[#4A7B5B] outline-none"
+                        >
+                          <option value="Campus">Campus</option>
+                          <option value="Hostel">Hostel</option>
+                          <option value="Labs">Labs & Classrooms</option>
+                          <option value="Library">Library</option>
+                          <option value="Sports">Sports & Gym</option>
+                          <option value="Events">Events & Fests</option>
+                        </select>
                       </div>
                       <div>
                         <label className="block font-semibold text-gray-700 mb-1">Caption / Title</label>

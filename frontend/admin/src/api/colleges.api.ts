@@ -5,9 +5,72 @@ export interface CollegeGallery {
   collegeId?: string;
   imageUrl: string;
   caption?: string;
+  category?: string;
   sortOrder?: number;
   isCover?: boolean;
   createdAt?: string;
+}
+
+export interface RankingHighlightItem {
+  agency: string;
+  rank: string;
+  year?: string;
+  category?: string;
+}
+
+export interface ImportantDateItem {
+  event: string;
+  date: string;
+  status?: string;
+}
+
+export interface ScholarshipDetailItem {
+  title: string;
+  criteria: string;
+  benefit: string;
+}
+
+export interface ReviewBreakdown {
+  academics?: number;
+  faculty?: number;
+  infrastructure?: number;
+  placements?: number;
+  hostel?: number;
+}
+
+export interface HostelRoomTypeItem {
+  roomType: string;
+  acType?: string;
+  annualFee: string;
+  notes?: string;
+}
+
+export interface PlacementStatItem {
+  year: string;
+  placementRate?: string;
+  highestPackage?: string;
+  averagePackage?: string;
+  companiesVisited?: string;
+}
+
+export interface AcademicResourceItem {
+  title: string;
+  type?: string;
+  fileUrl: string;
+  description?: string;
+}
+
+export interface CampusVideoItem {
+  title: string;
+  videoUrl: string;
+  category?: string;
+}
+
+export interface CollegeFaqItem {
+  id?: string;
+  question: string;
+  answer: string;
+  sortOrder?: number;
 }
 
 export interface College {
@@ -53,6 +116,44 @@ export interface College {
   placementCompanies?: string[];
   placementInfo?: string;
   placementYear?: string;
+  campusArea?: string;
+  recognitionSummary?: string;
+  rankingHighlights?: RankingHighlightItem[];
+  admissionProcess?: string;
+  eligibilitySummary?: string;
+  acceptedExams?: string[];
+  importantDates?: ImportantDateItem[];
+  cutoffHighlights?: string;
+  scholarshipDetails?: ScholarshipDetailItem[];
+  relatedTags?: string[];
+  reviewBreakdown?: ReviewBreakdown;
+  feeStructureNote?: string;
+  oneTimeFees?: string;
+  hostelOverview?: string;
+  hostelSecurityDeposit?: string;
+  boysHostelCapacity?: number;
+  girlsHostelCapacity?: number;
+  hostelRoomTypes?: HostelRoomTypeItem[];
+  transportDetails?: string;
+  totalRecruiters?: number;
+  totalOffers?: number;
+  internationalHighestPackage?: number;
+  internshipSupport?: string;
+  placementSectors?: string[];
+  placementStats?: PlacementStatItem[];
+  academicResources?: AcademicResourceItem[];
+  campusVideoUrl?: string;
+  campusVideos?: CampusVideoItem[];
+  CollegeFAQ?: CollegeFaqItem[];
+  reviews?: Array<{
+    id: string;
+    rating: number;
+    title?: string;
+    content?: string;
+    isVerifiedStudent?: boolean;
+    createdAt: string;
+    user?: { fullName?: string };
+  }>;
   hostelAvailable?: boolean;
   boysHostelAvailable?: boolean;
   girlsHostelAvailable?: boolean;
@@ -74,6 +175,7 @@ export interface College {
     collegeId?: string;
     imageUrl: string;
     caption?: string;
+    category?: string;
     sortOrder?: number;
     isCover?: boolean;
     createdAt?: string;
@@ -83,11 +185,12 @@ export interface College {
     collegeId?: string;
     imageUrl: string;
     caption?: string;
+    category?: string;
     sortOrder?: number;
     isCover?: boolean;
     createdAt?: string;
   }>;
-  faqs?: any[];
+  faqs?: CollegeFaqItem[];
   courses?: Array<{
     id: string;
     collegeId?: string;
@@ -105,6 +208,11 @@ export interface College {
     specialization?: string;
     eligibility?: string;
     scholarshipInfo?: string;
+    entranceExam?: string;
+    careerScope?: string;
+    averageSalary?: number;
+    mode?: string;
+    description?: string;
     status: string;
     branches?: any[];
   }>;
@@ -424,10 +532,10 @@ export const collegesApi = {
   },
 
   // Gallery
-  addGalleryImage: (collegeId: string, data: { imageUrl: string; caption?: string; sortOrder?: number; isCover?: boolean }) =>
+  addGalleryImage: (collegeId: string, data: { imageUrl: string; caption?: string; category?: string; sortOrder?: number; isCover?: boolean }) =>
     api.post(`/colleges/${collegeId}/gallery`, data),
 
-  updateGalleryImage: (collegeId: string, imageId: string, data: { caption?: string; sortOrder?: number; isCover?: boolean }) =>
+  updateGalleryImage: (collegeId: string, imageId: string, data: { caption?: string; category?: string; sortOrder?: number; isCover?: boolean }) =>
     api.patch(`/colleges/${collegeId}/gallery/${imageId}`, data),
 
   deleteGalleryImage: (collegeId: string, imageId: string) =>

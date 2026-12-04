@@ -177,6 +177,175 @@ export class CreateCollegeDto {
   @IsString()
   placementYear?: string;
 
+  // Extended Overview, Admissions, Eligibility, Rankings, Scholarships & Reviews
+  @IsOptional()
+  @IsString()
+  campusArea?: string;
+
+  @IsOptional()
+  @IsString()
+  recognitionSummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  rankingHighlights?: {
+    agency: string;
+    rank: string;
+    year?: string;
+    category?: string;
+  }[];
+
+  @IsOptional()
+  @IsString()
+  admissionProcess?: string;
+
+  @IsOptional()
+  @IsString()
+  eligibilitySummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  acceptedExams?: string[];
+
+  @IsOptional()
+  @IsArray()
+  importantDates?: {
+    event: string;
+    date: string;
+    status?: string;
+  }[];
+
+  @IsOptional()
+  @IsString()
+  cutoffHighlights?: string;
+
+  @IsOptional()
+  @IsArray()
+  scholarshipDetails?: {
+    title: string;
+    criteria: string;
+    benefit: string;
+  }[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  relatedTags?: string[];
+
+  @IsOptional()
+  reviewBreakdown?: {
+    academics?: number;
+    faculty?: number;
+    infrastructure?: number;
+    placements?: number;
+    hostel?: number;
+  };
+
+  // Extended Courses & Fees metadata
+  @IsOptional()
+  @IsString()
+  feeStructureNote?: string;
+
+  @IsOptional()
+  @IsString()
+  oneTimeFees?: string;
+
+  // Extended Hostel details
+  @IsOptional()
+  @IsString()
+  hostelOverview?: string;
+
+  @IsOptional()
+  @IsString()
+  hostelSecurityDeposit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  boysHostelCapacity?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  girlsHostelCapacity?: number;
+
+  @IsOptional()
+  @IsArray()
+  hostelRoomTypes?: {
+    roomType: string;
+    acType?: string;
+    annualFee: string;
+    notes?: string;
+  }[];
+
+  @IsOptional()
+  @IsString()
+  transportDetails?: string;
+
+  // Extended Placement metrics & trends
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  totalRecruiters?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  totalOffers?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  internationalHighestPackage?: number;
+
+  @IsOptional()
+  @IsString()
+  internshipSupport?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  placementSectors?: string[];
+
+  @IsOptional()
+  @IsArray()
+  placementStats?: {
+    year: string;
+    placementRate?: string;
+    highestPackage?: string;
+    averagePackage?: string;
+    companiesVisited?: string;
+  }[];
+
+  // Extended Study Materials / Academic Resources
+  @IsOptional()
+  @IsArray()
+  academicResources?: {
+    title: string;
+    type?: string;
+    fileUrl: string;
+    description?: string;
+  }[];
+
+  // Extended Gallery & Campus Videos
+  @IsOptional()
+  @IsString()
+  campusVideoUrl?: string;
+
+  @IsOptional()
+  @IsArray()
+  campusVideos?: {
+    title: string;
+    videoUrl: string;
+    category?: string;
+  }[];
+
   // Facilities & Hostel
   @IsOptional()
   @IsBoolean()
@@ -265,14 +434,19 @@ export class CreateCollegeDto {
   gallery?: {
     imageUrl: string;
     caption?: string;
+    category?: string;
     sortOrder?: number;
     isCover?: boolean;
   }[];
 
-  // FAQs (create inline)
+  // College FAQs (create inline -> CollegeFAQ)
   @IsOptional()
   @IsArray()
   faqs?: { question: string; answer: string; sortOrder?: number }[];
+
+  @IsOptional()
+  @IsArray()
+  CollegeFAQ?: { question: string; answer: string; sortOrder?: number }[];
 
   // Courses (create inline/nested)
   @IsOptional()

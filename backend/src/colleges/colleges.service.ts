@@ -210,11 +210,22 @@ export class CollegesService {
         gallery: {
           orderBy: { sortOrder: 'asc' },
         },
+        CollegeFAQ: {
+          orderBy: { sortOrder: 'asc' },
+        },
         StudyMaterial: {
           where: { status: 'PUBLISHED' },
         },
         faqs: {
           orderBy: { displayOrder: 'asc' },
+        },
+        reviews: {
+          where: { status: 'APPROVED' },
+          take: 20,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            user: { select: { fullName: true } },
+          },
         },
         _count: {
           select: {
@@ -297,6 +308,34 @@ export class CollegesService {
     if (dto.placementCompanies !== undefined) data.placementCompanies = dto.placementCompanies;
     if (dto.placementInfo !== undefined) data.placementInfo = dto.placementInfo;
     if (dto.placementYear !== undefined) data.placementYear = dto.placementYear;
+    if (dto.campusArea !== undefined) data.campusArea = dto.campusArea;
+    if (dto.recognitionSummary !== undefined) data.recognitionSummary = dto.recognitionSummary;
+    if (dto.rankingHighlights !== undefined) data.rankingHighlights = dto.rankingHighlights;
+    if (dto.admissionProcess !== undefined) data.admissionProcess = dto.admissionProcess;
+    if (dto.eligibilitySummary !== undefined) data.eligibilitySummary = dto.eligibilitySummary;
+    if (dto.acceptedExams !== undefined) data.acceptedExams = dto.acceptedExams;
+    if (dto.importantDates !== undefined) data.importantDates = dto.importantDates;
+    if (dto.cutoffHighlights !== undefined) data.cutoffHighlights = dto.cutoffHighlights;
+    if (dto.scholarshipDetails !== undefined) data.scholarshipDetails = dto.scholarshipDetails;
+    if (dto.relatedTags !== undefined) data.relatedTags = dto.relatedTags;
+    if (dto.reviewBreakdown !== undefined) data.reviewBreakdown = dto.reviewBreakdown;
+    if (dto.feeStructureNote !== undefined) data.feeStructureNote = dto.feeStructureNote;
+    if (dto.oneTimeFees !== undefined) data.oneTimeFees = dto.oneTimeFees;
+    if (dto.hostelOverview !== undefined) data.hostelOverview = dto.hostelOverview;
+    if (dto.hostelSecurityDeposit !== undefined) data.hostelSecurityDeposit = dto.hostelSecurityDeposit;
+    if (dto.boysHostelCapacity !== undefined) data.boysHostelCapacity = dto.boysHostelCapacity;
+    if (dto.girlsHostelCapacity !== undefined) data.girlsHostelCapacity = dto.girlsHostelCapacity;
+    if (dto.hostelRoomTypes !== undefined) data.hostelRoomTypes = dto.hostelRoomTypes;
+    if (dto.transportDetails !== undefined) data.transportDetails = dto.transportDetails;
+    if (dto.totalRecruiters !== undefined) data.totalRecruiters = dto.totalRecruiters;
+    if (dto.totalOffers !== undefined) data.totalOffers = dto.totalOffers;
+    if (dto.internationalHighestPackage !== undefined) data.internationalHighestPackage = dto.internationalHighestPackage;
+    if (dto.internshipSupport !== undefined) data.internshipSupport = dto.internshipSupport;
+    if (dto.placementSectors !== undefined) data.placementSectors = dto.placementSectors;
+    if (dto.placementStats !== undefined) data.placementStats = dto.placementStats;
+    if (dto.academicResources !== undefined) data.academicResources = dto.academicResources;
+    if (dto.campusVideoUrl !== undefined) data.campusVideoUrl = dto.campusVideoUrl;
+    if (dto.campusVideos !== undefined) data.campusVideos = dto.campusVideos;
     if (dto.hostelAvailable !== undefined) data.hostelAvailable = dto.hostelAvailable;
     if (dto.boysHostelAvailable !== undefined) data.boysHostelAvailable = dto.boysHostelAvailable;
     if (dto.girlsHostelAvailable !== undefined) data.girlsHostelAvailable = dto.girlsHostelAvailable;
@@ -330,6 +369,9 @@ export class CollegesService {
       if (data.hostelFacilities === undefined) data.hostelFacilities = [];
       if (data.otherFacilities === undefined) data.otherFacilities = [];
       if (data.seoKeywords === undefined) data.seoKeywords = [];
+      if (data.acceptedExams === undefined) data.acceptedExams = [];
+      if (data.relatedTags === undefined) data.relatedTags = [];
+      if (data.placementSectors === undefined) data.placementSectors = [];
     }
 
     return data;
@@ -386,26 +428,86 @@ export class CollegesService {
     }
   }
 
+  private buildCourseSlug(name: string, seed: string, idx: number): string {
+    const base = (name || 'course')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)+/g, '');
+    return `${base || 'course'}-${seed}-${Date.now().toString(36)}-${idx}`;
+  }
+
+  private normalizeCoursePayload(c: any) {
+    const numOrNull = (v: any) =>
+      v === undefined || v === null || v === '' ? null : Number(v);
+    const strOrNull = (v: any) =>
+      v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim();
+    return {
+      name: String(c.name || '').trim(),
+      level: c.level || 'UG',
+      category: c.category || 'OTHER',
+      duration: String(c.duration || '4 Years').trim(),
+      totalFees: numOrNull(c.totalFees !== undefined ? c.totalFees : c.fees),
+      semesterFees: numOrNull(c.semesterFees),
+      applicationFee: numOrNull(c.applicationFee),
+      seats: numOrNull(c.seats),
+      specialization: strOrNull(c.specialization),
+      eligibility: strOrNull(c.eligibility),
+      scholarshipInfo: strOrNull(c.scholarshipInfo),
+      entranceExam: strOrNull(c.entranceExam),
+      careerScope: strOrNull(c.careerScope),
+      averageSalary: numOrNull(c.averageSalary),
+      description: strOrNull(c.description),
+      mode: c.mode || 'FULL_TIME',
+      status: c.status || 'PUBLISHED',
+    };
+  }
+
   async createCollege(dto: CreateCollegeDto, adminId: string) {
     const data = this.mapDtoToData(dto);
     await this.resolveGeography(data);
 
-    // If gallery or faqs exist, we create them along with the college
+    // Ensure unique slug if duplicate college name exists
+    if (data.slug) {
+      const slugMatch = await this.prisma.college.findUnique({ where: { slug: data.slug } });
+      if (slugMatch) {
+        data.slug = `${data.slug}-${Date.now().toString(36)}`;
+      }
+    }
+
+    // If gallery or CollegeFAQ exist, create them along with the college
     if (dto.gallery && dto.gallery.length > 0) {
       data.gallery = {
         create: dto.gallery.map((g, idx) => ({
-          ...g,
+          imageUrl: g.imageUrl,
+          caption: g.caption || '',
+          category: g.category || 'Campus',
           sortOrder: g.sortOrder ?? idx,
+          isCover: g.isCover ?? (idx === 0),
         })),
       };
     }
 
-    if (dto.faqs && dto.faqs.length > 0) {
-      data.faqs = {
-        create: dto.faqs.map((f, idx) => ({
-          ...f,
-          sortOrder: f.sortOrder ?? idx,
-        })),
+    const faqList = dto.CollegeFAQ || dto.faqs;
+    if (faqList && faqList.length > 0) {
+      data.CollegeFAQ = {
+        create: faqList
+          .filter((f) => f?.question?.trim() && f?.answer?.trim())
+          .map((f, idx) => ({
+            question: f.question.trim(),
+            answer: f.answer.trim(),
+            sortOrder: f.sortOrder ?? idx,
+          })),
+      };
+    }
+
+    if (dto.courses && dto.courses.length > 0) {
+      data.courses = {
+        create: dto.courses
+          .filter((c) => c?.name?.trim())
+          .map((c, idx) => ({
+            ...this.normalizeCoursePayload(c),
+            slug: this.buildCourseSlug(c.name, data.slug?.slice(-6) || 'new', idx),
+          })),
       };
     }
 
@@ -419,11 +521,14 @@ export class CollegesService {
       newValue: college as any,
     });
 
-    return college;
+    return this.getCollegeById(college.id);
   }
 
   async updateCollege(id: string, dto: UpdateCollegeDto, adminId: string) {
-    const existing = await this.prisma.college.findUnique({ where: { id } });
+    const existing = await this.prisma.college.findUnique({
+      where: { id },
+      include: { courses: { where: { status: { not: 'ARCHIVED' } }, select: { id: true } } },
+    });
     if (!existing) {
       throw new NotFoundException(`College with id ${id} not found`);
     }
@@ -431,31 +536,37 @@ export class CollegesService {
     const data = this.mapDtoToData(dto, true);
     await this.resolveGeography(data);
 
-    // For update, we don't necessarily want to override slug unless explicitly requested
+    // For update, preserve existing slug
     delete data.slug;
 
-    // Handle nested arrays (Gallery, FAQs) - simplistically by deleting and recreating
     const updateQuery: any = { ...data };
 
     if (dto.gallery) {
       updateQuery.gallery = {
         deleteMany: {},
-        create: dto.gallery.map((g, idx) => ({
-          imageUrl: g.imageUrl,
-          caption: g.caption || '',
-          sortOrder: g.sortOrder ?? idx,
-          isCover: g.isCover ?? (idx === 0),
-        })),
+        create: dto.gallery
+          .filter((g) => g?.imageUrl?.trim())
+          .map((g, idx) => ({
+            imageUrl: g.imageUrl.trim(),
+            caption: g.caption || '',
+            category: g.category || 'Campus',
+            sortOrder: g.sortOrder ?? idx,
+            isCover: g.isCover ?? (idx === 0),
+          })),
       };
     }
 
-    if (dto.faqs) {
-      updateQuery.faqs = {
+    const faqList = dto.CollegeFAQ ?? dto.faqs;
+    if (Array.isArray(faqList)) {
+      updateQuery.CollegeFAQ = {
         deleteMany: {},
-        create: dto.faqs.map((f, idx) => ({
-          ...f,
-          sortOrder: f.sortOrder ?? idx,
-        })),
+        create: faqList
+          .filter((f) => f?.question?.trim() && f?.answer?.trim())
+          .map((f, idx) => ({
+            question: f.question.trim(),
+            answer: f.answer.trim(),
+            sortOrder: f.sortOrder ?? idx,
+          })),
       };
     }
 
@@ -463,6 +574,42 @@ export class CollegesService {
       where: { id },
       data: updateQuery,
     });
+
+    if (Array.isArray(dto.courses)) {
+      const existingIds = new Set(existing.courses.map((c) => c.id));
+      const keptIds = new Set<string>();
+
+      for (let idx = 0; idx < dto.courses.length; idx++) {
+        const c = dto.courses[idx];
+        if (!c?.name?.trim()) continue;
+        const payload = this.normalizeCoursePayload(c);
+        if (c.id && !String(c.id).startsWith('temp-') && existingIds.has(c.id)) {
+          keptIds.add(c.id);
+          await this.prisma.course.update({
+            where: { id: c.id },
+            data: payload as any,
+          });
+        } else {
+          await this.prisma.course.create({
+            data: {
+              ...payload,
+              collegeId: id,
+              slug: this.buildCourseSlug(c.name, id.slice(-6), idx),
+            } as any,
+          });
+        }
+      }
+
+      const toArchiveIds = existing.courses
+        .map((c) => c.id)
+        .filter((cid) => !keptIds.has(cid));
+      if (toArchiveIds.length > 0) {
+        await this.prisma.course.updateMany({
+          where: { id: { in: toArchiveIds }, collegeId: id },
+          data: { status: 'ARCHIVED' },
+        });
+      }
+    }
 
     await this.auditService.logAction({
       userId: adminId,
@@ -473,7 +620,7 @@ export class CollegesService {
       newValue: updated as any,
     });
 
-    return updated;
+    return this.getCollegeById(id);
   }
 
   async deactivateCollege(id: string, adminId: string) {
@@ -563,6 +710,11 @@ export class CollegesService {
         specialization: dto.specialization,
         eligibility: dto.eligibility,
         scholarshipInfo: dto.scholarshipInfo,
+        entranceExam: dto.entranceExam,
+        careerScope: dto.careerScope,
+        averageSalary: dto.averageSalary,
+        description: dto.description,
+        mode: dto.mode,
         status: dto.status,
       },
     });
@@ -696,7 +848,7 @@ export class CollegesService {
 
   async addGalleryImage(
     collegeId: string,
-    data: { imageUrl: string; caption?: string; sortOrder?: number; isCover?: boolean },
+    data: { imageUrl: string; caption?: string; category?: string; sortOrder?: number; isCover?: boolean },
   ) {
     const college = await this.prisma.college.findUnique({ where: { id: collegeId } });
     if (!college) {
@@ -716,6 +868,7 @@ export class CollegesService {
         collegeId,
         imageUrl: data.imageUrl,
         caption: data.caption || '',
+        category: data.category || 'Campus',
         sortOrder: data.sortOrder ?? 0,
         isCover: data.isCover ?? false,
       },
@@ -725,7 +878,7 @@ export class CollegesService {
   async updateGalleryImage(
     collegeId: string,
     imageId: string,
-    data: { caption?: string; sortOrder?: number; isCover?: boolean },
+    data: { caption?: string; category?: string; sortOrder?: number; isCover?: boolean },
   ) {
     const existing = await this.prisma.collegeGallery.findUnique({ where: { id: imageId } });
     if (!existing || existing.collegeId !== collegeId) {
@@ -743,6 +896,7 @@ export class CollegesService {
       where: { id: imageId },
       data: {
         caption: data.caption !== undefined ? data.caption : existing.caption,
+        category: data.category !== undefined ? data.category : existing.category,
         sortOrder: data.sortOrder !== undefined ? data.sortOrder : existing.sortOrder,
         isCover: data.isCover !== undefined ? data.isCover : existing.isCover,
       },

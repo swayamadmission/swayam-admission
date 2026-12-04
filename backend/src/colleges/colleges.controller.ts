@@ -223,7 +223,7 @@ export class CollegesController {
   @Permissions('college.edit')
   addGalleryImage(
     @Param('id') id: string,
-    @Body() dto: { imageUrl: string; caption?: string; sortOrder?: number; isCover?: boolean },
+    @Body() dto: { imageUrl: string; caption?: string; category?: string; sortOrder?: number; isCover?: boolean },
   ) {
     return this.collegesService.addGalleryImage(id, dto);
   }
@@ -234,7 +234,7 @@ export class CollegesController {
   updateGalleryImage(
     @Param('id') id: string,
     @Param('imageId') imageId: string,
-    @Body() dto: { caption?: string; sortOrder?: number; isCover?: boolean },
+    @Body() dto: { caption?: string; category?: string; sortOrder?: number; isCover?: boolean },
   ) {
     return this.collegesService.updateGalleryImage(id, imageId, dto);
   }

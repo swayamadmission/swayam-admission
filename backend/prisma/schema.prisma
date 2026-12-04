@@ -913,6 +913,34 @@ model College {
   placementCompanies     String[]                   @default([])
   placementInfo          String?
   placementYear          String?
+  campusArea             String?
+  recognitionSummary     String?
+  rankingHighlights      Json?
+  admissionProcess       String?
+  eligibilitySummary     String?
+  acceptedExams          String[]                   @default([])
+  importantDates         Json?
+  cutoffHighlights       String?
+  scholarshipDetails     Json?
+  relatedTags            String[]                   @default([])
+  reviewBreakdown        Json?
+  feeStructureNote       String?
+  oneTimeFees            String?
+  hostelOverview         String?
+  hostelSecurityDeposit  String?
+  boysHostelCapacity     Int?
+  girlsHostelCapacity    Int?
+  hostelRoomTypes        Json?
+  transportDetails       String?
+  totalRecruiters        Int?
+  totalOffers            Int?
+  internationalHighestPackage Float?
+  internshipSupport      String?
+  placementSectors       String[]                   @default([])
+  placementStats         Json?
+  academicResources      Json?
+  campusVideoUrl         String?
+  campusVideos           Json?
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @default(now()) @updatedAt
   approvalFlowConfig     Json?                      @default("[\"COUNSELOR\", \"ACCOUNTS_MANAGER\", \"DIRECTOR\"]")
@@ -1014,6 +1042,7 @@ model CollegeGallery {
   collegeId String
   imageUrl  String
   caption   String?
+  category  String?  @default("Campus")
   sortOrder Int      @default(0)
   isCover   Boolean  @default(false)
   createdAt DateTime @default(now())

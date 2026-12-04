@@ -38,6 +38,94 @@ export interface College {
   placementCompanies?: string[];
   placementInfo?: string;
   placementYear?: string;
+  campusArea?: string;
+  recognitionSummary?: string;
+  rankingHighlights?: Array<{
+    agency: string;
+    rank: string;
+    year?: string;
+    category?: string;
+  }>;
+  admissionProcess?: string;
+  eligibilitySummary?: string;
+  acceptedExams?: string[];
+  importantDates?: Array<{
+    event: string;
+    date: string;
+    status?: string;
+  }>;
+  cutoffHighlights?: string;
+  scholarshipDetails?: Array<{
+    title: string;
+    criteria: string;
+    benefit: string;
+  }>;
+  relatedTags?: string[];
+  reviewBreakdown?: {
+    academics?: number;
+    faculty?: number;
+    infrastructure?: number;
+    placements?: number;
+    hostel?: number;
+  };
+  feeStructureNote?: string;
+  oneTimeFees?: string;
+  hostelOverview?: string;
+  hostelSecurityDeposit?: string;
+  boysHostelCapacity?: number;
+  girlsHostelCapacity?: number;
+  hostelRoomTypes?: Array<{
+    roomType: string;
+    acType?: string;
+    annualFee: string;
+    notes?: string;
+  }>;
+  transportDetails?: string;
+  totalRecruiters?: number;
+  totalOffers?: number;
+  internationalHighestPackage?: number;
+  internshipSupport?: string;
+  placementSectors?: string[];
+  placementStats?: Array<{
+    year: string;
+    placementRate?: string;
+    highestPackage?: string;
+    averagePackage?: string;
+    companiesVisited?: string;
+  }>;
+  academicResources?: Array<{
+    title: string;
+    type?: string;
+    fileUrl: string;
+    description?: string;
+  }>;
+  campusVideoUrl?: string;
+  campusVideos?: Array<{
+    title: string;
+    videoUrl: string;
+    category?: string;
+  }>;
+  CollegeFAQ?: Array<{
+    id?: string;
+    question: string;
+    answer: string;
+    sortOrder?: number;
+  }>;
+  faqs?: Array<{
+    id?: string;
+    question: string;
+    answer: string;
+    category?: string;
+  }>;
+  reviews?: Array<{
+    id: string;
+    rating: number;
+    title?: string;
+    content?: string;
+    isVerifiedStudent?: boolean;
+    createdAt: string;
+    user?: { fullName?: string };
+  }>;
   hostelAvailable?: boolean;
   boysHostelAvailable?: boolean;
   girlsHostelAvailable?: boolean;
@@ -59,6 +147,7 @@ export interface College {
     id: string;
     imageUrl: string;
     caption?: string;
+    category?: string;
     sortOrder?: number;
     isCover?: boolean;
   }>;
@@ -66,6 +155,7 @@ export interface College {
     id: string;
     imageUrl: string;
     caption?: string;
+    category?: string;
     sortOrder?: number;
     isCover?: boolean;
   }>;
@@ -87,8 +177,15 @@ export interface College {
     applicationFee?: number;
     fees?: string | number;
     level?: string;
+    category?: string;
+    specialization?: string;
     eligibility?: string;
     scholarshipInfo?: string;
+    entranceExam?: string;
+    careerScope?: string;
+    averageSalary?: number;
+    mode?: string;
+    description?: string;
     status?: string;
     branches?: any[];
   }>;

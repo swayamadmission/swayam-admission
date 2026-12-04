@@ -56,3 +56,5 @@ Thumbs.db
 
 # Scratch / temporary test scripts
 scratch/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
