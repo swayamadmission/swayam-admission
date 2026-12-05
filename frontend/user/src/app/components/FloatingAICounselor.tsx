@@ -20,7 +20,15 @@ const ZIAF_GRADIENT =
   "linear-gradient(135deg, #43B5F5 0%, #08BD53 36%, #903C5A 72%, #F8CF98 100%)";
 
 const ZIAF_SURFACE_WASH =
-  "linear-gradient(180deg, #FFFFFF 58%, rgba(67, 181, 245, 0.08) 80%, rgba(8, 189, 83, 0.06) 91%, rgba(248, 207, 152, 0.14) 100%)";
+  "linear-gradient(165deg, rgba(232, 243, 236, 0.86) 0%, rgba(232, 243, 236, 0.72) 55%, rgba(214, 236, 222, 0.84) 100%)";
+
+const ZIAF_GLASS_PANEL_STYLE: React.CSSProperties = {
+  background: ZIAF_SURFACE_WASH,
+  backdropFilter: "blur(22px) saturate(180%)",
+  WebkitBackdropFilter: "blur(22px) saturate(180%)",
+  boxShadow:
+    "inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(74, 123, 91, 0.14)",
+};
 
 const INITIAL_WELCOME: Message = {
   id: "float_welcome",
@@ -303,7 +311,7 @@ export default function FloatingAICounselor() {
       }`}
       style={{ background: ZIAF_GRADIENT }}
     >
-      <div className="flex-1 bg-white rounded-lg px-3 py-2 flex items-center gap-2 shadow-xs">
+      <div className="flex-1 bg-[#E8F3EC]/90 backdrop-blur-md border border-white/80 rounded-lg px-3 py-2 flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
         <input
           type="text"
           placeholder="Hello! How can I help you?"
@@ -315,7 +323,7 @@ export default function FloatingAICounselor() {
               handleSend(input);
             }
           }}
-          className="flex-1 min-w-0 bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          className="flex-1 min-w-0 bg-transparent text-xs text-slate-900 placeholder:text-[#4A7B5B]/70 focus:outline-none"
         />
         <button
           type="button"
@@ -395,9 +403,11 @@ export default function FloatingAICounselor() {
                 key={idx}
                 type="button"
                 onClick={() => handleSend(chip)}
-                className="px-4 py-2 rounded-lg bg-white/95 hover:bg-white text-xs font-medium text-[#0e6b9e] shadow-sm transition-all hover:shadow-md active:scale-[0.99] cursor-pointer text-right"
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-[#1E4D32] shadow-sm transition-all hover:shadow-md active:scale-[0.99] cursor-pointer text-right backdrop-blur-xl"
                 style={{
-                  border: "1px solid rgba(67, 181, 245, 0.55)",
+                  background: "rgba(232, 243, 236, 0.88)",
+                  border: "1px solid rgba(74, 123, 91, 0.35)",
+                  boxShadow: "0 4px 16px rgba(74, 123, 91, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
                 }}
               >
                 {chip}
@@ -412,12 +422,21 @@ export default function FloatingAICounselor() {
       {/* Step 3 & 4: Full IBM-Style Chat Card with Gradient Frame & AI Info Popover */}
       {stage === "chat" && (
         <div
-          className="fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[430px] h-[590px] max-h-[85vh] z-50 p-[1.5px] rounded-2xl shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200"
+          className="fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[430px] h-[590px] max-h-[85vh] z-50 p-[1.5px] rounded-2xl shadow-[0_20px_50px_rgba(30,58,40,0.28)] animate-in fade-in slide-in-from-bottom-4 duration-200"
           style={{ background: ZIAF_GRADIENT }}
         >
-          <div className="relative h-full w-full bg-white rounded-[14.5px] flex flex-col overflow-hidden">
+          <div
+            className="relative h-full w-full rounded-[14.5px] flex flex-col overflow-hidden"
+            style={ZIAF_GLASS_PANEL_STYLE}
+          >
+            {/* Top-left liquid glass specular highlight */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/55 via-white/15 to-transparent z-0"
+            />
+
             {/* Clean Top Header Bar (Menu left, [AI] / Reset / Minimize right) */}
-            <div className="relative px-3.5 py-2.5 bg-white border-b border-slate-200/80 flex items-center justify-between shrink-0">
+            <div className="relative z-20 px-3.5 py-2.5 bg-[#E8F3EC]/65 backdrop-blur-md border-b border-[#4A7B5B]/15 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -426,11 +445,11 @@ export default function FloatingAICounselor() {
                     setShowAiInfo(false);
                   }}
                   aria-label="Ziaf AI menu"
-                  className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#1E3A28] hover:bg-[#4A7B5B]/12 transition-colors cursor-pointer"
                 >
                   <Menu size={17} />
                 </button>
-                <span className="text-xs font-bold text-slate-800 tracking-tight">
+                <span className="text-xs font-bold text-[#1E3A28] tracking-tight">
                   Ziaf AI
                 </span>
               </div>
@@ -444,7 +463,7 @@ export default function FloatingAICounselor() {
                   }}
                   aria-label="About Ziaf AI"
                   title="About Ziaf AI"
-                  className="p-1 rounded-md text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1 rounded-md text-[#1E3A28] hover:bg-[#4A7B5B]/12 transition-colors cursor-pointer"
                 >
                   <AiBadgeGlyph active={showAiInfo} />
                 </button>
@@ -453,7 +472,7 @@ export default function FloatingAICounselor() {
                   onClick={handleResetChat}
                   aria-label="Reset conversation"
                   title="New conversation"
-                  className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#1E3A28] hover:bg-[#4A7B5B]/12 transition-colors cursor-pointer"
                 >
                   <RotateCcw size={15} />
                 </button>
@@ -466,7 +485,7 @@ export default function FloatingAICounselor() {
                   }}
                   aria-label="Minimize Ziaf AI"
                   title="Minimize"
-                  className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#1E3A28] hover:bg-[#4A7B5B]/12 transition-colors cursor-pointer"
                 >
                   <Minus size={16} />
                 </button>
@@ -474,7 +493,13 @@ export default function FloatingAICounselor() {
 
               {/* Header Menu Dropdown */}
               {showHeaderMenu && (
-                <div className="absolute top-12 left-3 w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-30 text-xs">
+                <div
+                  className="absolute top-12 left-3 w-52 rounded-xl border border-white/80 shadow-xl py-1.5 z-30 text-xs backdrop-blur-xl"
+                  style={{
+                    background: "rgba(232, 243, 236, 0.94)",
+                    boxShadow: "0 12px 30px rgba(74, 123, 91, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+                  }}
+                >
                   <button
                     type="button"
                     onClick={() => {
@@ -482,18 +507,18 @@ export default function FloatingAICounselor() {
                       setStage("closed");
                       navigate("/ai-counselor");
                     }}
-                    className="w-full px-3.5 py-2 text-left font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer"
+                    className="w-full px-3.5 py-2 text-left font-medium text-[#1E3A28] hover:bg-[#4A7B5B]/12 flex items-center justify-between cursor-pointer"
                   >
                     <span>Open Full Screen</span>
-                    <Maximize2 size={13} className="text-slate-400" />
+                    <Maximize2 size={13} className="text-[#4A7B5B]" />
                   </button>
                   <button
                     type="button"
                     onClick={handleResetChat}
-                    className="w-full px-3.5 py-2 text-left font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer"
+                    className="w-full px-3.5 py-2 text-left font-medium text-[#1E3A28] hover:bg-[#4A7B5B]/12 flex items-center justify-between cursor-pointer"
                   >
                     <span>Start New Chat</span>
-                    <RotateCcw size={13} className="text-slate-400" />
+                    <RotateCcw size={13} className="text-[#4A7B5B]" />
                   </button>
                   <button
                     type="button"
@@ -501,10 +526,10 @@ export default function FloatingAICounselor() {
                       setShowHeaderMenu(false);
                       handleSend("Talk to Counselor");
                     }}
-                    className="w-full px-3.5 py-2 text-left font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer"
+                    className="w-full px-3.5 py-2 text-left font-medium text-[#1E3A28] hover:bg-[#4A7B5B]/12 flex items-center justify-between cursor-pointer"
                   >
                     <span>Talk to Counselor</span>
-                    <Phone size={13} className="text-slate-400" />
+                    <Phone size={13} className="text-[#4A7B5B]" />
                   </button>
                 </div>
               )}
@@ -516,13 +541,16 @@ export default function FloatingAICounselor() {
                   style={{ background: ZIAF_GRADIENT }}
                 >
                   <div
-                    className="rounded-[11px] p-5 space-y-3 text-slate-800"
-                    style={{ background: ZIAF_SURFACE_WASH }}
+                    className="rounded-[11px] p-5 space-y-3 text-slate-800 backdrop-blur-xl"
+                    style={{
+                      background: "rgba(232, 243, 236, 0.95)",
+                      boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+                    }}
                   >
-                    <h4 className="text-sm font-bold text-slate-900">
+                    <h4 className="text-sm font-bold text-[#1E3A28]">
                       Powered by Ziaf AI
                     </h4>
-                    <p className="text-xs leading-relaxed text-slate-600">
+                    <p className="text-xs leading-relaxed text-slate-700">
                       Ziaf AI is powered by intelligent conversational models
                       grounded in our live college, course, exam, and
                       scholarship database to provide help whenever you need it.
@@ -534,7 +562,7 @@ export default function FloatingAICounselor() {
                           setShowAiInfo(false);
                           setStage("closed");
                         }}
-                        className="text-xs font-semibold text-[#0e6b9e] hover:underline"
+                        className="text-xs font-semibold text-[#2F563D] hover:underline"
                       >
                         Read Swayam Admission&apos;s Privacy Policy
                       </Link>
@@ -545,10 +573,7 @@ export default function FloatingAICounselor() {
             </div>
 
             {/* Messages Area */}
-            <div
-              className="flex-1 overflow-y-auto p-4 space-y-3.5"
-              style={{ background: ZIAF_SURFACE_WASH }}
-            >
+            <div className="relative z-10 flex-1 overflow-y-auto p-4 space-y-3.5 bg-transparent">
               {messages.map((m, idx) => {
                 const isAi = m.type === "ai";
                 return (
@@ -568,10 +593,10 @@ export default function FloatingAICounselor() {
                       )}
 
                       <div
-                        className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs ${
+                        className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                           isAi
-                            ? "bg-white border border-slate-200/80 text-slate-800 rounded-tl-none"
-                            : "text-white rounded-tr-none font-medium"
+                            ? "bg-white/65 backdrop-blur-md border border-white/85 text-slate-800 rounded-tl-none shadow-[0_4px_16px_rgba(74,123,91,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+                            : "text-white rounded-tr-none font-medium shadow-xs"
                         }`}
                         style={!isAi ? { background: ZIAF_GRADIENT } : undefined}
                       >
@@ -591,7 +616,7 @@ export default function FloatingAICounselor() {
                             {m.colleges.slice(0, 2).map((c, i) => (
                               <div
                                 key={c.id || i}
-                                className="bg-white border border-slate-200 rounded-xl p-2.5 text-xs shadow-xs space-y-1"
+                                className="bg-white/70 backdrop-blur-md border border-white/85 rounded-xl p-2.5 text-xs shadow-[0_4px_14px_rgba(74,123,91,0.08)] space-y-1"
                               >
                                 <div className="flex justify-between items-start gap-1 font-bold text-slate-900">
                                   <span className="truncate">{c.name}</span>
@@ -666,7 +691,7 @@ export default function FloatingAICounselor() {
                                     handleSend(chip);
                                   }
                                 }}
-                                className="px-2.5 py-1 bg-white border border-[#43B5F5]/45 hover:border-[#08BD53] text-[#0e6b9e] text-[11px] font-semibold rounded-full transition-colors active:scale-95 cursor-pointer"
+                                className="px-2.5 py-1 bg-white/65 hover:bg-white/90 backdrop-blur-md border border-[#4A7B5B]/30 hover:border-[#4A7B5B] text-[#1E4D32] text-[11px] font-semibold rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all active:scale-95 cursor-pointer"
                               >
                                 {chip}
                               </button>
@@ -687,7 +712,7 @@ export default function FloatingAICounselor() {
                   >
                     AI
                   </div>
-                  <div className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl flex items-center gap-1 shadow-xs">
+                  <div className="px-3 py-1.5 bg-white/70 backdrop-blur-md border border-white/85 rounded-xl flex items-center gap-1 shadow-xs">
                     <span
                       className="w-1.5 h-1.5 bg-[#43B5F5] rounded-full animate-bounce"
                       style={{ animationDelay: "0ms" }}
@@ -707,14 +732,14 @@ export default function FloatingAICounselor() {
             </div>
 
             {/* IBM-style Privacy & Verification Disclaimer */}
-            <div className="px-4 py-2 bg-white/90 border-t border-slate-100 shrink-0">
-              <p className="text-[10.5px] text-slate-600 leading-snug">
+            <div className="relative z-10 px-4 py-2 bg-[#E8F3EC]/65 backdrop-blur-md border-t border-[#4A7B5B]/15 shrink-0">
+              <p className="text-[10.5px] text-slate-700 leading-snug">
                 By proceeding, you agree that Ziaf AI can process your queries
                 to guide you with admissions. Please see{" "}
                 <Link
                   to="/privacy-policy"
                   onClick={() => setStage("closed")}
-                  className="text-[#0e6b9e] underline hover:text-[#094d73]"
+                  className="text-[#2F563D] font-semibold underline hover:text-[#1E3A28]"
                 >
                   Swayam Admission&apos;s Privacy Policy
                 </Link>{" "}
