@@ -12,6 +12,7 @@ import Footer from "./Footer";
 import AuthModal from "./AuthModal";
 import FloatingAICounselor from "./FloatingAICounselor";
 import VerificationReminderManager from "./VerificationReminderManager";
+import MobileApplySidebarButton from "./common/MobileApplySidebarButton";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 
@@ -50,6 +51,9 @@ export default function Root() {
           <Outlet />
         </main>
         <Footer />
+
+        {/* Mobile right-edge liquid glass Apply Now sidebar tab */}
+        <MobileApplySidebarButton />
 
         {/* Floating AI Counselor (hidden on dedicated /ai-counselor page) */}
         {!isDedicatedAICounselor && <FloatingAICounselor />}
