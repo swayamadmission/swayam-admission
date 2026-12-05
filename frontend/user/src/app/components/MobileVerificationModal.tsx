@@ -108,7 +108,7 @@ export default function MobileVerificationModal({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-2xl gap-0">
         {/* Header */}
-        <div className="bg-[#4A7B5B] px-6 pt-6 pb-5 text-white">
+        <div className="bg-gradient-to-r from-[#3d6b4d]/95 via-[#4A7B5B]/95 to-[#528564]/95 backdrop-blur-md border-b border-white/25 px-6 pt-6 pb-5 text-white">
           <div className="flex items-center gap-2 mb-1">
             <Smartphone size={22} className="text-white" />
             <DialogTitle className="text-white text-lg font-bold">
@@ -133,8 +133,8 @@ export default function MobileVerificationModal({
                 <label className="block text-xs font-medium text-gray-700 mb-1.5">
                   Mobile Number
                 </label>
-                <div className="flex rounded-xl border border-gray-200 bg-gray-50 focus-within:border-[#4A7B5B] overflow-hidden">
-                  <span className="flex items-center px-3 text-xs font-semibold text-gray-500 bg-gray-100 border-r border-gray-200">
+                <div className="flex rounded-xl liquid-glass-field overflow-hidden">
+                  <span className="flex items-center px-3 text-xs font-semibold text-[#2F563D] bg-[#4A7B5B]/10 border-r border-[#4A7B5B]/15">
                     🇮🇳 +91
                   </span>
                   <input
@@ -210,7 +210,7 @@ export default function MobileVerificationModal({
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                   onKeyDown={(e) => e.key === "Enter" && handleVerifyOtp()}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-center text-lg tracking-widest font-mono font-bold focus:outline-none focus:border-[#4A7B5B]"
+                  className="w-full px-4 py-3 liquid-glass-field rounded-xl text-center text-lg tracking-widest font-mono font-bold text-slate-900 focus:outline-none"
                 />
               </div>
 

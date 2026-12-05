@@ -139,9 +139,9 @@ export default function CareersApplyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden my-auto border border-slate-100 flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-2xl liquid-glass-surface rounded-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 bg-[#F8FAFC] border-b border-slate-200 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#E8F3EC]/70 backdrop-blur-md border-b border-[#4A7B5B]/15 shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#4A7B5B] bg-[#E8F3EC] px-2.5 py-0.5 rounded-full">

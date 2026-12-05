@@ -625,7 +625,7 @@ export default function AuthModal({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-2xl gap-0 max-h-[92vh] flex flex-col">
         {/* Swayam Admission Brand Header */}
-        <div className="bg-[#4A7B5B] px-6 pt-6 pb-5 text-white shrink-0">
+        <div className="bg-gradient-to-r from-[#3d6b4d]/95 via-[#4A7B5B]/95 to-[#528564]/95 backdrop-blur-md border-b border-white/25 px-6 pt-6 pb-5 text-white shrink-0">
           <div className="flex items-center gap-2 mb-1">
             <DialogTitle
               className="text-white"
@@ -700,7 +700,7 @@ export default function AuthModal({
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] focus:ring-2 focus:ring-[#4A7B5B]/10"
+                    className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/20"
                   />
                 </div>
 
@@ -724,7 +724,7 @@ export default function AuthModal({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] focus:ring-2 focus:ring-[#4A7B5B]/10 pr-10"
+                      className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/20 pr-10"
                     />
                     <button
                       type="button"
@@ -754,9 +754,9 @@ export default function AuthModal({
 
               {/* Continue with Google */}
               <div className="relative flex items-center gap-3 pt-1">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-xs text-gray-400 uppercase font-medium">or</span>
-                <div className="flex-1 h-px bg-gray-200" />
+                <div className="flex-1 h-px bg-[#4A7B5B]/20" />
+                <span className="text-xs text-[#4A7B5B]/75 uppercase font-semibold">or</span>
+                <div className="flex-1 h-px bg-[#4A7B5B]/20" />
               </div>
 
               <div className="w-full flex flex-col items-center justify-center">
@@ -771,7 +771,7 @@ export default function AuthModal({
                     type="button"
                     onClick={handleGoogleFallbackClick}
                     disabled={authLoading || isGoogleLoading}
-                    className="w-full flex items-center justify-center gap-2.5 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2.5 py-2.5 bg-white/70 hover:bg-white/90 backdrop-blur-md border border-white/85 rounded-xl text-sm font-medium text-slate-800 transition-all shadow-sm disabled:opacity-60"
                   >
                     {isGoogleLoading ? (
                       <>
@@ -857,7 +857,7 @@ export default function AuthModal({
                       onChange={(e) =>
                         setSignupForm({ ...signupForm, fullName: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B]"
+                      className="w-full px-3.5 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
 
@@ -872,8 +872,8 @@ export default function AuthModal({
                       )}
                     </label>
                     <div className="flex gap-2">
-                      <div className="flex-1 flex rounded-xl border border-gray-200 bg-gray-50 focus-within:border-[#4A7B5B] overflow-hidden">
-                        <span className="flex items-center px-2.5 text-xs font-semibold text-gray-500 bg-gray-100 border-r border-gray-200">
+                      <div className="flex-1 flex rounded-xl liquid-glass-field overflow-hidden">
+                        <span className="flex items-center px-2.5 text-xs font-semibold text-[#2F563D] bg-[#4A7B5B]/10 border-r border-[#4A7B5B]/15">
                           +91
                         </span>
                         <input
@@ -980,7 +980,7 @@ export default function AuthModal({
                       onChange={(e) =>
                         setSignupForm({ ...signupForm, email: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B]"
+                      className="w-full px-3.5 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
 
@@ -998,7 +998,7 @@ export default function AuthModal({
                           onChange={(e) =>
                             setSignupForm({ ...signupForm, password: e.target.value })
                           }
-                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] pr-8"
+                          className="w-full px-3 py-2 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none pr-8"
                         />
                         <button
                           type="button"
@@ -1021,7 +1021,7 @@ export default function AuthModal({
                           onChange={(e) =>
                             setSignupForm({ ...signupForm, confirmPassword: e.target.value })
                           }
-                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] pr-8"
+                          className="w-full px-3 py-2 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none pr-8"
                         />
                         <button
                           type="button"
@@ -1050,7 +1050,7 @@ export default function AuthModal({
                             district: "", // Reset old district on state change (Requirement 1)
                           });
                         }}
-                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B]"
+                        className="w-full px-3 py-2 liquid-glass-field rounded-xl text-sm text-slate-900 focus:outline-none"
                       >
                         <option value="">
                           {statesLoading ? "Loading States..." : "Select State *"}
@@ -1073,7 +1073,7 @@ export default function AuthModal({
                         onChange={(e) =>
                           setSignupForm({ ...signupForm, district: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] disabled:bg-gray-100 disabled:text-gray-400"
+                        className="w-full px-3 py-2 liquid-glass-field rounded-xl text-sm text-slate-900 focus:outline-none disabled:opacity-60 disabled:text-slate-400"
                       >
                         <option value="">
                           {!signupForm.state
@@ -1106,7 +1106,7 @@ export default function AuthModal({
                           referralCode: e.target.value.toUpperCase(),
                         })
                       }
-                      className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:border-[#4A7B5B]"
+                      className="w-full px-3.5 py-2 liquid-glass-field rounded-xl text-sm font-mono uppercase text-slate-900 placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
 
@@ -1213,8 +1213,8 @@ export default function AuthModal({
                         : "Registered Email Address"}
                     </label>
                     {forgotMethod === "MOBILE" ? (
-                      <div className="flex rounded-xl border border-gray-200 bg-gray-50 focus-within:border-[#4A7B5B] overflow-hidden">
-                        <span className="flex items-center px-3 text-xs font-semibold text-gray-500 bg-gray-100 border-r border-gray-200">
+                      <div className="flex rounded-xl liquid-glass-field overflow-hidden">
+                        <span className="flex items-center px-3 text-xs font-semibold text-[#2F563D] bg-[#4A7B5B]/10 border-r border-[#4A7B5B]/15">
                           +91
                         </span>
                         <input
@@ -1236,7 +1236,7 @@ export default function AuthModal({
                         value={forgotIdentifier}
                         onChange={(e) => setForgotIdentifier(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleSendForgotOtp()}
-                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B]"
+                        className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
                       />
                     )}
                   </div>
@@ -1302,7 +1302,7 @@ export default function AuthModal({
                       value={forgotOtp}
                       onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ""))}
                       onKeyDown={(e) => e.key === "Enter" && handleVerifyForgotOtp()}
-                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-center text-lg tracking-widest font-mono font-bold focus:outline-none focus:border-[#4A7B5B]"
+                      className="w-full px-4 py-3 liquid-glass-field rounded-xl text-center text-lg tracking-widest font-mono font-bold text-slate-900 focus:outline-none"
                     />
                   </div>
 
@@ -1367,7 +1367,7 @@ export default function AuthModal({
                         placeholder="Min 6 characters"
                         value={forgotNewPassword}
                         onChange={(e) => setForgotNewPassword(e.target.value)}
-                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] pr-10"
+                        className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none pr-10"
                       />
                       <button
                         type="button"
@@ -1389,7 +1389,7 @@ export default function AuthModal({
                         placeholder="Re-enter new password"
                         value={forgotConfirmPassword}
                         onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B] pr-10"
+                        className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none pr-10"
                       />
                       <button
                         type="button"

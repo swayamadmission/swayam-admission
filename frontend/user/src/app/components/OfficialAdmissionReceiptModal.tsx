@@ -150,7 +150,7 @@ export const OfficialAdmissionReceiptModal: React.FC<OfficialAdmissionReceiptMod
   };
 
   const receiptContent = (
-    <div className="receipt-print-area bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 space-y-6 max-w-2xl mx-auto">
+    <div className="receipt-print-area liquid-glass-surface print:bg-white rounded-3xl p-6 sm:p-8 space-y-6 max-w-2xl mx-auto">
       {/* Official Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-5">
         <div>

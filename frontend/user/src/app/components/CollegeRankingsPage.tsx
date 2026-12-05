@@ -496,7 +496,7 @@ export const CollegeRankingsPage: React.FC = () => {
       {/* Methodology Modal (Student-facing hides weights) */}
       {showMethodology && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="liquid-glass-surface rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="text-[#4A7B5B]" size={24} />
@@ -543,7 +543,7 @@ export const CollegeRankingsPage: React.FC = () => {
       {/* Annual Research Report Viewer Modal */}
       {showAnnualReport && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="liquid-glass-surface rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2">
                 <BookOpen className="text-[#4A7B5B]" size={24} />
@@ -601,7 +601,7 @@ export const CollegeRankingsPage: React.FC = () => {
       {/* Student College Report Submission Modal */}
       {showStudentReportModal && selectedCollegeForReport && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="liquid-glass-surface rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="font-bold text-[#4A7B5B] text-lg">Submit Student College Report</h3>

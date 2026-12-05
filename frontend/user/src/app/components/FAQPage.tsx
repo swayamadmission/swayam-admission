@@ -650,9 +650,9 @@ export default function FAQPage() {
       {/* Ask a Question Modal */}
       {isAskModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200">
+          <div className="liquid-glass-surface rounded-3xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white">
+            <div className="p-6 border-b border-[#4A7B5B]/15 flex items-center justify-between bg-[#E8F3EC]/65 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-50 text-[#4A7B5B] rounded-xl">
                   <MessageSquarePlus size={20} />

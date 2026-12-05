@@ -192,8 +192,8 @@ export default function Navbar() {
                   </button>
 
                   {showNotifications && (
-                    <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
-                      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                    <div className="absolute right-0 top-12 w-80 sm:w-96 liquid-glass-surface rounded-2xl z-50 overflow-hidden">
+                      <div className="flex items-center justify-between px-4 py-3 border-b border-[#4A7B5B]/15 bg-[#E8F3EC]/55 backdrop-blur-md">
                         <span className="font-bold text-[#4A7B5B] text-sm">Notifications</span>
                         <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-[#E8F3EC] text-[#4A7B5B]">
                           {unreadCount > 20 ? "20+" : unreadCount} new
@@ -240,7 +240,7 @@ export default function Navbar() {
                         )}
                       </div>
 
-                      <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between bg-gray-50/50">
+                      <div className="px-4 py-2.5 border-t border-[#4A7B5B]/15 flex items-center justify-between bg-[#E8F3EC]/60 backdrop-blur-md">
                         <button
                           onClick={() => markAllReadMutation.mutate()}
                           disabled={markAllReadMutation.isPending || unreadCount === 0}
@@ -320,10 +320,10 @@ export default function Navbar() {
         role="dialog"
         aria-modal="true"
         aria-label="Mobile Navigation"
-        className="fixed inset-0 z-[100] bg-white flex flex-col lg:hidden animate-[fadeIn_0.18s_ease-out]"
+        className="fixed inset-0 z-[100] liquid-glass-surface flex flex-col lg:hidden animate-[fadeIn_0.18s_ease-out]"
       >
         {/* Top Drawer Header */}
-        <div className="h-16 px-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="h-16 px-4 border-b border-[#4A7B5B]/15 flex items-center justify-between shrink-0 bg-[#E8F3EC]/70 backdrop-blur-md">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -475,7 +475,7 @@ export default function Navbar() {
           </div>
 
           {/* Full-Width Navigation Links List */}
-          <div className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white overflow-hidden">
+          <div className="divide-y divide-[#4A7B5B]/10 rounded-2xl liquid-glass-subcard overflow-hidden">
             {NAV_LINKS.map((link) => {
               const active = isActive(link.href);
               return (
@@ -557,7 +557,7 @@ export default function Navbar() {
         </div>
 
         {/* Bottom Primary Action (No bottom Login button) */}
-        <div className="px-4 py-3.5 border-t border-slate-100 bg-white shrink-0">
+        <div className="px-4 py-3.5 border-t border-[#4A7B5B]/15 bg-[#E8F3EC]/70 backdrop-blur-md shrink-0">
           <Link
             to="/apply-now"
             onClick={() => setMobileOpen(false)}

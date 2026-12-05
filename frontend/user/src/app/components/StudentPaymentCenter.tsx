@@ -946,7 +946,7 @@ export const StudentPaymentCenter: React.FC<StudentPaymentCenterProps> = ({
       {/* MODAL 1: ONLINE RAZORPAY CHECKOUT MODAL                  */}
       {onlinePayModalReq && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95">
+          <div className="liquid-glass-surface rounded-3xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between border-b border-gray-100 pb-4">
               <div>
                 <span className="px-2 py-0.5 bg-[#E8F3EC] text-[#4A7B5B] rounded-md text-[10px] font-extrabold tracking-wider uppercase">
@@ -1076,7 +1076,7 @@ export const StudentPaymentCenter: React.FC<StudentPaymentCenterProps> = ({
       {/* MODAL 2: DIRECT COLLEGE BANK PAYMENT & PROOF             */}
       {collegePayModalReq && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95">
+          <div className="liquid-glass-surface rounded-3xl max-w-xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between border-b border-gray-100 pb-4">
               <div>
                 <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[10px] font-extrabold uppercase">
@@ -1479,7 +1479,7 @@ export const StudentPaymentCenter: React.FC<StudentPaymentCenterProps> = ({
       {/* MODAL 3: OFFICIAL RECEIPT / INVOICE PREVIEW MODAL         */}
       {activeReceipt && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95">
+          <div className="liquid-glass-surface rounded-3xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-start justify-between border-b border-gray-100 pb-4">
               <div>
                 <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-extrabold uppercase">

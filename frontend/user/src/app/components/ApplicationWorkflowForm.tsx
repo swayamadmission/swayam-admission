@@ -2762,7 +2762,7 @@ export const ApplicationWorkflowForm: React.FC<ApplicationWorkflowFormProps> = (
       {/* 5. Authoritative Payment Gateway Modal (for > ₹0 payable) */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scaleUp border border-slate-100">
+          <div className="liquid-glass-surface rounded-3xl max-w-lg w-full p-6 space-y-5 animate-scaleUp">
             <div className="flex items-center justify-between border-b pb-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#4A7B5B] flex items-center justify-center shrink-0">

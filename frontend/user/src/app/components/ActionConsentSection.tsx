@@ -97,7 +97,7 @@ export default function ActionConsentSection({
 
   if (loading) {
     return (
-      <div className={`space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 ${className}`} role="status" aria-label="Loading legal conditions">
+      <div className={`space-y-2 rounded-xl liquid-glass-subcard p-3.5 ${className}`} role="status" aria-label="Loading legal conditions">
         <Skeleton className="h-3.5 w-44 rounded" />
         <Skeleton className="h-3.5 w-full rounded" />
         <Skeleton className="h-3.5 w-3/4 rounded" />
@@ -111,7 +111,7 @@ export default function ActionConsentSection({
 
   // If there are multiple policies (e.g. 2 or 3), render each clean checkbox with clickable policy name
   return (
-    <div className={`space-y-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#334155] ${className}`}>
+    <div className={`space-y-2.5 rounded-xl liquid-glass-subcard p-3.5 text-xs text-[#334155] ${className}`}>
       <div className="flex items-center justify-between pb-1 text-[11px] font-semibold text-[#64748B]">
         <div className="flex items-center gap-1.5 text-[#4A7B5B]">
           <Shield className="h-3.5 w-3.5" />

@@ -493,7 +493,7 @@ function MaterialDetailModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-[#E2E8F0]"
+        className="liquid-glass-surface rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cover Image Banner (16:9 Aspect Ratio) */}
@@ -1601,7 +1601,7 @@ export default function StudyMaterialsPage() {
       {/* Login Required Modal */}
       {loginPromptOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl border border-slate-100">
+          <div className="liquid-glass-surface rounded-3xl max-w-md w-full p-6 text-center space-y-4">
             <div className="w-14 h-14 bg-emerald-50 text-[#4A7B5B] rounded-2xl flex items-center justify-center mx-auto">
               <ShieldCheck size={32} />
             </div>
@@ -1637,7 +1637,7 @@ export default function StudyMaterialsPage() {
       {/* Preview Notice Modal */}
       {previewNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-slate-100">
+          <div className="liquid-glass-surface rounded-3xl max-w-sm w-full p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
               <AlertCircle size={28} />
             </div>

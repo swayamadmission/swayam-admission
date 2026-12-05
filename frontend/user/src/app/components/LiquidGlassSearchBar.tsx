@@ -410,9 +410,9 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
 
       {/* ── LIQUID GLASS DROPDOWN SUGGESTIONS (z-[100] ensuring floating on top) ── */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2.5 bg-white/95 backdrop-blur-2xl border border-white/90 rounded-2xl sm:rounded-3xl shadow-[0_22px_60px_rgba(15,23,42,0.22)] overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute top-full left-0 right-0 mt-2.5 liquid-glass-surface rounded-2xl sm:rounded-3xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 border-b border-gray-100/80 overflow-x-auto no-scrollbar bg-gray-50/50">
+          <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 border-b border-[#4A7B5B]/15 overflow-x-auto no-scrollbar bg-[#E8F3EC]/55">
             {tabs.map((tab) => (
               <button
                 key={tab.key}

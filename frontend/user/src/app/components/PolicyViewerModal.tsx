@@ -75,9 +75,9 @@ export default function PolicyViewerModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm transition-all animate-fadeIn">
-      <div className="flex h-[88vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] overflow-hidden">
+      <div className="flex h-[88vh] w-full max-w-3xl flex-col rounded-2xl liquid-glass-surface overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#4A7B5B]/15 bg-[#E8F3EC]/70 backdrop-blur-md px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F3EC] text-[#4A7B5B]">
               <Shield className="h-5 w-5" />
@@ -108,7 +108,7 @@ export default function PolicyViewerModal({
 
         {/* Subheader info bar */}
         {policy && (
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white px-6 py-2.5 text-xs text-[#64748B]">
+          <div className="flex items-center justify-between border-b border-[#4A7B5B]/15 bg-[#E8F3EC]/55 backdrop-blur-md px-6 py-2.5 text-xs text-[#475569]">
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-[#4A7B5B]" />
               <span>Effective Date: <strong>{formatDateDDMMYYYY(policy.effectiveDate)}</strong></span>
@@ -118,7 +118,7 @@ export default function PolicyViewerModal({
         )}
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 bg-white">
+        <div className="flex-1 overflow-y-auto p-6 md:p-8 bg-white/55 backdrop-blur-md">
           {loading ? (
             <LegalDocumentSkeleton />
           ) : error ? (

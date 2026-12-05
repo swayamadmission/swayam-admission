@@ -387,7 +387,7 @@ export default function CandidateOfferViewPage() {
       {/* Accept Offer Modal */}
       {showAcceptModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95">
+          <div className="max-w-md w-full liquid-glass-surface rounded-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95">
             <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mx-auto">
               <CheckCircle className="w-6 h-6" />
             </div>
@@ -460,7 +460,7 @@ export default function CandidateOfferViewPage() {
       {/* Decline Offer Modal */}
       {showDeclineModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95">
+          <div className="max-w-md w-full liquid-glass-surface rounded-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95">
             <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto">
               <XCircle className="w-6 h-6" />
             </div>

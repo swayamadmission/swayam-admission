@@ -105,7 +105,7 @@ export default function EmailVerificationModal({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-2xl gap-0">
         {/* Header */}
-        <div className="bg-[#4A7B5B] px-6 pt-6 pb-5 text-white">
+        <div className="bg-gradient-to-r from-[#3d6b4d]/95 via-[#4A7B5B]/95 to-[#528564]/95 backdrop-blur-md border-b border-white/25 px-6 pt-6 pb-5 text-white">
           <div className="flex items-center gap-2 mb-1">
             <Mail size={22} className="text-white" />
             <DialogTitle className="text-white text-lg font-bold">
@@ -136,7 +136,7 @@ export default function EmailVerificationModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4A7B5B]"
+                  className="w-full px-4 py-2.5 liquid-glass-field rounded-xl text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-gray-500 mt-1">
                   We'll send a 6-digit confirmation code to your inbox.
@@ -205,7 +205,7 @@ export default function EmailVerificationModal({
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                   onKeyDown={(e) => e.key === "Enter" && handleVerifyCode()}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-center text-lg tracking-widest font-mono font-bold focus:outline-none focus:border-[#4A7B5B]"
+                  className="w-full px-4 py-3 liquid-glass-field rounded-xl text-center text-lg tracking-widest font-mono font-bold text-slate-900 focus:outline-none"
                 />
               </div>
 

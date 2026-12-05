@@ -206,7 +206,7 @@ export const StudyMaterialPurchaseModal: React.FC<StudyMaterialPurchaseModalProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
+      <div className="liquid-glass-surface rounded-3xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="bg-linear-to-r from-[#4A7B5B] to-[#3d694d] p-5 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -241,7 +241,7 @@ export const StudyMaterialPurchaseModal: React.FC<StudyMaterialPurchaseModalProp
               </div>
 
               {/* Official Receipt Card */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2.5 text-xs">
+              <div className="liquid-glass-subcard rounded-2xl p-4 text-left space-y-2.5 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200/80">
                   <span className="font-bold text-slate-700 flex items-center gap-1.5">
                     <Receipt className="w-3.5 h-3.5 text-[#4A7B5B]" />

@@ -79,7 +79,7 @@ export const FirstLoginReferralModal: React.FC<FirstLoginReferralModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl border border-slate-100 relative overflow-hidden">
+      <div className="liquid-glass-surface rounded-3xl max-w-md w-full p-6 md:p-8 relative overflow-hidden">
         {/* Ambient Top Glow */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#4A7B5B]/15 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[#F0AE1A]/15 rounded-full blur-2xl pointer-events-none" />
@@ -125,7 +125,7 @@ export const FirstLoginReferralModal: React.FC<FirstLoginReferralModalProps> = (
                   setVerifiedInfo(null);
                   setError(null);
                 }}
-                className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/30 focus:border-[#4A7B5B]"
+                className="flex-1 px-4 py-2.5 liquid-glass-field rounded-xl font-mono text-sm font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4A7B5B]/30"
               />
               <button
                 type="button"

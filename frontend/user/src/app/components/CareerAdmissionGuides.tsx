@@ -638,9 +638,9 @@ export default function CareerAdmissionGuides() {
       {/* ── GUIDE DETAIL DRAWER / MODAL ─────────────────────────────────── */}
       {activeGuide && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex justify-end animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-2xl h-full shadow-2xl overflow-y-auto flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="liquid-glass-surface w-full max-w-2xl h-full overflow-y-auto flex flex-col animate-in slide-in-from-right duration-200">
             {/* Modal Header */}
-            <div className="sticky top-0 bg-white/95 backdrop-blur-md border-b border-gray-100 p-4 sm:p-5 flex items-center justify-between z-20">
+            <div className="sticky top-0 bg-[#E8F3EC]/85 backdrop-blur-md border-b border-[#4A7B5B]/15 p-4 sm:p-5 flex items-center justify-between z-20">
               <button
                 onClick={() => setActiveGuide(null)}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 p-1 rounded-xl transition-colors"

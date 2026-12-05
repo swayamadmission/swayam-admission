@@ -2329,8 +2329,8 @@ export default function StudentDashboard() {
                     {/* Application Journey Modal */}
                     {selectedStudentAppJourney && (
                       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-                        <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-                          <div className="p-6 bg-[#F8FAFC] border-b border-slate-100 flex items-center justify-between">
+                        <div className="liquid-glass-surface rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+                          <div className="p-6 bg-[#E8F3EC]/70 backdrop-blur-md border-b border-[#4A7B5B]/15 flex items-center justify-between">
                             <div>
                               <span className="text-[10px] font-mono text-slate-400">{selectedStudentAppJourney.applicationNumber || selectedStudentAppJourney.applicationId}</span>
                               <h3 className="text-lg font-bold text-slate-900">{selectedStudentAppJourney.college?.name || selectedStudentAppJourney.formData?.preferences?.preferredCollege || "Open / Pending Counselor Guidance"}</h3>
@@ -3083,7 +3083,7 @@ export default function StudentDashboard() {
                 {/* Campus Reporting Modal */}
                 {reportingModalApp && (
                   <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl border border-slate-100 max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in">
+                    <div className="liquid-glass-surface rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                           <span className="text-[10px] font-bold uppercase text-[#4A7B5B]">College Campus Reporting</span>
@@ -3227,7 +3227,7 @@ export default function StudentDashboard() {
                 {/* Timeline Modal Drawer */}
                 {selectedTimelineApp && (
                   <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl border border-slate-100 max-w-lg w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl animate-in fade-in">
+                    <div className="liquid-glass-surface rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto animate-in fade-in">
                       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                           <span className="text-[10px] font-bold uppercase text-[#4A7B5B]">Application Audit Log</span>
@@ -3796,8 +3796,8 @@ export default function StudentDashboard() {
                 {/* EDIT PROFILE MODAL */}
                 {isEditProfileOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                      <div className="p-6 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+                    <div className="liquid-glass-surface w-full max-w-2xl rounded-3xl flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="p-6 border-b border-[#4A7B5B]/15 bg-[#E8F3EC]/65 backdrop-blur-md flex items-center justify-between flex-shrink-0">
                         <div>
                           <h2 className="text-lg font-bold text-slate-900">Edit Student Profile</h2>
                           <p className="text-xs text-slate-500 mt-0.5">Update your personal and academic information</p>
@@ -4067,8 +4067,8 @@ export default function StudentDashboard() {
                 {/* EMAIL VERIFICATION MODAL */}
                 {isEmailVerifyModalOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-                      <div className="bg-[#4A7B5B] p-5 text-white flex items-center justify-between">
+                    <div className="liquid-glass-surface w-full max-w-md rounded-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                      <div className="bg-gradient-to-r from-[#3d6b4d]/95 via-[#4A7B5B]/95 to-[#528564]/95 backdrop-blur-md border-b border-white/25 p-5 text-white flex items-center justify-between">
                         <div>
                           <h3 className="font-bold text-base">Verify Email Address</h3>
                           <p className="text-xs text-white/80 mt-0.5 truncate max-w-[280px]">
@@ -4151,7 +4151,7 @@ export default function StudentDashboard() {
                 {/* ADD/EDIT EXAM PREFERENCE MODAL */}
                 {isAddExamOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="liquid-glass-surface w-full max-w-md rounded-3xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h3 className="text-sm font-bold text-slate-900">
                           {editingExamId ? "Edit Exam Preference" : "Add Exam Preference"}
@@ -4247,7 +4247,7 @@ export default function StudentDashboard() {
                 {/* ADD EDUCATION BACKGROUND MODAL */}
                 {isAddEduBgOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="liquid-glass-surface w-full max-w-md rounded-3xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h3 className="text-sm font-bold text-slate-900">Add Academic Qualification</h3>
                         <button type="button" onClick={() => setIsAddEduBgOpen(false)} className="text-slate-400 hover:text-slate-600 p-1">
@@ -4341,7 +4341,7 @@ export default function StudentDashboard() {
                 {/* ADD WORK EXPERIENCE MODAL */}
                 {isAddWorkExpOpen && (
                   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-                    <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="liquid-glass-surface w-full max-w-md rounded-3xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h3 className="text-sm font-bold text-slate-900">Add Work Experience / Internship</h3>
                         <button type="button" onClick={() => setIsAddWorkExpOpen(false)} className="text-slate-400 hover:text-slate-600 p-1">
@@ -4871,7 +4871,7 @@ export default function StudentDashboard() {
                 {/* Version History Modal */}
                 {viewHistoryDocId && (
                   <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 space-y-4">
+                    <div className="liquid-glass-surface rounded-2xl max-w-lg w-full p-6 space-y-4">
                       <div className="flex items-center justify-between border-b pb-3">
                         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                           <Clock className="w-5 h-5 text-[#4A7B5B]" /> Document Version History
@@ -4936,7 +4936,7 @@ export default function StudentDashboard() {
                 {/* Request Document Deletion Modal */}
                 {isDeleteModalOpen && (
                   <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+                    <div className="liquid-glass-surface rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
                       <div className="flex items-center justify-between border-b pb-3">
                         <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                           <Trash2 className="w-5 h-5 text-rose-600" /> Request Document Deletion
@@ -5412,7 +5412,7 @@ export default function StudentDashboard() {
                 {/* NOTIFICATION PREFERENCES MODAL */}
                 {showPreferencesModal && (
                   <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+                    <div className="liquid-glass-surface rounded-2xl max-w-md w-full p-6 space-y-5">
                       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                         <div>
                           <h3 className="text-base font-bold text-[#4A7B5B]">Communication Preferences</h3>
@@ -5837,7 +5837,7 @@ export default function StudentDashboard() {
             {/* CREATE TICKET MODAL */}
             {showNewTicketModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+                <div className="liquid-glass-surface rounded-3xl p-6 max-w-lg w-full space-y-4 animate-in zoom-in-95 duration-200">
                   <div className="flex items-center justify-between border-b pb-3">
                     <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
                       <LifeBuoy className="text-[#4A7B5B]" size={18} />
@@ -6074,7 +6074,7 @@ export default function StudentDashboard() {
             {/* FEEDBACK & CLOSE MODAL FOR STUDENT */}
             {showFeedbackModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+                <div className="liquid-glass-surface rounded-3xl p-6 max-w-sm w-full space-y-4 text-center">
                   <h3 className="font-extrabold text-slate-900 text-sm">Rate Your Support Experience</h3>
                   <p className="text-xs text-slate-500">Your feedback helps us continuously improve counseling quality.</p>
 
@@ -6128,7 +6128,7 @@ export default function StudentDashboard() {
             {/* REOPEN MODAL FOR STUDENT */}
             {showStudentReopenModal && (
               <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-                <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+                <div className="liquid-glass-surface rounded-3xl p-6 max-w-md w-full space-y-4">
                   <h3 className="font-extrabold text-slate-900 text-sm">Reopen Support Ticket</h3>
                   <p className="text-xs text-slate-500">Please provide reason why the issue remains unresolved.</p>
 
