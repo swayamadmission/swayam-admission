@@ -18,6 +18,7 @@ import {
   CollegeOffering,
 } from "../../../api/offerings.api";
 import api from "../../../api/axios";
+import { AdminTableSkeleton } from "../common/AdminSkeletons";
 
 interface OfferingsManagerProps {
   collegeId: string;
@@ -229,7 +230,9 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
       {/* Offerings Table */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="p-8 text-center text-[#64748B]">Loading program offerings...</div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={6} cols={7} />
+          </div>
         ) : offerings.length === 0 ? (
           <div className="p-12 text-center text-[#64748B] space-y-3">
             <Layers className="w-10 h-10 mx-auto text-[#94A3B8]" />

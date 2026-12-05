@@ -10,6 +10,7 @@ import {
   FileText,
 } from "lucide-react";
 import { collegesApi, CollegeDocument } from "../../../api/colleges.api";
+import { AdminCardGridSkeleton } from "../common/AdminSkeletons";
 
 interface CollegeDocumentsManagerProps {
   collegeId: string;
@@ -100,7 +101,7 @@ export const CollegeDocumentsManager: React.FC<CollegeDocumentsManagerProps> = (
 
       {/* Document Grid */}
       {loading ? (
-        <div className="p-8 text-center text-[#64748B]">Loading document vault...</div>
+        <AdminCardGridSkeleton count={6} colsClass="grid grid-cols-1 md:grid-cols-3 gap-4" />
       ) : documents.length === 0 ? (
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-12 text-center text-[#64748B] space-y-3">
           <FolderOpen className="w-10 h-10 mx-auto text-[#94A3B8]" />

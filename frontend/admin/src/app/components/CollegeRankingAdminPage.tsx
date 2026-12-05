@@ -47,6 +47,7 @@ import {
   RankingAnnualReportItem,
 } from '../../api/reviews-ranking.api';
 import { formatIndianDate, formatIndianDateTime } from '../../utils/date.utils';
+import { AdminListRowsSkeleton, AdminTableSkeleton } from './common/AdminSkeletons';
 
 // Defensive helper to prevent 'Objects are not valid as a React child'
 const getActorName = (actor: any): string => {
@@ -718,7 +719,9 @@ export const CollegeRankingAdminPage: React.FC = () => {
           {/* Leaderboard Table */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {isRankingLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading ranking leaderboard...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={7} cols={7} />
+              </div>
             ) : results.length === 0 ? (
               <div className="py-20 text-center space-y-2">
                 <Trophy className="mx-auto text-slate-300" size={36} />
@@ -1016,7 +1019,9 @@ export const CollegeRankingAdminPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {isReportsLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading student reports...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={5} />
+              </div>
             ) : studentReports.length === 0 ? (
               <div className="py-20 text-center text-slate-400">No student reports submitted for {selectedYear}.</div>
             ) : (
@@ -1136,7 +1141,9 @@ export const CollegeRankingAdminPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {isSurveysLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading surveys...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={5} />
+              </div>
             ) : surveys.length === 0 ? (
               <div className="py-20 text-center text-slate-400">No surveys found for {selectedYear}.</div>
             ) : (
@@ -1215,7 +1222,9 @@ export const CollegeRankingAdminPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {isVerifLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading verification items...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={5} />
+              </div>
             ) : verifItems.length === 0 ? (
               <div className="py-20 text-center text-slate-400">Verification queue is completely clear.</div>
             ) : (
@@ -1306,7 +1315,7 @@ export const CollegeRankingAdminPage: React.FC = () => {
 
           <div className="space-y-4">
             {isAnnualReportsLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading annual reports...</div>
+              <AdminListRowsSkeleton count={4} />
             ) : annualReports.length === 0 ? (
               <div className="py-20 text-center text-slate-400">No annual reports generated for {selectedYear}.</div>
             ) : (
@@ -1431,7 +1440,9 @@ export const CollegeRankingAdminPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {isSpecialLoading ? (
-              <div className="py-20 text-center text-slate-400">Loading special ranking leaderboard...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={6} />
+              </div>
             ) : specialRankings.length === 0 ? (
               <div className="py-20 text-center text-slate-400">No colleges qualify under this special criteria.</div>
             ) : (

@@ -31,6 +31,7 @@ import { useLiveSync } from "../../hooks/useLiveSync";
 import { usePermissions } from "../../hooks/usePermissions";
 import BlogFormModal from "./BlogFormModal";
 import BlogDetailDrawer from "./BlogDetailDrawer";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function BlogsPage() {
   const queryClient = useQueryClient();
@@ -324,7 +325,9 @@ export default function BlogsPage() {
 
       {/* Main Table */}
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center text-gray-400 text-xs">Loading guides...</div>
+        <div className="bg-white rounded-2xl border border-gray-100 p-4">
+          <AdminTableSkeleton rows={6} cols={6} />
+        </div>
       ) : BLOGS.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-xs space-y-3">
           <Compass className="mx-auto text-gray-300" size={40} />

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import NextActionPanel from "./NextActionPanel";
 import CentralActivityTimeline from "./CentralActivityTimeline";
 import LogInteractionModal from "./LogInteractionModal";
+import { AdminListRowsSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 type Stage = "NEW" | "CONTACTED" | "INTERESTED" | "UNDER_REVIEW" | "CONVERTED" | "LOST";
 type QueueTab = "ALL" | "SENIOR_QUEUE" | "COUNSELOR_QUEUE" | "TEAM_SUMMARY" | "UNAVAILABILITY" | "EXCEPTIONS";
@@ -461,7 +462,9 @@ export default function LeadsPage() {
             </div>
 
             {isTeamSummaryLoading ? (
-              <div className="py-12 text-center text-xs text-[#64748B]">Loading team workload summary...</div>
+              <div className="p-4">
+                <AdminTableSkeleton rows={4} cols={5} />
+              </div>
             ) : teamSummary.length === 0 ? (
               <div className="p-8 text-center bg-white rounded-2xl border border-[#E2E8F0] text-xs text-[#64748B]">
                 No counselors currently managed under your team scope.
@@ -517,9 +520,8 @@ export default function LeadsPage() {
           /* LEADS QUEUE TABLE */
           <div>
             {isLeadsLoading ? (
-              <div className="flex flex-col items-center justify-center h-64">
-                <div className="w-8 h-8 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mb-3" />
-                <p className="text-sm text-[#64748B]">Loading queue records...</p>
+              <div className="p-4">
+                <AdminTableSkeleton rows={7} cols={6} />
               </div>
             ) : rawLeads.length === 0 ? (
               <div className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center max-w-md mx-auto my-12 shadow-sm">
@@ -733,7 +735,9 @@ export default function LeadsPage() {
             </div>
 
             {isEligibleLoading ? (
-              <div className="py-8 text-center text-xs text-[#64748B]">Resolving eligible scoped counselors & active workloads...</div>
+              <div className="py-2">
+                <AdminListRowsSkeleton count={4} />
+              </div>
             ) : eligibleCounselors.length === 0 ? (
               <div className="py-6 text-center text-xs text-amber-600 font-medium">
                 No active counselors found within your authorized scope.

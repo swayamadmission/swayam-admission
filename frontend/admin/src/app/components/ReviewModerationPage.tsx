@@ -20,6 +20,7 @@ import {
   reviewsRankingApi,
   ModerationQueueItem,
 } from '../../api/reviews-ranking.api';
+import { AdminListRowsSkeleton } from './common/AdminSkeletons';
 
 export const ReviewModerationPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -231,7 +232,9 @@ export const ReviewModerationPage: React.FC = () => {
         </div>
 
         {isLoading ? (
-          <div className="py-20 text-center text-slate-400">Loading moderation records...</div>
+          <div className="p-5">
+            <AdminListRowsSkeleton count={5} />
+          </div>
         ) : items.length === 0 ? (
           <div className="py-20 text-center space-y-2">
             <CheckCircle2 className="mx-auto text-slate-300" size={36} />

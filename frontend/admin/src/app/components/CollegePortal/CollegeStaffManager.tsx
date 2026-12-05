@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { collegesApi, CollegeStaff } from "../../../api/colleges.api";
+import { AdminTableSkeleton } from "../common/AdminSkeletons";
 
 interface CollegeStaffManagerProps {
   collegeId: string;
@@ -103,7 +104,9 @@ export const CollegeStaffManager: React.FC<CollegeStaffManagerProps> = ({
       {/* Staff Listing */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="p-8 text-center text-[#64748B]">Loading staff directory...</div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={5} cols={6} />
+          </div>
         ) : staffList.length === 0 ? (
           <div className="p-12 text-center text-[#64748B] space-y-3">
             <Users className="w-10 h-10 mx-auto text-[#94A3B8]" />

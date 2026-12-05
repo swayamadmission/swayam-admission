@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { marketingApi, CreateCampaignPayload } from "../../api/marketing.api";
 import ErrorBoundary from "./ErrorBoundary";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const CAMPAIGN_TYPES = [
   "ADMISSION_CAMPAIGN", "SCHOLARSHIP_CAMPAIGN", "COURSE_CAMPAIGN", "COLLEGE_CAMPAIGN",
@@ -323,9 +324,8 @@ function MarketingPageInner() {
 
           {/* Table */}
           {isLoading ? (
-            <div className="text-center py-20 text-gray-500 bg-white rounded-2xl border border-slate-200/80">
-              <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />
-              Loading campaigns data...
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4">
+              <AdminTableSkeleton rows={6} cols={6} />
             </div>
           ) : campaignList.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">

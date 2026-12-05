@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { tasksApi, TaskItem, CounselorWorkload } from "../../api/tasks.api";
 import { counselorsApi } from "../../api/counselors.api";
+import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 import { toast } from "sonner";
 
 export default function CrmTasksPage() {
@@ -311,7 +312,9 @@ export default function CrmTasksPage() {
           </div>
 
           {isWorkloadLoading ? (
-            <div className="p-8 text-center text-xs text-[#64748B]">Loading counselor workloads...</div>
+            <div className="p-4">
+              <AdminTableSkeleton rows={5} cols={7} />
+            </div>
           ) : workloads.length === 0 ? (
             <div className="p-8 text-center text-xs text-[#64748B]">No counselors assigned in your team hierarchy.</div>
           ) : (
@@ -424,10 +427,7 @@ export default function CrmTasksPage() {
 
           {/* Task Cards Grid */}
           {isLoading ? (
-            <div className="p-12 text-center text-xs text-[#64748B] bg-white rounded-2xl border border-[#E2E8F0]">
-              <div className="w-6 h-6 border-2 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              Loading tasks queue...
-            </div>
+            <AdminCardGridSkeleton count={6} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
           ) : tasksList.length === 0 ? (
             <div className="p-12 text-center bg-white rounded-2xl border border-[#E2E8F0] space-y-2">
               <CheckCircle2 className="w-8 h-8 text-[#4A7B5B] mx-auto opacity-50" />

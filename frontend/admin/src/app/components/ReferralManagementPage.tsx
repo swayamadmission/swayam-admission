@@ -50,6 +50,8 @@ type TabKey =
   | 'flagged'
   | 'policy';
 
+import { AdminTableSkeleton } from './common/AdminSkeletons';
+
 export const ReferralManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [stats, setStats] = useState<AdminReferralStats | null>(null);
@@ -792,9 +794,8 @@ export const ReferralManagementPage: React.FC = () => {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-3">
-              <RefreshCw className="w-6 h-6 animate-spin text-[#4A7B5B]" />
-              <span>Loading referral queue from authoritative database...</span>
+            <div className="p-4">
+              <AdminTableSkeleton rows={6} cols={6} />
             </div>
           ) : error ? (
             <div className="p-12 text-center text-red-500 text-xs flex flex-col items-center justify-center gap-3">

@@ -26,6 +26,7 @@ import {
 import { useDebounce } from "../../hooks/useDebounce";
 import { usePermissions } from "../../hooks/usePermissions";
 import TestimonialFormModal from "./TestimonialFormModal";
+import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function TestimonialsPage() {
   const queryClient = useQueryClient();
@@ -298,9 +299,13 @@ export default function TestimonialsPage() {
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center text-gray-400 text-xs">
-          Loading student success stories...
-        </div>
+        viewMode === "grid" ? (
+          <AdminCardGridSkeleton count={6} />
+        ) : (
+          <div className="bg-white rounded-2xl border border-gray-100 p-4">
+            <AdminTableSkeleton rows={6} cols={5} />
+          </div>
+        )
       ) : stories.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-xs space-y-3">
           <Star className="mx-auto text-gray-300" size={40} />

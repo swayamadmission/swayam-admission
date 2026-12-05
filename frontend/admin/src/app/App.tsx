@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import LoginPage from "./components/LoginPage";
 import AppLayout from "./components/AppLayout";
 import AccountActivationPage from "./components/AccountActivationPage";
+import { AdminAppShellSkeleton } from "./components/common/AdminSkeletons";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,14 +34,7 @@ function AppContent() {
 
   // Loading state while checking for existing session
   if (isLoading && !user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#F8FAFC" }}>
-        <div className="text-center">
-          <div className="w-10 h-10 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm text-[#64748B]">Loading...</p>
-        </div>
-      </div>
-    );
+    return <AdminAppShellSkeleton />;
   }
 
   if (!isAuthenticated || !user || user.mustChangePassword) {

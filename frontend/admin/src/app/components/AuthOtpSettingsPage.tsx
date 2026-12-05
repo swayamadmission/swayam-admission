@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authOtpApi, OtpConfig } from "../../api/authOtp.api";
 import { Shield, Smartphone, Mail, Settings, AlertCircle, CheckCircle2, PlayCircle, X } from "lucide-react";
+import { AdminCardGridSkeleton } from "./common/AdminSkeletons";
 
 export function AuthOtpSettingsPage() {
   const queryClient = useQueryClient();
@@ -116,7 +117,13 @@ export function AuthOtpSettingsPage() {
     testConfigMutation.mutate(testInput.trim());
   };
 
-  if (isLoading) return <div className="p-8 text-slate-600">Loading settings...</div>;
+  if (isLoading) {
+    return (
+      <div className="p-8 max-w-5xl mx-auto">
+        <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 max-w-5xl mx-auto">

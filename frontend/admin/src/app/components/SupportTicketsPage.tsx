@@ -25,6 +25,7 @@ import {
   BulkSupportActionPayload,
 } from "../../api/support.api";
 import SupportTicketDrawer from "./SupportTicketDrawer";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function SupportTicketsPage() {
   const queryClient = useQueryClient();
@@ -470,7 +471,9 @@ export default function SupportTicketsPage() {
 
       {/* Tickets Table */}
       {isLoading ? (
-        <div className="text-center py-20 text-gray-500 font-medium text-xs">Loading support tickets...</div>
+        <div className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm p-4">
+          <AdminTableSkeleton rows={7} cols={6} />
+        </div>
       ) : tickets.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <LifeBuoy className="mx-auto h-12 w-12 text-gray-300 mb-4" />

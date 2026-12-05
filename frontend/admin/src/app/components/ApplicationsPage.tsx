@@ -9,6 +9,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import ApplicationFormModal from "./ApplicationFormModal";
 import CounselorChatModal from "./CounselorChatModal";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const STAGES = ["All", "SUBMITTED", "UNDER_REVIEW", "CORRECTION_REQUIRED", "APPROVED", "REJECTED"];
 
@@ -283,13 +284,7 @@ export default function ApplicationsPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && (
-                <tr>
-                  <td colSpan={7} className="text-center py-12 text-xs font-medium text-slate-400">
-                    Loading review queue...
-                  </td>
-                </tr>
-              )}
+              {isLoading && <AdminTableSkeleton embeddedInTable rows={6} cols={7} />}
 
               {!isLoading && rawApps.length === 0 && (
                 <tr>

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { coursesApi, type Course } from "../../api/courses.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface CourseDetailDrawerProps {
   isOpen: boolean;
@@ -227,13 +228,7 @@ export default function CourseDetailDrawer({
         {/* ── Drawer Body ─────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <div
-                className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin"
-                style={{ borderColor: "#4A7B5B", borderTopColor: "transparent" }}
-              />
-              <span className="text-xs text-[#94A3B8]">Loading details...</span>
-            </div>
+            <AdminDrawerSkeleton />
           ) : course ? (
             <>
               {/* Quick Stats */}

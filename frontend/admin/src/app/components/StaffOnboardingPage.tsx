@@ -33,6 +33,7 @@ import {
 import { positionsApi, PositionItem } from "../../api/positions.api";
 import { organizationApi, Department, Unit } from "../../api/organization.api";
 import { Button } from "./ui/button";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Badge } from "./ui/badge";
@@ -467,12 +468,7 @@ export default function StaffOnboardingPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] text-xs">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#64748B]">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#4A7B5B]" />
-                    Loading staff requests...
-                  </td>
-                </tr>
+                <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
               ) : requests.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-[#64748B]">

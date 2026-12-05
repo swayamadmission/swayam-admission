@@ -16,6 +16,7 @@ import NextActionPanel from "./NextActionPanel";
 import CentralActivityTimeline from "./CentralActivityTimeline";
 import LogInteractionModal from "./LogInteractionModal";
 import { toast } from "sonner";
+import { AdminCardGridSkeleton, AdminStatsRowSkeleton } from "./common/AdminSkeletons";
 
 interface Student360ProfileProps {
   studentId: string;
@@ -226,9 +227,19 @@ export default function Student360Profile({ studentId, onBack }: Student360Profi
 
   if (studentLoading) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center min-h-screen" style={{ background: "#F8FAFC" }}>
-        <div className="w-10 h-10 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-medium text-[#64748B]">Loading Enterprise Student 360° Profile...</p>
+      <div className="p-6 lg:p-8 space-y-6 min-h-screen" style={{ background: "#F8FAFC" }}>
+        <div className="bg-white rounded-3xl border border-[#E2E8F0] p-6 space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl skeleton-shimmer shrink-0" />
+            <div className="flex-1 space-y-2 max-w-md">
+              <div className="h-5 w-2/3 rounded skeleton-shimmer" />
+              <div className="h-3.5 w-1/2 rounded skeleton-shimmer" />
+            </div>
+          </div>
+          <div className="h-3 w-full rounded skeleton-shimmer" />
+        </div>
+        <AdminStatsRowSkeleton count={4} />
+        <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
       </div>
     );
   }

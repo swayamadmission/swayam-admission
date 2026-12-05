@@ -14,6 +14,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { analyticsApi, EnterpriseAnalyticsQueryParams } from "../../api/analytics.api";
 import { toast } from "sonner";
 import ErrorBoundary from "./ErrorBoundary";
+import { AdminListRowsSkeleton } from "./common/AdminSkeletons";
 
 const BRAND_COLORS = {
   primary: "#4A7B5B",
@@ -1006,7 +1007,7 @@ export default function AnalyticsPage() {
               {/* Scrollable Body */}
               <div className="flex-1 overflow-y-auto p-6 space-y-3">
                 {isDrilldownLoading ? (
-                  <div className="text-center py-12 text-xs text-[#64748B]">Loading records...</div>
+                  <AdminListRowsSkeleton count={5} />
                 ) : drilldownRecords.length === 0 ? (
                   <div className="p-8 text-center text-xs text-[#64748B] border border-dashed border-[#CBD5E1] rounded-2xl">
                     No matching records found for this metric in current scope.

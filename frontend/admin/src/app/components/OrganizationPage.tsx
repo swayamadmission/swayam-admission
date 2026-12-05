@@ -40,6 +40,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PositionsTab } from './PositionsTab';
 import { usePermissions } from '../../hooks/usePermissions';
+import { AdminListRowsSkeleton, AdminTableSkeleton } from './common/AdminSkeletons';
 
 export const OrganizationPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -598,11 +599,7 @@ export const OrganizationPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
                   {isLoadingDepts ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
-                        Loading departments...
-                      </td>
-                    </tr>
+                    <AdminTableSkeleton embeddedInTable rows={6} cols={8} />
                   ) : departments.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
@@ -759,11 +756,7 @@ export const OrganizationPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
                   {isLoadingUnits ? (
-                    <tr>
-                      <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
-                        Loading units and teams...
-                      </td>
-                    </tr>
+                    <AdminTableSkeleton embeddedInTable rows={6} cols={8} />
                   ) : units.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="px-6 py-12 text-center text-slate-400">
@@ -919,11 +912,7 @@ export const OrganizationPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
                   {isLoadingGeo ? (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                        Loading geographic assignments...
-                      </td>
-                    </tr>
+                    <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
                   ) : geoAssignments.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
@@ -1745,7 +1734,7 @@ export const OrganizationPage: React.FC = () => {
               </div>
 
               {isLoadingSingleUnit ? (
-                <div className="p-8 text-center text-sm text-slate-400">Loading team members...</div>
+                <AdminListRowsSkeleton count={4} />
               ) : !singleUnitDetail?.members?.length ? (
                 <div className="p-8 text-center text-sm text-[#94A3B8] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   No members assigned to this unit yet
@@ -1902,7 +1891,7 @@ export const OrganizationPage: React.FC = () => {
                 Organizational Units in this Department ({units.filter((u) => u.departmentId === selectedDeptDrawer.id).length})
               </h3>
               {isLoadingSingleDept ? (
-                <div className="p-8 text-center text-sm text-slate-400">Loading department details...</div>
+                <AdminListRowsSkeleton count={4} />
               ) : units.filter((u) => u.departmentId === selectedDeptDrawer.id).length === 0 ? (
                 <div className="p-8 text-center text-sm text-[#94A3B8] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   No organizational units under this department yet
@@ -1967,7 +1956,7 @@ export const OrganizationPage: React.FC = () => {
 
             <div className="space-y-4">
               {isLoadingGeoHistory ? (
-                <div className="p-8 text-center text-sm text-slate-400">Loading timeline...</div>
+                <AdminListRowsSkeleton count={4} />
               ) : !geoHistoryData?.assignments?.length ? (
                 <div className="p-8 text-center text-sm text-[#94A3B8] rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   No assignment history found

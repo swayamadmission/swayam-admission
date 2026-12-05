@@ -26,6 +26,7 @@ import { usersApi } from "../../api/users.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import Student360Profile from "./Student360Profile";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const APPROVAL_CONFIG: Record<string, { bg: string; text: string; label: string }> = {
   approved: { bg: "#E8F3EC", text: "#4A7B5B", label: "Approved" },
@@ -215,14 +216,7 @@ export default function StudentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs lg:text-sm">
-              {isLoading && (
-                <tr>
-                  <td colSpan={7} className="text-center py-12 text-slate-500">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto text-[#4A7B5B] mb-2" />
-                    Loading database student records...
-                  </td>
-                </tr>
-              )}
+              {isLoading && <AdminTableSkeleton embeddedInTable rows={6} cols={7} />}
 
               {!isLoading && isError && (
                 <tr>

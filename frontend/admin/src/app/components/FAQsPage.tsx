@@ -22,6 +22,7 @@ import { faqsApi, FaqQueryParams, FaqDto } from "../../api/faqs.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import FAQFormModal from "./FAQFormModal";
 import FAQDetailDrawer from "./FAQDetailDrawer";
+import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function FAQsPage() {
   const queryClient = useQueryClient();
@@ -397,9 +398,13 @@ export default function FAQsPage() {
 
       {/* Content Rendering */}
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center text-gray-400 text-xs">
-          Loading Knowledge Base FAQs...
-        </div>
+        viewMode === "grid" ? (
+          <AdminCardGridSkeleton count={6} />
+        ) : (
+          <div className="bg-white rounded-2xl border border-gray-100 p-4">
+            <AdminTableSkeleton rows={6} cols={5} />
+          </div>
+        )
       ) : FAQS.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center shadow-xs space-y-3">
           <HelpCircle className="mx-auto text-gray-300" size={40} />

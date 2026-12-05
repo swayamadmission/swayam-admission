@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AdminCardGridSkeleton } from "./common/AdminSkeletons";
 import {
   bannersApi,
   BannerDto,
@@ -398,10 +399,7 @@ export default function BannersPage() {
         </div>
 
         {isLoadingHeroSlides ? (
-          <div className="flex items-center justify-center py-8 text-xs text-slate-500 gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-[#4A7B5B]" />
-            <span>Loading Home Page hero slides...</span>
-          </div>
+          <AdminCardGridSkeleton count={3} colsClass="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" />
         ) : heroSliderBanners.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {heroSliderBanners.map((slide, idx) => {
@@ -670,10 +668,7 @@ export default function BannersPage() {
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-16 bg-white rounded-2xl border border-slate-100">
-          <Loader2 className="w-8 h-8 text-[#4A7B5B] animate-spin mb-3" />
-          <p className="text-sm font-semibold text-slate-600">Loading Banners & Video Slots...</p>
-        </div>
+        <AdminCardGridSkeleton count={6} colsClass="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
       ) : banners.length === 0 ? (
         <div className="text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-slate-200">
           <div className="w-16 h-16 rounded-2xl bg-[#E8F3EC] text-[#4A7B5B] flex items-center justify-center mx-auto mb-4">

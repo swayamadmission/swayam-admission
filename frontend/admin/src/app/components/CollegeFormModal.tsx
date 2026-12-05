@@ -28,6 +28,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, College } from "../../api/colleges.api";
 import { materialsApi, StudyMaterial } from "../../api/materials.api";
 import { organizationApi, StateItem, DistrictItem } from "../../api/organization.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface CollegeFormModalProps {
   isOpen: boolean;
@@ -619,11 +620,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
 
         {/* Form Body */}
         <div className="flex-1 overflow-y-auto p-6 bg-[#F8FAFC]">
-          {isLoadingDetails && (
-            <div className="py-12 text-center text-xs text-gray-500 font-medium">
-              Loading verified college sections...
-            </div>
-          )}
+          {isLoadingDetails && <AdminDrawerSkeleton />}
 
           {!isLoadingDetails && (
             <form id="collegeForm" onSubmit={handleSubmit} className="space-y-6">

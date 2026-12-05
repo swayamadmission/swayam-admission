@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, Eye, ThumbsUp, Share2, Clock, Globe, FileText, Calendar, CheckCircle2, AlertCircle, Copy, Code, History, RotateCcw } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { blogsApi } from "../../api/blogs.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface BlogDetailDrawerProps {
   blogId: string | null;
@@ -91,7 +92,9 @@ export default function BlogDetailDrawer({ blogId, onClose, onEdit }: BlogDetail
         </div>
 
         {isLoading || !blog ? (
-          <div className="flex-1 flex items-center justify-center py-20 text-gray-400">Loading article breakdown...</div>
+          <div className="flex-1 overflow-y-auto p-6">
+            <AdminDrawerSkeleton />
+          </div>
         ) : (
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Cover Banner & Meta */}

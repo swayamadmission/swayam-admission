@@ -30,6 +30,7 @@ import {
   CouponRedemptionItem,
   CreateCouponPayload,
 } from '../../api/coupons.api';
+import { AdminListRowsSkeleton, AdminTableSkeleton } from './common/AdminSkeletons';
 
 export const CouponManagementPage: React.FC = () => {
   const [coupons, setCoupons] = useState<CouponItem[]>([]);
@@ -342,9 +343,8 @@ export const CouponManagementPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-3">
-            <RefreshCw className="w-6 h-6 animate-spin text-[#4A7B5B]" />
-            <span>Loading coupons...</span>
+          <div className="p-4">
+            <AdminTableSkeleton rows={6} cols={6} />
           </div>
         ) : error ? (
           <div className="p-12 text-center text-red-500 text-xs flex flex-col items-center justify-center gap-3">
@@ -711,10 +711,7 @@ export const CouponManagementPage: React.FC = () => {
             </div>
 
             {redemptionsLoading ? (
-              <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center gap-2">
-                <RefreshCw className="w-5 h-5 animate-spin text-[#4A7B5B]" />
-                <span>Loading redemptions history...</span>
-              </div>
+              <AdminListRowsSkeleton count={4} />
             ) : redemptions.length === 0 ? (
               <div className="p-12 text-center text-slate-400 text-xs">
                 No redemptions recorded yet for this coupon code.

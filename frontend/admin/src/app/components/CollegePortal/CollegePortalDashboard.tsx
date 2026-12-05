@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { CollegePortalMetricsResponse } from "../../../api/colleges.api";
+import { AdminCardGridSkeleton, AdminStatsRowSkeleton } from "../common/AdminSkeletons";
 
 interface CollegePortalDashboardProps {
   data: CollegePortalMetricsResponse["data"] | null;
@@ -27,9 +28,9 @@ export const CollegePortalDashboard: React.FC<CollegePortalDashboardProps> = ({
 }) => {
   if (loading || !data) {
     return (
-      <div className="p-8 text-center text-[#64748B] flex items-center justify-center space-x-3">
-        <div className="w-5 h-5 border-2 border-[#4A7B5B] border-t-transparent rounded-full animate-spin"></div>
-        <span>Loading institutional portal metrics...</span>
+      <div className="space-y-6">
+        <AdminStatsRowSkeleton count={4} />
+        <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
       </div>
     );
   }

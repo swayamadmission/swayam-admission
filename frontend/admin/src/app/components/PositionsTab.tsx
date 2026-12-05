@@ -33,6 +33,7 @@ import { organizationApi, Department, Unit, StateItem, DistrictItem } from '../.
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { AdminTableSkeleton } from './common/AdminSkeletons';
 import { Badge } from './ui/badge';
 
 interface PositionsTabProps {
@@ -459,12 +460,7 @@ export const PositionsTab: React.FC<PositionsTabProps> = ({ departments, states 
             </thead>
             <tbody className="divide-y divide-[#F1F5F9]">
               {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#4A7B5B]" />
-                    Loading enterprise positions...
-                  </td>
-                </tr>
+                <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
               ) : positions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400">

@@ -22,6 +22,7 @@ import { authApi, ActivationVerifyResponse } from "../../api/auth.api";
 // @ts-ignore
 import saLogo from "../../assets/SA_logo-removebg-preview.png";
 import { toast } from "sonner";
+import { Skeleton } from "./ui/skeleton";
 
 export default function AccountActivationPage() {
   const [token, setToken] = useState<string>("");
@@ -140,15 +141,18 @@ export default function AccountActivationPage() {
           background: "radial-gradient(ellipse at top, #F0FDF4 0%, #F8FAFC 70%)",
         }}
       >
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full border border-gray-100 shadow-xl text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto text-[#4A7B5B]">
-            <RefreshCw className="w-7 h-7 animate-spin" />
+        <div className="bg-white rounded-3xl p-8 max-w-md w-full border border-gray-100 shadow-xl space-y-5">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="w-14 h-14 rounded-2xl shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-3.5 w-1/2" />
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">Validating Activation Link</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Verifying your cryptographic security token with Swayam Admission...
-            </p>
+          <div className="space-y-3 pt-2">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
           </div>
         </div>
       </div>

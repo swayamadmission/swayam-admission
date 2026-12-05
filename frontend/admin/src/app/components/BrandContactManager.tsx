@@ -31,6 +31,7 @@ import {
   BrandContactSettings,
   SettingAuditLog,
 } from "../../api/settings.api";
+import { AdminCardGridSkeleton, AdminStatsRowSkeleton } from "./common/AdminSkeletons";
 
 interface BrandContactManagerProps {
   triggerNotice: (message: string, type?: "success" | "error") => void;
@@ -229,9 +230,9 @@ export default function BrandContactManager({ triggerNotice }: BrandContactManag
 
   if (isLoading && !initialData) {
     return (
-      <div className="bg-white p-12 rounded-2xl border border-[#F1F5F9] text-center shadow-sm">
-        <div className="w-8 h-8 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-xs font-bold text-[#4A7B5B]">Loading Centralized Brand & Contact System...</p>
+      <div className="bg-white p-6 rounded-2xl border border-[#F1F5F9] shadow-sm space-y-6">
+        <AdminStatsRowSkeleton count={3} colsClass="grid grid-cols-1 md:grid-cols-3 gap-4" />
+        <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
       </div>
     );
   }

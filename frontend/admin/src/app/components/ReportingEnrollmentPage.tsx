@@ -23,6 +23,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { reportingEnrollmentApi } from "../../api/reporting-enrollment.api";
 import { collegesApi } from "../../api/colleges.api";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function ReportingEnrollmentPage() {
   const queryClient = useQueryClient();
@@ -289,7 +290,9 @@ export default function ReportingEnrollmentPage() {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden">
         {isLoading ? (
-          <div className="text-center py-20 text-slate-400 text-xs">Loading reporting queue...</div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={6} cols={6} />
+          </div>
         ) : reportings.length === 0 ? (
           <div className="text-center py-20">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400 mb-3" />

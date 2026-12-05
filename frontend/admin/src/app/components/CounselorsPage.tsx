@@ -9,6 +9,7 @@ import { counselorsApi, CounselorQueryParams } from "../../api/counselors.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useLiveSync } from "../../hooks/useLiveSync";
 import CounselorFormModal from "./CounselorFormModal";
+import { AdminCardGridSkeleton } from "./common/AdminSkeletons";
 import { toast } from "sonner";
 
 const STATUS_CONFIG = {
@@ -278,7 +279,12 @@ export default function CounselorsPage() {
 
       {/* Section 3: Counselor Card Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {isLoading && <div className="col-span-full text-center py-10 text-gray-500">Loading live counselor CRM records...</div>}
+        {isLoading && (
+          <AdminCardGridSkeleton
+            count={8}
+            colsClass="col-span-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+          />
+        )}
         {!isLoading && filtered.length === 0 && (
           <div className="col-span-full text-center py-10 text-gray-500">
             No counselors found. Adjust search filter or add a new counselor.

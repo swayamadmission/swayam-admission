@@ -39,6 +39,7 @@ import {
   ContactSettings,
   AssignableStaff,
 } from "../../api/contact.api";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 // Clean custom SVG icons for platforms not built into lucide
 function RedditIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
@@ -650,12 +651,7 @@ export default function ContactManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {isDepartmentsLoading ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-gray-500">
-                        <div className="w-6 h-6 border-2 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                        Loading department contacts...
-                      </td>
-                    </tr>
+                    <AdminTableSkeleton embeddedInTable rows={5} cols={7} />
                   ) : departmentsData.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-gray-500">
@@ -904,12 +900,7 @@ export default function ContactManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {isEnquiriesLoading ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-gray-500">
-                        <div className="w-6 h-6 border-2 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                        Loading enquiries inbox...
-                      </td>
-                    </tr>
+                    <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
                   ) : enquiriesData?.items?.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-gray-500">

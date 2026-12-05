@@ -48,6 +48,7 @@ import {
   ClearanceChecklistItem,
   RecruitmentOnboarding,
 } from "../../api/hr.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface ApplicationDetailDrawerProps {
   applicationId: string | null;
@@ -672,12 +673,9 @@ export default function ApplicationDetailDrawer({
   // Active Loading State
   if (isLoading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-xl flex items-center gap-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[#4A7B5B]" />
-          <span className="text-sm font-semibold text-slate-700">
-            Loading candidate application...
-          </span>
+      <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-sm">
+        <div className="w-full max-w-4xl bg-white h-full shadow-2xl overflow-y-auto p-6">
+          <AdminDrawerSkeleton />
         </div>
       </div>
     );

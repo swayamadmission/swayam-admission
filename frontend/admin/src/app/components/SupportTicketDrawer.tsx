@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supportApi, SupportTicketItem } from "../../api/support.api";
+import { AdminListRowsSkeleton } from "./common/AdminSkeletons";
 
 interface SupportTicketDrawerProps {
   ticketId: string | null;
@@ -255,7 +256,7 @@ export default function SupportTicketDrawer({ ticketId, onClose }: SupportTicket
       {/* Thread Conversation */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
         {isLoading ? (
-          <div className="text-center py-10 text-gray-400">Loading conversation thread...</div>
+          <AdminListRowsSkeleton count={4} />
         ) : (
           ticket?.messages?.map((msg: any) => {
             const isStudent = msg.sender?.role === "STUDENT";

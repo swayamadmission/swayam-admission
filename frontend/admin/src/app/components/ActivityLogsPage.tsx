@@ -3,6 +3,7 @@ import { Search, Activity, Clock, ShieldAlert, CheckCircle2, AlertTriangle, File
 import { useQuery } from "@tanstack/react-query";
 import { activityLogsApi, AuditLogItem, AuditLogQuery } from "../../api/activityLogs.api";
 import ActivityLogDrawer from "./ActivityLogDrawer";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 type GovernanceTab = "ALL" | "SECURITY" | "HIGH_RISK" | "IAM" | "ADMISSIONS" | "FINANCE" | "DOCUMENTS";
 
@@ -284,7 +285,9 @@ export default function ActivityLogsPage() {
 
       {/* Table */}
       {isLoading ? (
-        <div className="text-center py-20 text-slate-500 font-medium">Loading audit events from PostgreSQL...</div>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4">
+          <AdminTableSkeleton rows={7} cols={6} />
+        </div>
       ) : logsData.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-100 shadow-xs">
           <Activity className="mx-auto h-12 w-12 text-slate-300 mb-4" />

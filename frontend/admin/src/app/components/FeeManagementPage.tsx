@@ -28,6 +28,7 @@ import {
 } from '../../api/fees.api';
 import { collegesApi } from '../../api/colleges.api';
 import { coursesApi } from '../../api/courses.api';
+import { AdminTableSkeleton } from './common/AdminSkeletons';
 
 const CANONICAL_CATEGORIES = [
   'ADMISSION',
@@ -455,14 +456,7 @@ export const FeeManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs lg:text-sm">
-              {loading && (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto text-[#4A7B5B] mb-2" />
-                    Loading authoritative fee structures...
-                  </td>
-                </tr>
-              )}
+              {loading && <AdminTableSkeleton embeddedInTable rows={6} cols={7} />}
 
               {!loading && error && (
                 <tr>

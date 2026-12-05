@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { employeesApi, EmployeeListItem, CreateEmployeePayload, UpdateEmployeePayload } from "../../api/employees.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { toast } from "sonner";
+import { AdminDrawerSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const STATUS_CONFIG: Record<string, { bg: string; text: string; label: string; icon: any }> = {
   ACTIVE: { bg: "#ECFDF5", text: "#059669", label: "Active", icon: CheckCircle2 },
@@ -384,12 +385,7 @@ export default function EmployeeManagementPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-400">
-                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#4A7B5B]" />
-                    Loading employee directory...
-                  </td>
-                </tr>
+                <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
               ) : employees.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-gray-400">
@@ -635,10 +631,7 @@ export default function EmployeeManagementPage() {
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-[#F8FAFC]">
               {detailLoading ? (
-                <div className="text-center py-20 text-gray-400">
-                  <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#4A7B5B]" />
-                  Loading 360° employee data...
-                </div>
+                <AdminDrawerSkeleton />
               ) : !detailRes?.user ? (
                 <div className="text-center py-20 text-gray-400">
                   Employee profile details not available.

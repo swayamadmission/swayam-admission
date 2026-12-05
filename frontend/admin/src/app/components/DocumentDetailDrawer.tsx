@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { documentsApi } from "../../api/documents.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface DocumentDetailDrawerProps {
   documentId: string | null;
@@ -146,9 +147,8 @@ export default function DocumentDetailDrawer({ documentId, onClose }: DocumentDe
         </div>
 
         {isLoading ? (
-          <div className="flex-1 flex items-center justify-center p-12 text-gray-500">
-            <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full mr-3" />
-            Loading document details...
+          <div className="flex-1 overflow-y-auto p-6">
+            <AdminDrawerSkeleton />
           </div>
         ) : !doc ? (
           <div className="flex-1 flex items-center justify-center text-gray-500">Document details unavailable.</div>

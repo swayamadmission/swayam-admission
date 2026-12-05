@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { profileApi, UserProfileResponse } from "../../api/profile.api";
+import { AdminCardGridSkeleton, AdminStatsRowSkeleton } from "./common/AdminSkeletons";
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
@@ -169,9 +170,16 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="p-8 text-center text-slate-500 font-semibold">
-        <div className="w-8 h-8 border-3 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        Loading Enterprise Account Profile...
+      <div className="p-5 lg:p-8 space-y-6" style={{ background: "#F8FAFC", minHeight: "100%" }}>
+        <div className="h-44 rounded-3xl bg-white border border-gray-100 p-6 flex items-end">
+          <div className="h-20 w-20 rounded-2xl skeleton-shimmer mr-4" />
+          <div className="space-y-2 flex-1 max-w-sm">
+            <div className="h-5 w-2/3 rounded skeleton-shimmer" />
+            <div className="h-3.5 w-1/2 rounded skeleton-shimmer" />
+          </div>
+        </div>
+        <AdminStatsRowSkeleton count={4} />
+        <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
       </div>
     );
   }

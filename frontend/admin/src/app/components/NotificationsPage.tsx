@@ -19,6 +19,7 @@ import {
   SavedAudienceItem,
 } from "../../api/notifications.api";
 import ErrorBoundary from "./ErrorBoundary";
+import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 type ActiveTab = "overview" | "campaigns" | "audience_builder" | "saved_audiences" | "templates" | "delivery_logs" | "system_alerts";
 
@@ -1001,11 +1002,7 @@ function NotificationsPageInner() {
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
                     {isCampaignsLoading ? (
-                      <tr>
-                        <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
-                          Loading campaigns...
-                        </td>
-                      </tr>
+                      <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
                     ) : campaignsList.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
@@ -1685,11 +1682,7 @@ function NotificationsPageInner() {
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
                     {isSavedAudiencesLoading ? (
-                      <tr>
-                        <td colSpan={6} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
-                          Loading saved audiences...
-                        </td>
-                      </tr>
+                      <AdminTableSkeleton embeddedInTable rows={5} cols={6} />
                     ) : savedAudiencesList.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
@@ -1821,9 +1814,10 @@ function NotificationsPageInner() {
             {/* Templates Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {isTemplatesLoading ? (
-                <div className="col-span-3 py-12 text-center text-xs text-[#94A3B8]">
-                  Loading templates...
-                </div>
+                <AdminCardGridSkeleton
+                  count={6}
+                  colsClass="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+                />
               ) : templatesList.length === 0 ? (
                 <div className="col-span-3 py-12 text-center text-xs text-[#94A3B8]">
                   No templates found. Click "Seed System Defaults" to install default event templates.
@@ -2006,11 +2000,7 @@ function NotificationsPageInner() {
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
                     {isLogsLoading ? (
-                      <tr>
-                        <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
-                          Loading delivery records...
-                        </td>
-                      </tr>
+                      <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
                     ) : deliveryLogsList.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
@@ -2161,11 +2151,7 @@ function NotificationsPageInner() {
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
                     {isNotifsLoading ? (
-                      <tr>
-                        <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">
-                          Loading notifications...
-                        </td>
-                      </tr>
+                      <AdminTableSkeleton embeddedInTable rows={6} cols={7} />
                     ) : notifList.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-5 py-12 text-center text-xs text-[#94A3B8]">

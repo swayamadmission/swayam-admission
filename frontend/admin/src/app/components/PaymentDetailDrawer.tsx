@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X, CheckCircle, XCircle, RefreshCw, FileText, Download, User, Building, BookOpen, Calendar, DollarSign, ShieldCheck, Tag, Award, CreditCard, Clock, Activity } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { paymentsApi } from "../../api/payments.api";
+import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
 
 interface PaymentDetailDrawerProps {
   isOpen: boolean;
@@ -150,7 +151,7 @@ export default function PaymentDetailDrawer({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {isLoading ? (
-            <div className="text-center py-20 text-slate-400 text-sm">Loading transaction details...</div>
+            <AdminDrawerSkeleton />
           ) : !payment ? (
             <div className="text-center py-20 text-slate-400 text-sm">Transaction details not found.</div>
           ) : (

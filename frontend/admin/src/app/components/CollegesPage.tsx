@@ -7,6 +7,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import CollegeFormModal from "./CollegeFormModal";
 import CollegeDetailDrawer from "./CollegeDetailDrawer";
 import BulkCollegeUploadModal from "./BulkCollegeUploadModal";
+import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const TYPE_COLORS: Record<string, { bg: string, text: string }> = {
   GOVERNMENT: { bg: "#DBEAFE", text: "#2563EB" },
@@ -207,7 +208,12 @@ export default function CollegesPage() {
       {/* Grid view */}
       {view === "grid" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {isLoading && <div className="col-span-full py-10 text-center text-gray-500">Loading colleges...</div>}
+          {isLoading && (
+            <AdminCardGridSkeleton
+              count={8}
+              colsClass="col-span-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+            />
+          )}
           {!isLoading && COLLEGES.length === 0 && <div className="col-span-full py-10 text-center text-gray-500">No colleges found.</div>}
           {!isLoading && COLLEGES.map(college => {
             const typeKey = college.ownership === 'GOVERNMENT' ? 'GOVERNMENT' : (college.type || 'PRIVATE').toUpperCase();
@@ -333,11 +339,7 @@ export default function CollegesPage() {
                 </tr>
               </thead>
               <tbody>
-                {isLoading && (
-                  <tr>
-                    <td colSpan={6} className="text-center py-10 text-gray-500">Loading colleges...</td>
-                  </tr>
-                )}
+                {isLoading && <AdminTableSkeleton embeddedInTable rows={6} cols={6} />}
                 {!isLoading && COLLEGES.length === 0 && (
                   <tr>
                     <td colSpan={6} className="text-center py-10 text-gray-500">No colleges found.</td>

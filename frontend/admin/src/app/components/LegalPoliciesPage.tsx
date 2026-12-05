@@ -32,6 +32,7 @@ import {
   GrievanceItem,
   CookieItem,
 } from "../../api/legal.api";
+import { AdminListRowsSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const POLICY_TYPES_LIST = [
   { value: "TERMS_AND_CONDITIONS", label: "1. Terms & Conditions" },
@@ -327,9 +328,8 @@ export default function LegalPoliciesPage() {
           {/* Table */}
           <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
             {isLoadingPolicies ? (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#4A7B5B] border-t-transparent" />
-                <p className="text-sm text-[#64748B]">Loading legal policies...</p>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={6} />
               </div>
             ) : policies.length === 0 ? (
               <div className="py-20 text-center">
@@ -487,9 +487,8 @@ export default function LegalPoliciesPage() {
             </p>
 
             {isLoadingConfigs ? (
-              <div className="py-16 text-center">
-                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#4A7B5B] border-t-transparent" />
-                <p className="text-sm text-[#64748B]">Loading consent configuration matrix...</p>
+              <div className="mt-6">
+                <AdminListRowsSkeleton count={5} />
               </div>
             ) : (
               <div className="mt-6 space-y-4">
@@ -537,9 +536,8 @@ export default function LegalPoliciesPage() {
             </div>
 
             {isLoadingRecords ? (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#4A7B5B] border-t-transparent" />
-                <p className="text-sm text-[#64748B]">Loading consent audit trail...</p>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={6} />
               </div>
             ) : !consentRecordsData?.records?.length ? (
               <div className="py-16 text-center">
@@ -616,9 +614,8 @@ export default function LegalPoliciesPage() {
             </div>
 
             {isLoadingGrievances ? (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#4A7B5B] border-t-transparent" />
-                <p className="text-sm text-[#64748B]">Loading grievances...</p>
+              <div className="p-4">
+                <AdminTableSkeleton rows={6} cols={6} />
               </div>
             ) : grievances.length === 0 ? (
               <div className="py-16 text-center">
@@ -709,9 +706,8 @@ export default function LegalPoliciesPage() {
             </div>
 
             {isLoadingCookies ? (
-              <div className="py-20 text-center">
-                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#4A7B5B] border-t-transparent" />
-                <p className="text-sm text-[#64748B]">Loading cookies...</p>
+              <div className="p-4">
+                <AdminTableSkeleton rows={5} cols={6} />
               </div>
             ) : cookies.length === 0 ? (
               <div className="py-16 text-center">
@@ -1310,7 +1306,7 @@ function VersionHistoryModal({
 
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading ? (
-            <div className="py-12 text-center text-sm text-[#64748B]">Loading history...</div>
+            <AdminListRowsSkeleton count={4} />
           ) : versions.length === 0 ? (
             <div className="py-12 text-center text-sm text-[#64748B]">No previous versions found.</div>
           ) : (

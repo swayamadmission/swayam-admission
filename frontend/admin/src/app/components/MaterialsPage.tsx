@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Search, Library, FileText, Download } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { materialsApi } from "../../api/materials.api";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function MaterialsPage() {
   const [search, setSearch] = useState("");
@@ -43,7 +44,9 @@ export default function MaterialsPage() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="text-center py-20 text-gray-500">Loading study materials...</div>
+        <div className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm p-4">
+          <AdminTableSkeleton rows={6} cols={3} />
+        </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <Library className="mx-auto h-12 w-12 text-gray-300 mb-4" />

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, College, CollegeGallery } from "../../../api/colleges.api";
+import { AdminCardGridSkeleton, AdminDrawerSkeleton } from "../common/AdminSkeletons";
 
 interface PartnerProfileManagerProps {
   collegeId: string;
@@ -253,8 +254,9 @@ export const PartnerProfileManager: React.FC<PartnerProfileManagerProps> = ({ co
 
   if (isLoading) {
     return (
-      <div className="bg-white p-12 rounded-2xl border border-[#E2E8F0] text-center text-[#64748B]">
-        Loading institutional profile...
+      <div className="bg-white p-6 rounded-2xl border border-[#E2E8F0] space-y-6">
+        <AdminDrawerSkeleton />
+        <AdminCardGridSkeleton count={3} colsClass="grid grid-cols-1 md:grid-cols-3 gap-4" />
       </div>
     );
   }

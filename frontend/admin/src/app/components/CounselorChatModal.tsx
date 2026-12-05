@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { X, Send, ShieldAlert, AlertCircle, RefreshCw, MessageSquare, GraduationCap, Building2 } from "lucide-react";
 import { chatApi, ChatMessage, ConversationResponse } from "../../api/chat.api";
+import { AdminListRowsSkeleton } from "./common/AdminSkeletons";
 
 interface CounselorChatModalProps {
   isOpen: boolean;
@@ -158,10 +159,7 @@ export const CounselorChatModal: React.FC<CounselorChatModalProps> = ({
         {/* Message Thread Body */}
         <div className="flex-1 p-4 overflow-y-auto bg-slate-50/50 space-y-3">
           {isLoading && messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-slate-400 space-y-2">
-              <RefreshCw size={24} className="animate-spin text-[#4A7B5B]" />
-              <p className="text-xs">Loading secure guidance channel...</p>
-            </div>
+            <AdminListRowsSkeleton count={4} />
           ) : error ? (
             <div className="flex flex-col items-center justify-center h-full text-center p-6 space-y-3">
               <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">

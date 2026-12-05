@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { hrApi, type JobApplication, type Vacancy } from "../../api/hr.api";
 import ApplicationDetailDrawer from "./ApplicationDetailDrawer";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; border: string }> = {
   APPLIED: { label: "Applied", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
@@ -200,9 +201,8 @@ export default function ApplicationsList() {
 
       {/* Main Table Content */}
       {isLoading ? (
-        <div className="p-16 text-center">
-          <div className="w-8 h-8 border-4 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-500">Loading job applications...</p>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <AdminTableSkeleton rows={6} cols={6} />
         </div>
       ) : isError ? (
         <div className="p-12 text-center bg-white rounded-xl border border-red-100 shadow-sm">

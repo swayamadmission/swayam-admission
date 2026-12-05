@@ -11,6 +11,7 @@ import { coursesApi } from "../../api/courses.api";
 import { usersApi } from "../../api/users.api";
 import PaymentDetailDrawer from "./PaymentDetailDrawer";
 import PaymentFormModal from "./PaymentFormModal";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function PaymentsPage() {
   const queryClient = useQueryClient();
@@ -664,7 +665,9 @@ export default function PaymentsPage() {
           </div>
 
           {isPaymentsLoading ? (
-            <div className="text-center py-20 text-slate-400 text-sm">Loading enterprise transactions...</div>
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+              <AdminTableSkeleton rows={7} cols={6} />
+            </div>
           ) : payments.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-2xl border border-slate-100 shadow-sm">
               <CreditCard className="mx-auto h-12 w-12 text-slate-300 mb-3" />

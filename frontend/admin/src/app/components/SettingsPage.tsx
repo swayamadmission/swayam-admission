@@ -54,6 +54,7 @@ import {
   SEOSetting,
 } from "../../api/settings.api";
 import BrandContactManager from "./BrandContactManager";
+import { AdminCardGridSkeleton, AdminListRowsSkeleton, AdminStatsRowSkeleton } from "./common/AdminSkeletons";
 
 interface CategoryTab {
   id: string;
@@ -676,7 +677,7 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="p-6 text-center text-xs text-[#94A3B8]">Loading telemetry streams...</div>
+                    <AdminStatsRowSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-3" />
                   )}
                 </div>
               </div>
@@ -709,7 +710,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 text-xs text-[#94A3B8]">Loading platform details...</div>
+                  <AdminCardGridSkeleton count={4} colsClass="grid grid-cols-1 md:grid-cols-2 gap-4" />
                 )}
               </div>
             )}
@@ -732,10 +733,7 @@ export default function SettingsPage() {
                 </div>
 
                 {isConfigsLoading ? (
-                  <div className="p-12 text-center bg-white rounded-2xl border border-[#F1F5F9]">
-                    <RefreshCw className="w-6 h-6 animate-spin text-[#4A7B5B] mx-auto mb-2" />
-                    <p className="text-xs font-bold text-[#4A7B5B]">Resolving Authoritative Configuration Engine...</p>
-                  </div>
+                  <AdminListRowsSkeleton count={5} />
                 ) : configurations.length === 0 ? (
                   <div className="p-12 text-center bg-white rounded-2xl border border-[#F1F5F9]">
                     <FileText className="w-8 h-8 text-[#94A3B8] mx-auto mb-2" />

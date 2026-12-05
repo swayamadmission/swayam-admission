@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import api from "../../../api/axios";
+import { AdminTableSkeleton } from "../common/AdminSkeletons";
 
 interface CollegeReportingEnrollmentProps {
   collegeId: string;
@@ -117,7 +118,9 @@ export const CollegeReportingEnrollment: React.FC<CollegeReportingEnrollmentProp
       {/* Table */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-sm">
         {loading ? (
-          <div className="p-8 text-center text-[#64748B]">Loading reporting records...</div>
+          <div className="p-4">
+            <AdminTableSkeleton rows={6} cols={6} />
+          </div>
         ) : records.length === 0 ? (
           <div className="p-12 text-center text-[#64748B] space-y-3">
             <Award className="w-10 h-10 mx-auto text-[#94A3B8]" />

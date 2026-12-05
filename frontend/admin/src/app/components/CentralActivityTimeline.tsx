@@ -9,6 +9,7 @@ import {
 import { crmActivityApi, TimelineEventItem } from "../../api/crm-activity.api";
 import LogInteractionModal from "./LogInteractionModal";
 import { toast } from "sonner";
+import { AdminListRowsSkeleton } from "./common/AdminSkeletons";
 
 interface CentralActivityTimelineProps {
   contextType: "LEAD" | "STUDENT" | "APPLICATION";
@@ -194,10 +195,7 @@ export default function CentralActivityTimeline({
 
       {/* Main Activity Timeline Stream */}
       {isLoading ? (
-        <div className="p-8 text-center text-xs text-[#64748B] bg-white rounded-2xl border border-[#E2E8F0] space-y-2">
-          <div className="w-6 h-6 border-2 border-[#4A7B5B] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p>Loading centralized timeline...</p>
-        </div>
+        <AdminListRowsSkeleton count={4} />
       ) : events.length === 0 ? (
         <div className="p-8 text-center bg-white rounded-2xl border border-[#E2E8F0] space-y-2">
           <Activity className="w-8 h-8 text-[#94A3B8] mx-auto opacity-50" />

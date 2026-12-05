@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { documentsApi } from "../../api/documents.api";
 import DocumentDetailDrawer from "./DocumentDetailDrawer";
 import ErrorBoundary from "./ErrorBoundary";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 const DOCUMENT_TYPES = [
   "TENTH_MARKSHEET", "TWELFTH_MARKSHEET", "GRADUATION", "DIPLOMA",
@@ -430,9 +431,8 @@ function DocumentsPageInner() {
 
       {/* Document Table */}
       {isLoading ? (
-        <div className="text-center py-24 text-gray-500 bg-white rounded-2xl border border-slate-200/80">
-          <div className="animate-spin w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />
-          Loading documents records...
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-4">
+          <AdminTableSkeleton rows={7} cols={6} />
         </div>
       ) : documentsList.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
@@ -712,13 +712,7 @@ function DocumentsPageInner() {
                       : [];
 
                     if (isDelLoading) {
-                      return (
-                        <tr>
-                          <td colSpan={9} className="py-12 text-center text-slate-400">
-                            Loading deletion requests...
-                          </td>
-                        </tr>
-                      );
+                      return <AdminTableSkeleton embeddedInTable rows={5} cols={9} />;
                     }
 
                     if (reqs.length === 0) {
@@ -930,13 +924,7 @@ function DocumentsPageInner() {
                       : [];
 
                     if (isAuditLoading) {
-                      return (
-                        <tr>
-                          <td colSpan={8} className="py-12 text-center text-slate-400">
-                            Loading audit logs...
-                          </td>
-                        </tr>
-                      );
+                      return <AdminTableSkeleton embeddedInTable rows={5} cols={8} />;
                     }
 
                     if (logs.length === 0) {

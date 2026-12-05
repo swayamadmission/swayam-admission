@@ -22,6 +22,7 @@ import {
   Shield,
   HelpCircle,
 } from "lucide-react";
+import { AdminTableSkeleton } from "./common/AdminSkeletons";
 
 export default function AiCounselorAdminPage() {
   const queryClient = useQueryClient();
@@ -735,11 +736,7 @@ export default function AiCounselorAdminPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {logsLoading ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-gray-400">
-                      Loading usage logs...
-                    </td>
-                  </tr>
+                  <AdminTableSkeleton embeddedInTable rows={5} cols={6} />
                 ) : (logsRes?.data?.data || []).length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-8 text-center text-gray-400">

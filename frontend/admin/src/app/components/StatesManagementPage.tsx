@@ -44,6 +44,7 @@ import { collegesApi, College } from "../../api/colleges.api";
 import { scholarshipsApi, Scholarship } from "../../api/scholarships.api";
 import { examsApi, Exam } from "../../api/exams.api";
 import CollegeFormModal from "./CollegeFormModal";
+import { AdminCardGridSkeleton, AdminListRowsSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 
 // Indian Date Formatter (DD/MM/YYYY)
 const formatDate = (dateStr?: string | null) => {
@@ -647,11 +648,7 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
               </div>
             </div>
 
-            {isLoadingColleges && (
-              <div className="py-12 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100">
-                Loading colleges in {stateDetail?.name}...
-              </div>
-            )}
+            {isLoadingColleges && <AdminTableSkeleton rows={5} cols={4} />}
 
             {!isLoadingColleges && collegesList.length === 0 && (
               <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -772,11 +769,7 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
               />
             </div>
 
-            {isLoadingScholarships && (
-              <div className="py-12 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100">
-                Loading scholarships...
-              </div>
-            )}
+            {isLoadingScholarships && <AdminListRowsSkeleton count={4} />}
 
             {!isLoadingScholarships && scholarshipsList.length === 0 && (
               <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -937,11 +930,7 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
               />
             </div>
 
-            {isLoadingExams && (
-              <div className="py-12 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100">
-                Loading entrance exams...
-              </div>
-            )}
+            {isLoadingExams && <AdminListRowsSkeleton count={4} />}
 
             {!isLoadingExams && examsList.length === 0 && (
               <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -1110,11 +1099,7 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
               />
             </div>
 
-            {isLoadingDistricts && (
-              <div className="py-12 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100">
-                Loading districts...
-              </div>
-            )}
+            {isLoadingDistricts && <AdminListRowsSkeleton count={4} />}
 
             {!isLoadingDistricts && districtsList.length === 0 && (
               <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -1252,11 +1237,7 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
               />
             </div>
 
-            {isLoadingUpdates && (
-              <div className="py-12 text-center text-xs text-gray-500 bg-white rounded-2xl border border-gray-100">
-                Loading updates...
-              </div>
-            )}
+            {isLoadingUpdates && <AdminListRowsSkeleton count={4} />}
 
             {!isLoadingUpdates && updatesList.length === 0 && (
               <div className="bg-white rounded-2xl p-10 border border-gray-100 text-center">
@@ -1606,9 +1587,13 @@ export default function StatesManagementPage({ onPageChange }: StatesManagementP
 
       {/* Loading state */}
       {isLoadingStates && (
-        <div className="py-20 text-center text-xs text-gray-500">
-          Loading Indian states and regional modules...
-        </div>
+        viewMode === "table" ? (
+          <div className="bg-white rounded-2xl border border-gray-100 p-4">
+            <AdminTableSkeleton rows={7} cols={5} />
+          </div>
+        ) : (
+          <AdminCardGridSkeleton count={6} />
+        )
       )}
 
       {/* Empty State */}
