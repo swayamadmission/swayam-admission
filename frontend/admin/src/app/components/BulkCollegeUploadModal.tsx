@@ -224,7 +224,7 @@ export default function BulkCollegeUploadModal({
                     Official College Import Templates
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Download the pre-formatted template with all college fields (Overview, Hostel, Placement, Courses, SEO).
+                    Download the pre-formatted 86-column template with all college fields (Overview, Admissions, Rankings, Scholarships, Fees, Hostel, Placement, Study Materials, Gallery, Videos, FAQs, Courses & SEO).
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">

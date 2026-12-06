@@ -334,6 +334,208 @@ const TEMPLATE_COLUMNS = [
     example: 'DTU, Delhi Tech, BTech Admissions, Engineering Delhi',
   },
   {
+    key: 'latitude',
+    label: 'Latitude',
+    required: false,
+    example: '28.7501',
+  },
+  {
+    key: 'longitude',
+    label: 'Longitude',
+    required: false,
+    example: '77.1177',
+  },
+  {
+    key: 'campusArea',
+    label: 'Campus Area',
+    required: false,
+    example: '163 Acres',
+  },
+  {
+    key: 'recognitionSummary',
+    label: 'Recognition Summary',
+    required: false,
+    example: 'UGC Section 2(f) & 12(B), NAAC A+ Accredited State University',
+  },
+  {
+    key: 'rankingHighlights',
+    label: 'Ranking Highlights (JSON Array)',
+    required: false,
+    example:
+      '[{"agency":"NIRF","rank":"27","year":"2025","category":"Engineering"},{"agency":"India Today","rank":"12","year":"2025","category":"Technical"}]',
+  },
+  {
+    key: 'admissionProcess',
+    label: 'Admission Process',
+    required: false,
+    example:
+      '1. Register for JEE Main / JAC Delhi Counseling. 2. Lock campus preferences. 3. Complete document verification and pay seat acceptance fee.',
+  },
+  {
+    key: 'eligibilitySummary',
+    label: 'Eligibility Summary',
+    required: false,
+    example:
+      'Candidates must pass 10+2 with Physics, Chemistry, and Mathematics (min 60% aggregate) and hold a valid JEE Main score.',
+  },
+  {
+    key: 'acceptedExams',
+    label: 'Accepted Exams (Comma Separated)',
+    required: false,
+    example: 'JEE Main, GATE, CUET, CAT',
+  },
+  {
+    key: 'importantDates',
+    label: 'Important Dates (JSON Array)',
+    required: false,
+    example:
+      '[{"event":"JAC Delhi Counseling Registration","date":"25 May 2026","status":"Upcoming"},{"event":"Round 1 Seat Allotment","date":"18 Jun 2026","status":"Scheduled"}]',
+  },
+  {
+    key: 'cutoffHighlights',
+    label: 'Cutoff Highlights',
+    required: false,
+    example:
+      'JEE Main CSE closing rank ~12,500 (General Outside Delhi) and ~4,800 (Home State).',
+  },
+  {
+    key: 'scholarshipDetails',
+    label: 'Scholarship Details (JSON Array)',
+    required: false,
+    example:
+      '[{"title":"Merit-Cum-Means Waiver","criteria":"Annual family income below ₹4.5 LPA","benefit":"50% to 100% Tuition Fee Waiver"}]',
+  },
+  {
+    key: 'relatedTags',
+    label: 'Related Tags (Comma Separated)',
+    required: false,
+    example: 'Top Govt Engineering, Delhi NCR, High ROI, JAC Delhi',
+  },
+  {
+    key: 'reviewBreakdown',
+    label: 'Review Breakdown (JSON Object)',
+    required: false,
+    example:
+      '{"academics":4.7,"faculty":4.6,"infrastructure":4.5,"placements":4.8,"hostel":4.3}',
+  },
+  {
+    key: 'faqs',
+    label: 'College FAQs (JSON Array)',
+    required: false,
+    example:
+      '[{"question":"Does DTU offer hostel facilities to Delhi students?","answer":"Hostels are primarily allotted to outside-Delhi students, with limited seats for NCR commuters based on distance."}]',
+  },
+  {
+    key: 'feeStructureNote',
+    label: 'Fee Structure Note',
+    required: false,
+    example:
+      'Annual fee is payable semester-wise; SC/ST/EWS tuition fee concessions apply per Govt of NCT norms.',
+  },
+  {
+    key: 'oneTimeFees',
+    label: 'One-Time Admission Fees',
+    required: false,
+    example: '₹15,000 (Refundable Caution Deposit + Registration Fee)',
+  },
+  {
+    key: 'hostelOverview',
+    label: 'Hostel Overview',
+    required: false,
+    example:
+      'Separate gated boys and girls hostels inside campus with 24/7 CCTV, reading rooms, common TV lounge, and resident wardens.',
+  },
+  {
+    key: 'hostelSecurityDeposit',
+    label: 'Hostel Security Deposit',
+    required: false,
+    example: '₹10,000 (One-Time Refundable)',
+  },
+  {
+    key: 'boysHostelCapacity',
+    label: 'Boys Hostel Capacity (Beds)',
+    required: false,
+    example: '2200',
+  },
+  {
+    key: 'girlsHostelCapacity',
+    label: 'Girls Hostel Capacity (Beds)',
+    required: false,
+    example: '1100',
+  },
+  {
+    key: 'hostelRoomTypes',
+    label: 'Hostel Room Types (JSON Array)',
+    required: false,
+    example:
+      '[{"roomType":"Triple Seater Non-AC","acType":"Non-AC","annualFee":"₹60,000","notes":"Bed, study table, chair, wardrobe"},{"roomType":"Single Seater AC","acType":"AC","annualFee":"₹85,000","notes":"Attached balcony & Wi-Fi"}]',
+  },
+  {
+    key: 'transportDetails',
+    label: 'Transport / Connectivity Details',
+    required: false,
+    example:
+      'Samaypur Badli Metro (Yellow Line) is 2.5 km away; campus e-rickshaws and DTC bus routes connect directly.',
+  },
+  {
+    key: 'totalRecruiters',
+    label: 'Total Recruiters',
+    required: false,
+    example: '420',
+  },
+  {
+    key: 'totalOffers',
+    label: 'Total Offers',
+    required: false,
+    example: '1850',
+  },
+  {
+    key: 'internationalHighestPackage',
+    label: 'International Highest Package (LPA)',
+    required: false,
+    example: '120.5',
+  },
+  {
+    key: 'internshipSupport',
+    label: 'Internship Support Details',
+    required: false,
+    example:
+      'Mandatory 6-month / summer internship cell with stipends ranging ₹25,000 to ₹1,50,000/month.',
+  },
+  {
+    key: 'placementSectors',
+    label: 'Placement Sectors (Comma Separated)',
+    required: false,
+    example: 'IT & Software, Core Engineering, Consulting, FinTech, Analytics',
+  },
+  {
+    key: 'placementStats',
+    label: 'Year-wise Placement Stats (JSON Array)',
+    required: false,
+    example:
+      '[{"year":"2024-25","placementRate":"88.5%","highestPackage":"64.5 LPA","averagePackage":"15.3 LPA","companiesVisited":"420"}]',
+  },
+  {
+    key: 'academicResources',
+    label: 'Academic Resources / Study Materials (JSON Array)',
+    required: false,
+    example:
+      '[{"title":"B.Tech CSE Official Syllabus","type":"Syllabus","fileUrl":"https://documents.example.com/syllabus/dtu-cse.pdf","description":"Complete 8-semester credit & syllabus structure"}]',
+  },
+  {
+    key: 'campusVideoUrl',
+    label: 'Featured Campus Video URL',
+    required: false,
+    example: 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
+  },
+  {
+    key: 'campusVideos',
+    label: 'Campus Videos Playlist (JSON Array)',
+    required: false,
+    example:
+      '[{"title":"DTU Full Campus Aerial Tour","videoUrl":"https://www.youtube.com/watch?v=ScMzIvxBSi4","category":"Campus Tour"}]',
+  },
+  {
     key: 'defaultCourseName',
     label: 'Primary Course Name',
     required: false,
@@ -447,6 +649,68 @@ export class CollegesBulkService {
         alphaKey === 'statename'
       ) {
         normalized.state = cleanVal;
+      } else if (cleanKey === 'latitude' || alphaKey === 'latitude') {
+        normalized.latitude = cleanVal;
+      } else if (cleanKey === 'longitude' || alphaKey === 'longitude') {
+        normalized.longitude = cleanVal;
+      } else if (cleanKey.includes('campus area') || alphaKey === 'campusarea') {
+        normalized.campusArea = cleanVal;
+      } else if (cleanKey.includes('recognition summary') || alphaKey === 'recognitionsummary') {
+        normalized.recognitionSummary = cleanVal;
+      } else if (cleanKey.includes('ranking highlight') || alphaKey === 'rankinghighlights') {
+        normalized.rankingHighlights = cleanVal;
+      } else if (cleanKey.includes('admission process') || alphaKey === 'admissionprocess') {
+        normalized.admissionProcess = cleanVal;
+      } else if (cleanKey.includes('eligibility summary') || alphaKey === 'eligibilitysummary') {
+        normalized.eligibilitySummary = cleanVal;
+      } else if (cleanKey.includes('accepted exam') || alphaKey === 'acceptedexams') {
+        normalized.acceptedExams = cleanVal;
+      } else if (cleanKey.includes('important date') || alphaKey === 'importantdates') {
+        normalized.importantDates = cleanVal;
+      } else if (cleanKey.includes('cutoff') || alphaKey === 'cutoffhighlights') {
+        normalized.cutoffHighlights = cleanVal;
+      } else if (cleanKey.includes('scholarship detail') || alphaKey === 'scholarshipdetails') {
+        normalized.scholarshipDetails = cleanVal;
+      } else if (cleanKey.includes('related tag') || alphaKey === 'relatedtags') {
+        normalized.relatedTags = cleanVal;
+      } else if (cleanKey.includes('review breakdown') || alphaKey === 'reviewbreakdown') {
+        normalized.reviewBreakdown = cleanVal;
+      } else if (cleanKey.includes('college faq') || cleanKey === 'faqs' || alphaKey === 'faqs') {
+        normalized.faqs = cleanVal;
+      } else if (cleanKey.includes('fee structure') || alphaKey === 'feestructurenote') {
+        normalized.feeStructureNote = cleanVal;
+      } else if (cleanKey.includes('one time fee') || cleanKey.includes('one time admission') || alphaKey === 'onetimefees') {
+        normalized.oneTimeFees = cleanVal;
+      } else if (cleanKey.includes('hostel overview') || alphaKey === 'hosteloverview') {
+        normalized.hostelOverview = cleanVal;
+      } else if (cleanKey.includes('hostel security') || alphaKey === 'hostelsecuritydeposit') {
+        normalized.hostelSecurityDeposit = cleanVal;
+      } else if (cleanKey.includes('boys hostel capacity') || alphaKey === 'boyshostelcapacity') {
+        normalized.boysHostelCapacity = cleanVal;
+      } else if (cleanKey.includes('girls hostel capacity') || alphaKey === 'girlshostelcapacity') {
+        normalized.girlsHostelCapacity = cleanVal;
+      } else if (cleanKey.includes('hostel room') || alphaKey === 'hostelroomtypes') {
+        normalized.hostelRoomTypes = cleanVal;
+      } else if (cleanKey.includes('transport detail') || cleanKey.includes('connectivity') || alphaKey === 'transportdetails') {
+        normalized.transportDetails = cleanVal;
+      } else if (cleanKey.includes('total recruiter') || alphaKey === 'totalrecruiters') {
+        normalized.totalRecruiters = cleanVal;
+      } else if (cleanKey.includes('total offer') || alphaKey === 'totaloffers') {
+        normalized.totalOffers = cleanVal;
+      } else if (cleanKey.includes('international highest package') || alphaKey === 'internationalhighestpackage') {
+        normalized.internationalHighestPackage = cleanVal;
+      } else if (cleanKey.includes('internship') || alphaKey === 'internshipsupport') {
+        normalized.internshipSupport = cleanVal;
+      } else if (cleanKey.includes('placement sector') || alphaKey === 'placementsectors') {
+        normalized.placementSectors = cleanVal;
+      } else if (cleanKey.includes('placement stat') || cleanKey.includes('year wise placement') || alphaKey === 'placementstats') {
+        normalized.placementStats = cleanVal;
+      } else if (cleanKey.includes('academic resource') || cleanKey.includes('study material') || alphaKey === 'academicresources') {
+        normalized.academicResources = cleanVal;
+      } else if (cleanKey.includes('featured campus video') || cleanKey.includes('campus video url') || alphaKey === 'campusvideourl') {
+        normalized.campusVideoUrl = cleanVal;
+      } else if (cleanKey.includes('campus video') || alphaKey === 'campusvideos') {
+        normalized.campusVideos = cleanVal;
       } else if (cleanKey.includes('established') || cleanKey.includes('estd') || alphaKey.includes('estd')) {
         normalized.establishedYear = cleanVal;
       } else if (cleanKey.includes('ownership')) {
@@ -671,16 +935,38 @@ export class CollegesBulkService {
       fullDescription: row.fullDescription ? String(row.fullDescription).trim() : undefined,
       address: row.address ? String(row.address).trim() : undefined,
       pincode: row.pincode ? String(row.pincode).trim() : undefined,
+      latitude: this.parseNumber(row.latitude),
+      longitude: this.parseNumber(row.longitude),
       website: row.website ? String(row.website).trim() : undefined,
       email: row.email ? String(row.email).trim() : undefined,
       phone: row.phone ? String(row.phone).trim() : undefined,
       whatsapp: row.whatsapp ? String(row.whatsapp).trim() : undefined,
       contactPerson: row.contactPerson ? String(row.contactPerson).trim() : undefined,
       applicationFee: this.parseNumber(row.applicationFee),
+      campusArea: row.campusArea ? String(row.campusArea).trim() : undefined,
+      recognitionSummary: row.recognitionSummary ? String(row.recognitionSummary).trim() : undefined,
+      rankingHighlights: this.parseJsonValue<any[]>(row.rankingHighlights, 'array'),
+      admissionProcess: row.admissionProcess ? String(row.admissionProcess).trim() : undefined,
+      eligibilitySummary: row.eligibilitySummary ? String(row.eligibilitySummary).trim() : undefined,
+      acceptedExams: this.parseStringArray(row.acceptedExams),
+      importantDates: this.parseJsonValue<any[]>(row.importantDates, 'array'),
+      cutoffHighlights: row.cutoffHighlights ? String(row.cutoffHighlights).trim() : undefined,
+      scholarshipDetails: this.parseJsonValue<any[]>(row.scholarshipDetails, 'array'),
+      relatedTags: this.parseStringArray(row.relatedTags),
+      reviewBreakdown: this.parseJsonValue<Record<string, any>>(row.reviewBreakdown, 'object'),
+      faqs: this.parseJsonValue<any[]>(row.faqs, 'array'),
+      feeStructureNote: row.feeStructureNote ? String(row.feeStructureNote).trim() : undefined,
+      oneTimeFees: row.oneTimeFees ? String(row.oneTimeFees).trim() : undefined,
       placementPercentage,
       highestPackage: this.parseNumber(row.highestPackage),
       averagePackage: this.parseNumber(row.averagePackage),
       medianPackage: this.parseNumber(row.medianPackage),
+      totalRecruiters: this.parseNumber(row.totalRecruiters),
+      totalOffers: this.parseNumber(row.totalOffers),
+      internationalHighestPackage: this.parseNumber(row.internationalHighestPackage),
+      internshipSupport: row.internshipSupport ? String(row.internshipSupport).trim() : undefined,
+      placementSectors: this.parseStringArray(row.placementSectors),
+      placementStats: this.parseJsonValue<any[]>(row.placementStats, 'array'),
       placementCompanies: this.parseStringArray(row.placementCompanies),
       placementInfo: row.placementInfo ? String(row.placementInfo).trim() : undefined,
       placementYear: row.placementYear ? String(row.placementYear).trim() : '2024-2025',
@@ -690,11 +976,20 @@ export class CollegesBulkService {
       boysHostelAvailable: this.parseBoolean(row.boysHostelAvailable),
       girlsHostelAvailable: this.parseBoolean(row.girlsHostelAvailable),
       hostelFee: row.hostelFee ? String(row.hostelFee).trim() : undefined,
+      hostelOverview: row.hostelOverview ? String(row.hostelOverview).trim() : undefined,
+      hostelSecurityDeposit: row.hostelSecurityDeposit ? String(row.hostelSecurityDeposit).trim() : undefined,
+      boysHostelCapacity: this.parseNumber(row.boysHostelCapacity),
+      girlsHostelCapacity: this.parseNumber(row.girlsHostelCapacity),
+      hostelRoomTypes: this.parseJsonValue<any[]>(row.hostelRoomTypes, 'array'),
       hostelFacilities: this.parseStringArray(row.hostelFacilities),
       messInfo: row.messInfo ? String(row.messInfo).trim() : undefined,
       otherFacilities: this.parseStringArray(row.otherFacilities),
       transportAvailable: this.parseBoolean(row.transportAvailable),
+      transportDetails: row.transportDetails ? String(row.transportDetails).trim() : undefined,
       scholarshipAvailable: this.parseBoolean(row.scholarshipAvailable),
+      academicResources: this.parseJsonValue<any[]>(row.academicResources, 'array'),
+      campusVideoUrl: row.campusVideoUrl ? String(row.campusVideoUrl).trim() : undefined,
+      campusVideos: this.parseJsonValue<any[]>(row.campusVideos, 'array'),
       logo: row.logo ? String(row.logo).trim() : undefined,
       banner: row.banner ? String(row.banner).trim() : undefined,
       brochureUrl: row.brochureUrl ? String(row.brochureUrl).trim() : undefined,
@@ -797,6 +1092,53 @@ export class CollegesBulkService {
       'Explore BITS Pilani admissions, BITSAT eligibility, programs, fees, and top salary packages.';
     sampleRow2['SEO Keywords (Comma Separated)'] =
       'BITS Pilani, BITSAT, BTech BITS, Top Private Engineering College';
+    sampleRow2['Latitude'] = '28.3639';
+    sampleRow2['Longitude'] = '75.5870';
+    sampleRow2['Campus Area'] = '328 Acres';
+    sampleRow2['Recognition Summary'] = 'Institute of Eminence (Govt of India), UGC, NAAC A Grade';
+    sampleRow2['Ranking Highlights (JSON Array)'] =
+      '[{"agency":"NIRF","rank":"20","year":"2025","category":"Engineering"},{"agency":"QS Asia","rank":"215","year":"2025","category":"Overall"}]';
+    sampleRow2['Admission Process'] =
+      '1. Appear for BITSAT Computer-Based Test. 2. Apply with 12th marks & campus/branch preferences. 3. Accept iteration offer.';
+    sampleRow2['Eligibility Summary'] =
+      'Minimum 75% aggregate in Physics, Chemistry & Mathematics with at least 60% in each subject and valid BITSAT score.';
+    sampleRow2['Accepted Exams (Comma Separated)'] = 'BITSAT, GATE, CAT';
+    sampleRow2['Important Dates (JSON Array)'] =
+      '[{"event":"BITSAT Session 1","date":"20 May 2026","status":"Upcoming"},{"event":"Iteration 1 Result","date":"05 Jul 2026","status":"Scheduled"}]';
+    sampleRow2['Cutoff Highlights'] =
+      'BITSAT CSE Pilani campus cutoff ~327/390 in final iteration.';
+    sampleRow2['Scholarship Details (JSON Array)'] =
+      '[{"title":"BITS Merit & Merit-Cum-Need","criteria":"Top 1%-10% CGPA holders","benefit":"15% to 100% Tuition Fee Waiver"}]';
+    sampleRow2['Related Tags (Comma Separated)'] = 'Institute of Eminence, Zero Attendance Policy, Top Private Engineering';
+    sampleRow2['Review Breakdown (JSON Object)'] =
+      '{"academics":4.9,"faculty":4.8,"infrastructure":4.8,"placements":4.9,"hostel":4.6}';
+    sampleRow2['College FAQs (JSON Array)'] =
+      '[{"question":"Is hostel compulsory at BITS Pilani?","answer":"Yes, BITS Pilani is a fully residential campus and all students reside in on-campus hostels."}]';
+    sampleRow2['Fee Structure Note'] =
+      'Includes semester tuition, student union, and winter/summer term charges as applicable.';
+    sampleRow2['One-Time Admission Fees'] = '₹57,100 (Admission Fee + Caution Deposit)';
+    sampleRow2['Hostel Overview'] =
+      '11 Boys Bhawans and 1 large Girls Bhawan (Meera Bhawan) with high-speed LAN, lawns, and student cooperative stores.';
+    sampleRow2['Hostel Security Deposit'] = '₹10,000 (Included in Caution Money)';
+    sampleRow2['Boys Hostel Capacity (Beds)'] = '3600';
+    sampleRow2['Girls Hostel Capacity (Beds)'] = '1200';
+    sampleRow2['Hostel Room Types (JSON Array)'] =
+      '[{"roomType":"Single Seater Room","acType":"Non-AC / Cooler","annualFee":"₹75,000","notes":"Spacious single room from 2nd year onwards"}]';
+    sampleRow2['Transport / Connectivity Details'] =
+      'Loharu Railway Junction is 24 km away; regular buses connect Pilani to Delhi (220 km) & Jaipur (210 km).';
+    sampleRow2['Total Recruiters'] = '380';
+    sampleRow2['Total Offers'] = '1450';
+    sampleRow2['International Highest Package (LPA)'] = '135.0';
+    sampleRow2['Internship Support Details'] =
+      'Two Practice School (PS-I & PS-II) paid industry internships guaranteed for every student without an interview.';
+    sampleRow2['Placement Sectors (Comma Separated)'] = 'Software & AI, FinTech, Management Consulting, Semiconductors';
+    sampleRow2['Year-wise Placement Stats (JSON Array)'] =
+      '[{"year":"2024-25","placementRate":"94.0%","highestPackage":"60.75 LPA","averagePackage":"19.8 LPA","companiesVisited":"380"}]';
+    sampleRow2['Academic Resources / Study Materials (JSON Array)'] =
+      '[{"title":"BITS Pilani Academic Bulletin","type":"Prospectus","fileUrl":"https://documents.example.com/bits-bulletin.pdf","description":"Course credits & Practice School guide"}]';
+    sampleRow2['Featured Campus Video URL'] = 'https://www.youtube.com/watch?v=ScMzIvxBSi4';
+    sampleRow2['Campus Videos Playlist (JSON Array)'] =
+      '[{"title":"Life at BITS Pilani Bhawans","videoUrl":"https://www.youtube.com/watch?v=ScMzIvxBSi4","category":"Student Life"}]';
     sampleRow2['Primary Course Name'] = 'B.E. Computer Science';
     sampleRow2['Course Level (UG/PG/DIPLOMA)'] = 'UG';
     sampleRow2['Course Duration'] = '4 Years';
@@ -854,7 +1196,20 @@ export class CollegesBulkService {
                     c.key === 'featured' ||
                     c.key === 'verified'
                   ? 'YES, NO, true, false, 1, 0'
-                  : 'Text, Numbers, or URLs as indicated',
+                  : [
+                        'rankingHighlights',
+                        'importantDates',
+                        'scholarshipDetails',
+                        'faqs',
+                        'hostelRoomTypes',
+                        'placementStats',
+                        'academicResources',
+                        'campusVideos',
+                      ].includes(c.key)
+                    ? 'Valid JSON Array [...] (see Example Value)'
+                    : c.key === 'reviewBreakdown'
+                      ? 'Valid JSON Object {...} (see Example Value)'
+                      : 'Text, Numbers, or URLs as indicated',
       'Example Value': c.example,
     }));
 
@@ -1145,6 +1500,32 @@ export class CollegesBulkService {
   }
 
   /**
+   * Safely parses JSON arrays or objects from spreadsheet cells.
+   */
+  private parseJsonValue<T>(
+    val: any,
+    expectedType: 'array' | 'object',
+  ): T | undefined {
+    if (val === undefined || val === null || val === '') return undefined;
+    let parsed: any = val;
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (!trimmed) return undefined;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        return undefined;
+      }
+    }
+    if (expectedType === 'array') {
+      return Array.isArray(parsed) ? (parsed as T) : undefined;
+    }
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as T)
+      : undefined;
+  }
+
+  /**
    * Validates row data and checks existing college database records for duplication/updates.
    */
   async validateRows(rawRows: any[]): Promise<BulkValidationResult> {
@@ -1404,6 +1785,51 @@ export class CollegesBulkService {
         validateMediaUrl(gUrl, 'galleryUrls');
       }
 
+      if (row.campusVideoUrl) {
+        validateMediaUrl(row.campusVideoUrl, 'campusVideoUrl');
+      }
+
+      // Validate optional JSON structured fields if non-empty
+      const jsonArrayFields = [
+        'rankingHighlights',
+        'importantDates',
+        'scholarshipDetails',
+        'faqs',
+        'hostelRoomTypes',
+        'placementStats',
+        'academicResources',
+        'campusVideos',
+      ] as const;
+      for (const jf of jsonArrayFields) {
+        if (row[jf] && String(row[jf]).trim()) {
+          const parsed = this.parseJsonValue<any[]>(row[jf], 'array');
+          if (!parsed) {
+            errors.push({
+              row: rowIndex,
+              collegeName,
+              field: jf,
+              message: `${jf} must be a valid JSON array (e.g. [{...}]).`,
+            });
+            rowErrors.push(`Invalid ${jf} JSON`);
+          }
+        }
+      }
+      if (row.reviewBreakdown && String(row.reviewBreakdown).trim()) {
+        const parsedObj = this.parseJsonValue<Record<string, any>>(
+          row.reviewBreakdown,
+          'object',
+        );
+        if (!parsedObj) {
+          errors.push({
+            row: rowIndex,
+            collegeName,
+            field: 'reviewBreakdown',
+            message: 'reviewBreakdown must be a valid JSON object (e.g. {"academics":4.5}).',
+          });
+          rowErrors.push('Invalid reviewBreakdown JSON');
+        }
+      }
+
       // Check intra-batch duplicate
       const batchKey = `${collegeName.toLowerCase()}|${city.toLowerCase()}`;
       if (collegeName && city) {
@@ -1635,16 +2061,37 @@ export class CollegesBulkService {
               districtId: row.districtId || undefined,
               address: row.address,
               pincode: row.pincode,
+              latitude: row.latitude,
+              longitude: row.longitude,
               website: row.website,
               email: row.email,
               phone: row.phone,
               whatsapp: row.whatsapp,
               contactPerson: row.contactPerson,
               applicationFee: row.applicationFee,
+              campusArea: row.campusArea,
+              recognitionSummary: row.recognitionSummary,
+              ...(row.rankingHighlights !== undefined ? { rankingHighlights: row.rankingHighlights } : {}),
+              admissionProcess: row.admissionProcess,
+              eligibilitySummary: row.eligibilitySummary,
+              acceptedExams: row.acceptedExams,
+              ...(row.importantDates !== undefined ? { importantDates: row.importantDates } : {}),
+              cutoffHighlights: row.cutoffHighlights,
+              ...(row.scholarshipDetails !== undefined ? { scholarshipDetails: row.scholarshipDetails } : {}),
+              relatedTags: row.relatedTags,
+              ...(row.reviewBreakdown !== undefined ? { reviewBreakdown: row.reviewBreakdown } : {}),
+              feeStructureNote: row.feeStructureNote,
+              oneTimeFees: row.oneTimeFees,
               placementPercentage: row.placementPercentage,
               highestPackage: row.highestPackage,
               averagePackage: row.averagePackage,
               medianPackage: row.medianPackage,
+              totalRecruiters: row.totalRecruiters,
+              totalOffers: row.totalOffers,
+              internationalHighestPackage: row.internationalHighestPackage,
+              internshipSupport: row.internshipSupport,
+              placementSectors: row.placementSectors,
+              ...(row.placementStats !== undefined ? { placementStats: row.placementStats } : {}),
               placementCompanies: row.placementCompanies,
               placementInfo: row.placementInfo,
               placementYear: row.placementYear,
@@ -1652,11 +2099,20 @@ export class CollegesBulkService {
               boysHostelAvailable: row.boysHostelAvailable,
               girlsHostelAvailable: row.girlsHostelAvailable,
               hostelFee: row.hostelFee,
+              hostelOverview: row.hostelOverview,
+              hostelSecurityDeposit: row.hostelSecurityDeposit,
+              boysHostelCapacity: row.boysHostelCapacity,
+              girlsHostelCapacity: row.girlsHostelCapacity,
+              ...(row.hostelRoomTypes !== undefined ? { hostelRoomTypes: row.hostelRoomTypes } : {}),
               hostelFacilities: row.hostelFacilities,
               messInfo: row.messInfo,
               otherFacilities: row.otherFacilities,
               transportAvailable: row.transportAvailable,
+              transportDetails: row.transportDetails,
               scholarshipAvailable: row.scholarshipAvailable,
+              ...(row.academicResources !== undefined ? { academicResources: row.academicResources } : {}),
+              campusVideoUrl: row.campusVideoUrl,
+              ...(row.campusVideos !== undefined ? { campusVideos: row.campusVideos } : {}),
               logo: row.logo,
               banner: row.banner,
               brochureUrl: row.brochureUrl,
@@ -1667,6 +2123,19 @@ export class CollegesBulkService {
               seoDescription: row.seoDescription,
               seoKeywords: row.seoKeywords,
             };
+
+            if (Array.isArray(row.faqs) && row.faqs.length > 0) {
+              updatePayload.CollegeFAQ = {
+                deleteMany: {},
+                create: row.faqs
+                  .filter((f: any) => f?.question?.trim() && f?.answer?.trim())
+                  .map((f: any, fIdx: number) => ({
+                    question: String(f.question).trim(),
+                    answer: String(f.answer).trim(),
+                    sortOrder: f.sortOrder ?? fIdx,
+                  })),
+              };
+            }
 
             await this.prisma.college.update({
               where: { id: existingCollege.id },
@@ -1781,16 +2250,37 @@ export class CollegesBulkService {
               districtId: row.districtId || undefined,
               address: row.address,
               pincode: row.pincode,
+              latitude: row.latitude,
+              longitude: row.longitude,
               website: row.website,
               email: row.email,
               phone: row.phone,
               whatsapp: row.whatsapp,
               contactPerson: row.contactPerson,
               applicationFee: row.applicationFee,
+              campusArea: row.campusArea,
+              recognitionSummary: row.recognitionSummary,
+              ...(row.rankingHighlights !== undefined ? { rankingHighlights: row.rankingHighlights } : {}),
+              admissionProcess: row.admissionProcess,
+              eligibilitySummary: row.eligibilitySummary,
+              acceptedExams: row.acceptedExams || [],
+              ...(row.importantDates !== undefined ? { importantDates: row.importantDates } : {}),
+              cutoffHighlights: row.cutoffHighlights,
+              ...(row.scholarshipDetails !== undefined ? { scholarshipDetails: row.scholarshipDetails } : {}),
+              relatedTags: row.relatedTags || [],
+              ...(row.reviewBreakdown !== undefined ? { reviewBreakdown: row.reviewBreakdown } : {}),
+              feeStructureNote: row.feeStructureNote,
+              oneTimeFees: row.oneTimeFees,
               placementPercentage: row.placementPercentage,
               highestPackage: row.highestPackage,
               averagePackage: row.averagePackage,
               medianPackage: row.medianPackage,
+              totalRecruiters: row.totalRecruiters,
+              totalOffers: row.totalOffers,
+              internationalHighestPackage: row.internationalHighestPackage,
+              internshipSupport: row.internshipSupport,
+              placementSectors: row.placementSectors || [],
+              ...(row.placementStats !== undefined ? { placementStats: row.placementStats } : {}),
               placementCompanies: row.placementCompanies || [],
               placementInfo: row.placementInfo,
               placementYear: row.placementYear || '2024-2025',
@@ -1798,11 +2288,20 @@ export class CollegesBulkService {
               boysHostelAvailable: row.boysHostelAvailable ?? false,
               girlsHostelAvailable: row.girlsHostelAvailable ?? false,
               hostelFee: row.hostelFee,
+              hostelOverview: row.hostelOverview,
+              hostelSecurityDeposit: row.hostelSecurityDeposit,
+              boysHostelCapacity: row.boysHostelCapacity,
+              girlsHostelCapacity: row.girlsHostelCapacity,
+              ...(row.hostelRoomTypes !== undefined ? { hostelRoomTypes: row.hostelRoomTypes } : {}),
               hostelFacilities: row.hostelFacilities || [],
               messInfo: row.messInfo,
               otherFacilities: row.otherFacilities || [],
               transportAvailable: row.transportAvailable ?? false,
+              transportDetails: row.transportDetails,
               scholarshipAvailable: row.scholarshipAvailable ?? false,
+              ...(row.academicResources !== undefined ? { academicResources: row.academicResources } : {}),
+              campusVideoUrl: row.campusVideoUrl,
+              ...(row.campusVideos !== undefined ? { campusVideos: row.campusVideos } : {}),
               logo: row.logo,
               banner: row.banner,
               brochureUrl: row.brochureUrl,
@@ -1813,6 +2312,18 @@ export class CollegesBulkService {
               seoDescription: row.seoDescription,
               seoKeywords: row.seoKeywords || [],
             };
+
+            if (Array.isArray(row.faqs) && row.faqs.length > 0) {
+              createPayload.CollegeFAQ = {
+                create: row.faqs
+                  .filter((f: any) => f?.question?.trim() && f?.answer?.trim())
+                  .map((f: any, fIdx: number) => ({
+                    question: String(f.question).trim(),
+                    answer: String(f.answer).trim(),
+                    sortOrder: f.sortOrder ?? fIdx,
+                  })),
+              };
+            }
 
             const created = await this.prisma.college.create({
               data: createPayload,
