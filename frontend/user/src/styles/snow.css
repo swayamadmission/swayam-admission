@@ -1,0 +1,76 @@
+/* Lightweight overlay CSS for snowfall, accumulation caps, icicles & rub-to-clean scrub zones */
+
+.swayam-snowfall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 45;
+}
+
+.swayam-snow-bottom-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.swayam-snow-bottom-canvas {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.swayam-snow-cap-canvas {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 100%;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.swayam-snow-icicles-canvas {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.swayam-snow-scrub {
+  position: absolute;
+  background: transparent;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swayam-snow-bottom-scrub {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: auto;
+}
+
+.swayam-snow-cap-scrub {
+  left: 0;
+  right: 0;
+  top: -7px;
+  z-index: 26;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swayam-snowfall-canvas,
+  .swayam-snow-bottom-wrap,
+  .swayam-snow-cap-canvas,
+  .swayam-snow-icicles-canvas,
+  .swayam-snow-scrub {
+    display: none !important;
+  }
+}

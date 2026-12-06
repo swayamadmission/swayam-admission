@@ -13,6 +13,7 @@ import AuthModal from "./AuthModal";
 import FloatingAICounselor from "./FloatingAICounselor";
 import VerificationReminderManager from "./VerificationReminderManager";
 import MobileApplySidebarButton from "./common/MobileApplySidebarButton";
+import { getSnowController } from "../../utils/snow";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 
@@ -25,6 +26,18 @@ export default function Root() {
   const navigationType = useNavigationType();
 
   useEffect(() => {
+    const snow = getSnowController();
+    snow.init();
+    return () => {
+      snow.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
+    getSnowController().refresh?.();
+    if (typeof window !== "undefined" && (window as any).__swayamSnow?.refresh) {
+      (window as any).__swayamSnow.refresh();
+    }
     if (navigationType !== "POP" && !location.hash) {
       window.scrollTo(0, 0);
       document.documentElement.scrollTop = 0;

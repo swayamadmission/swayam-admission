@@ -419,7 +419,8 @@ export default function HomePage() {
                     );
                   }
                 }}
-                className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl sm:shadow-2xl border-2 border-transparent bg-gradient-to-br from-[#4A7B5B]/15 via-transparent to-[#F0AE1A]/15 p-1"
+                data-snow-cap
+                className="relative rounded-2xl sm:rounded-3xl shadow-xl sm:shadow-2xl border-2 border-transparent bg-gradient-to-br from-[#4A7B5B]/15 via-transparent to-[#F0AE1A]/15 p-1"
               >
                 <div className="relative rounded-[14px] sm:rounded-[22px] overflow-hidden bg-slate-100">
                   {/* Sliding Image Track */}
@@ -531,10 +532,10 @@ export default function HomePage() {
 
               {/* CTAs */}
               <div className="flex items-center lg:justify-start justify-center gap-3 flex-wrap mb-10 relative z-10">
-                <Link to="/apply-now" className="flex items-center gap-2 px-7 py-3 bg-[#4A7B5B] text-white rounded-2xl shadow-md hover:bg-[#3d6b4d] transition-all hover:shadow-lg hover:scale-105" style={{fontWeight:600,fontSize:"15px"}}>
+                <Link to="/apply-now" data-snow-cap className="relative flex items-center gap-2 px-7 py-3 bg-[#4A7B5B] text-white rounded-2xl shadow-md hover:bg-[#3d6b4d] transition-all hover:shadow-lg hover:scale-105" style={{fontWeight:600,fontSize:"15px"}}>
                   Apply Now
                 </Link>
-                <button onClick={openAuth} className="flex items-center gap-2 px-7 py-3 bg-white border border-gray-200 text-gray-700 rounded-2xl hover:border-[#4A7B5B] hover:text-[#4A7B5B] transition-all hover:scale-105" style={{fontSize:"15px"}}>
+                <button onClick={openAuth} data-snow-cap className="relative flex items-center gap-2 px-7 py-3 bg-white border border-gray-200 text-gray-700 rounded-2xl hover:border-[#4A7B5B] hover:text-[#4A7B5B] transition-all hover:scale-105" style={{fontSize:"15px"}}>
                   Free Counselling <Phone size={14}/>
                 </button>
               </div>

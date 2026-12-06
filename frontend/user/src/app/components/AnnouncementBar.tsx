@@ -98,7 +98,10 @@ function TickerEntry({ item }: { item: AnnouncementTickerItem }) {
 
   const inner = (
     <div className="group inline-flex items-center gap-2.5 whitespace-nowrap px-3 py-1 rounded-full hover:bg-white/10 transition-colors">
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/18 border border-white/25 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+      <span
+        data-snow-cap={item.category === "OFFER" ? "" : undefined}
+        className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/18 border border-white/25 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0"
+      >
         <Icon size={11} strokeWidth={2.4} />
         <span>{item.badge}</span>
       </span>
@@ -160,28 +163,30 @@ export default function AnnouncementBar() {
       : FALLBACK_TICKER_ITEMS;
 
   return (
-    <div
-      role="region"
-      aria-label="Latest Updates and Offers"
-      className="w-full h-10 overflow-hidden select-none border-b border-black/10"
-      style={{
-        background:
-          "linear-gradient(90deg, #EB3449 0%, #DF293E 50%, #EB3449 100%)",
-      }}
-    >
-      <div className="h-full flex items-center announcement-marquee-wrapper">
-        <div className="announcement-marquee-track flex items-center">
-          {/* Primary pass */}
-          <div className="flex items-center shrink-0">
-            {items.map((item) => (
-              <TickerEntry key={`a-${item.id}`} item={item} />
-            ))}
-          </div>
-          {/* Seamless loop duplicate */}
-          <div className="flex items-center shrink-0" aria-hidden="true">
-            {items.map((item) => (
-              <TickerEntry key={`b-${item.id}`} item={item} />
-            ))}
+    <div className="relative w-full z-30" data-snow-icicles>
+      <div
+        role="region"
+        aria-label="Latest Updates and Offers"
+        className="w-full h-10 overflow-hidden select-none border-b border-black/10"
+        style={{
+          background:
+            "linear-gradient(90deg, #EB3449 0%, #DF293E 50%, #EB3449 100%)",
+        }}
+      >
+        <div className="h-full flex items-center announcement-marquee-wrapper">
+          <div className="announcement-marquee-track flex items-center">
+            {/* Primary pass */}
+            <div className="flex items-center shrink-0">
+              {items.map((item) => (
+                <TickerEntry key={`a-${item.id}`} item={item} />
+              ))}
+            </div>
+            {/* Seamless loop duplicate */}
+            <div className="flex items-center shrink-0" aria-hidden="true">
+              {items.map((item) => (
+                <TickerEntry key={`b-${item.id}`} item={item} />
+              ))}
+            </div>
           </div>
         </div>
       </div>

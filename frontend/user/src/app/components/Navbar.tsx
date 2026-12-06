@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, createContext, useContext } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Menu, X, UserCircle, BookOpen, GraduationCap, MapPin, FileText, Award, Newspaper, Bell, ChevronRight, Sparkles, ArrowRight, LogOut } from "lucide-react";
+import { Menu, X, UserCircle, BookOpen, GraduationCap, MapPin, FileText, Award, Newspaper, Bell, ChevronRight, Sparkles, ArrowRight, LogOut, Snowflake } from "lucide-react";
+import { getSnowController } from "../../utils/snow";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import logoImg from "../../assets/SA_logo.jpg";
 import { notificationsApi } from "../../api/notifications.api";
@@ -62,6 +63,16 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    try {
+      const stored = window.localStorage.getItem("snowEnabled");
+      return stored === null ? true : stored !== "false";
+    } catch {
+      return true;
+    }
+  });
   const notifRef = useRef<HTMLDivElement>(null);
   const { isLoggedIn, openAuth, logout } = useAuth();
   const { user } = useUserAuth();
@@ -115,6 +126,23 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setSnowEnabled(false);
+      }
+    };
+    mq.addEventListener?.("change", handleMotionChange);
+    return () => mq.removeEventListener?.("change", handleMotionChange);
+  }, []);
+
+  const handleToggleSnow = () => {
+    const next = !snowEnabled;
+    const applied = getSnowController().setEnabled(next, true);
+    setSnowEnabled(applied);
+  };
+
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
   useEffect(() => {
@@ -130,16 +158,18 @@ export default function Navbar() {
     <>
     <header className="sticky top-0 left-0 right-0 z-50">
       <AnnouncementBar />
-      <nav className={`transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-lg shadow-sm border-b border-gray-100" : "bg-white/95 backdrop-blur-sm border-b border-gray-100/60"}`}>
+      <nav className={`relative z-20 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-lg shadow-sm border-b border-gray-100" : "bg-white/95 backdrop-blur-sm border-b border-gray-100/60"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between gap-2 h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink">
-            <img
-              src={settings.logo || logoImg}
-              alt={settings.brandName || settings.platformName || "Swayam Admission"}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15 shrink-0"
-            />
+            <span className="relative inline-block shrink-0" data-snow-cap>
+              <img
+                src={settings.logo || logoImg}
+                alt={settings.brandName || settings.platformName || "Swayam Admission"}
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover shadow-xs border border-[#4A7B5B]/15 block"
+              />
+            </span>
             <div className="min-w-0 leading-tight">
               <div
                 className="text-[15px] sm:text-[17px] leading-tight truncate"
@@ -174,6 +204,20 @@ export default function Navbar() {
 
           {/* Desktop CTAs */}
           <div className="hidden lg:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSnow}
+              aria-label="Snow on/off"
+              aria-pressed={snowEnabled}
+              title="Snow on/off"
+              className={`p-2 rounded-xl transition-colors flex items-center justify-center cursor-pointer ${
+                snowEnabled
+                  ? "bg-[#E8F3EC] text-[#4A7B5B] hover:bg-[#d8ebde]"
+                  : "text-gray-500 hover:text-[#4A7B5B] hover:bg-[#E8F3EC]/60"
+              }`}
+            >
+              <Snowflake size={18} />
+            </button>
             {isLoggedIn ? (
               <>
                 <div className="relative" ref={notifRef}>
@@ -274,8 +318,22 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile actions: Notification Bell + hamburger */}
+          {/* Mobile actions: Snow toggle + Notification Bell + hamburger */}
           <div className="flex items-center gap-1 sm:gap-1.5 lg:hidden shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleSnow}
+              aria-label="Snow on/off"
+              aria-pressed={snowEnabled}
+              title="Snow on/off"
+              className={`p-2 rounded-xl transition-colors flex items-center justify-center cursor-pointer ${
+                snowEnabled
+                  ? "bg-[#E8F3EC] text-[#4A7B5B]"
+                  : "text-gray-500 hover:text-[#4A7B5B] hover:bg-[#E8F3EC]/60"
+              }`}
+            >
+              <Snowflake size={18} />
+            </button>
             {isLoggedIn ? (
               <Link
                 to="/dashboard?section=notifications"

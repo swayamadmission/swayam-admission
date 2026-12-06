@@ -347,6 +347,7 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
     >
       {/* ── LIQUID GLASS SEARCH BAR ── */}
       <div
+        data-snow-cap
         className={`group relative flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-300 rounded-2xl sm:rounded-3xl border ${
           isOpen
             ? "bg-white/95 border-[#4A7B5B]/50 shadow-[0_12px_36px_rgba(74,123,91,0.18)] ring-4 ring-[#4A7B5B]/10"
@@ -401,8 +402,9 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
         {/* Search CTA Button */}
         <button
           type="button"
+          data-snow-cap
           onClick={() => handleCompleteSearch()}
-          className="px-4 py-2 sm:px-6 sm:py-2.5 bg-[#4A7B5B] hover:bg-[#3d6b4d] active:scale-95 text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold shadow-md shadow-[#4A7B5B]/20 transition-all duration-200 shrink-0 flex items-center gap-1.5"
+          className="relative px-4 py-2 sm:px-6 sm:py-2.5 bg-[#4A7B5B] hover:bg-[#3d6b4d] active:scale-95 text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold shadow-md shadow-[#4A7B5B]/20 transition-all duration-200 shrink-0 flex items-center gap-1.5"
         >
           <span>Search</span>
         </button>
