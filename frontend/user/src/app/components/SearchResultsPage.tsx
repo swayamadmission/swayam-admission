@@ -379,7 +379,7 @@ export const SearchResultsPage: React.FC = () => {
                   {colleges.map((c: any) => (
                     <Link
                       key={c.id}
-                      to={`/colleges/${c.slug || c.id}`}
+                      to={`/colleges/${c.id || c.slug}`}
                       className="bg-white p-4 rounded-2xl border border-gray-200 hover:border-[#4A7B5B]/50 hover:shadow-lg transition-all flex flex-col justify-between group"
                     >
                       <div>

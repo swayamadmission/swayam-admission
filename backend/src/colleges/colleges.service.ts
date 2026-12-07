@@ -195,9 +195,15 @@ export class CollegesService {
     return { data, total, page, limit };
   }
 
-  async getCollegeById(id: string) {
-    const college = await this.prisma.college.findUnique({
-      where: { id },
+  async getCollegeById(idOrSlug: string) {
+    const cleanKey = (idOrSlug || '').trim();
+    const college = await this.prisma.college.findFirst({
+      where: {
+        OR: [
+          { id: cleanKey },
+          { slug: { equals: cleanKey, mode: 'insensitive' } },
+        ],
+      },
       include: {
         stateRelation: true,
         districtRelation: true,
@@ -239,7 +245,7 @@ export class CollegesService {
     });
 
     if (!college) {
-      throw new NotFoundException(`College with id ${id} not found`);
+      throw new NotFoundException(`College "${cleanKey}" not found`);
     }
 
     return college;

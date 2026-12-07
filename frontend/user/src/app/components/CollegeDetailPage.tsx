@@ -95,10 +95,19 @@ export default function CollegeDetailPage() {
     : Array.isArray(rawShortlist?.collegeIds)
     ? rawShortlist.collegeIds
     : [];
-  const isSaved = id ? savedIds.includes(id) : false;
+  const { data: collegeRes, isLoading } = useQuery({
+    queryKey: ["college", id],
+    queryFn: () => collegesApi.findById(id as string),
+    enabled: !!id,
+  });
+
+  const apiCollege = collegeRes?.data;
+  const resolvedCollegeId = apiCollege?.id;
+
+  const isSaved = resolvedCollegeId ? savedIds.includes(resolvedCollegeId) : false;
 
   const toggleSaveMutation = useMutation({
-    mutationFn: () => usersApi.toggleShortlist(id as string),
+    mutationFn: () => usersApi.toggleShortlist((resolvedCollegeId || id) as string),
     onSuccess: (res: any) => {
       const savedNow = res?.data?.saved ?? res?.data?.isSaved ?? !isSaved;
       toast.success(
@@ -117,28 +126,20 @@ export default function CollegeDetailPage() {
       toast.error("Please login to save colleges to your shortlist");
       return;
     }
-    if (!id) return;
+    if (!resolvedCollegeId && !id) return;
     toggleSaveMutation.mutate();
   };
 
-  const { data: collegeRes, isLoading } = useQuery({
-    queryKey: ["college", id],
-    queryFn: () => collegesApi.findById(id as string),
-    enabled: !!id,
-  });
-
-  const apiCollege = collegeRes?.data;
-
   const { data: matchRes } = useQuery({
-    queryKey: ["matchScore", id],
-    queryFn: () => recommendationApi.getMatchScore(id as string),
-    enabled: !!id && isLoggedIn,
+    queryKey: ["matchScore", resolvedCollegeId],
+    queryFn: () => recommendationApi.getMatchScore(resolvedCollegeId as string),
+    enabled: !!resolvedCollegeId && isLoggedIn,
   });
 
   const { data: materialsRes } = useQuery({
-    queryKey: ["college_materials", id],
-    queryFn: () => studyMaterialsApi.getByCollege(id as string, 12),
-    enabled: !!id,
+    queryKey: ["college_materials", resolvedCollegeId],
+    queryFn: () => studyMaterialsApi.getByCollege(resolvedCollegeId as string, 12),
+    enabled: !!resolvedCollegeId,
   });
 
   const { data: similarCollegesRes } = useQuery({
