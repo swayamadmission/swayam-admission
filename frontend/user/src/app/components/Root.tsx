@@ -34,6 +34,15 @@ export default function Root() {
   }, []);
 
   useEffect(() => {
+    if (location.pathname === "/login" || location.pathname === "/signin") {
+      if (isLoggedIn) {
+        navigate("/dashboard", { replace: true });
+      } else {
+        setAuthOpen(true);
+        navigate("/", { replace: true });
+      }
+      return;
+    }
     getSnowController().refresh?.();
     if (typeof window !== "undefined" && (window as any).__swayamSnow?.refresh) {
       (window as any).__swayamSnow.refresh();

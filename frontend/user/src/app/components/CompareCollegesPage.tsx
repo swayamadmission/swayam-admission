@@ -5,6 +5,7 @@ import { counselingApi } from "../../api/counseling.api";
 import { reviewsRankingApi } from "../../api/reviews-ranking.api";
 import { ArrowLeft, CheckCircle2, XCircle, Sparkles, Send, Trophy, ShieldCheck, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useAuth as useNavAuth } from "./Navbar";
 import { ComparisonSkeleton } from "./common/SkeletonLoaders";
 
 export default function CompareCollegesPage() {
@@ -12,6 +13,7 @@ export default function CompareCollegesPage() {
   const ids = searchParams.get("ids")?.split(",") || [];
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
+  const { openAuth } = useNavAuth();
   
   const [colleges, setColleges] = useState<any[]>([]);
   const [rankingData, setRankingData] = useState<any>(null);
@@ -36,7 +38,7 @@ export default function CompareCollegesPage() {
 
   const handleShortlistOffering = async (collegeId: string, courseId: string, branchId?: string) => {
     if (!isLoggedIn) {
-      navigate("/login");
+      openAuth();
       return;
     }
     setActionLoading(`${collegeId}-${courseId}`);
@@ -58,7 +60,7 @@ export default function CompareCollegesPage() {
 
   const handleApplyOffering = async (collegeId: string, courseId: string, branchId?: string) => {
     if (!isLoggedIn) {
-      navigate("/login");
+      openAuth();
       return;
     }
     setActionLoading(`apply-${collegeId}-${courseId}`);

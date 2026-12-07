@@ -10,6 +10,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { studyMaterialsApi, StudyMaterial, StudyMaterialQueryParams, resolveThumbnailUrl } from "../../api/study-materials.api";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
+import { useAuth as useNavAuth } from "./Navbar";
 import ErrorState from "./ui/ErrorState";
 import { StudyMaterialPurchaseModal } from "./StudyMaterialPurchaseModal";
 import PageBannerSlider from "./common/PageBannerSlider";
@@ -818,6 +819,7 @@ function MaterialDetailModal({
 
 export default function StudyMaterialsPage() {
   const { isLoggedIn, user } = useAuthContext();
+  const { openAuth } = useNavAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1561,12 +1563,13 @@ export default function StudyMaterialsPage() {
             <p className="text-white/70 text-sm mb-5 max-w-md mx-auto">
               Sign in to bookmark documents, track your view history, and receive stream-aligned study materials.
             </p>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-sm bg-white text-[#1a3a2c] hover:bg-white/90 transition shadow-sm"
+            <button
+              type="button"
+              onClick={openAuth}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-sm bg-white text-[#1a3a2c] hover:bg-white/90 transition shadow-sm cursor-pointer"
             >
               Sign In Now
-            </Link>
+            </button>
           </div>
         )}
       </div>
@@ -1623,7 +1626,7 @@ export default function StudyMaterialsPage() {
                 type="button"
                 onClick={() => {
                   setLoginPromptOpen(false);
-                  navigate("/login");
+                  openAuth();
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-[#4A7B5B] hover:bg-[#3d694d] text-white text-xs font-bold transition shadow-sm"
               >

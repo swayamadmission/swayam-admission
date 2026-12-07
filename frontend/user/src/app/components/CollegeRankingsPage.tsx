@@ -30,10 +30,12 @@ import { reviewsRankingApi } from '../../api/reviews-ranking.api';
 import { formatIndianDate } from '../../utils/date.utils';
 import { RankingListSkeleton } from './common/SkeletonLoaders';
 import { useAuth } from '../../context/AuthContext';
+import { useAuth as useNavAuth } from './Navbar';
 
 export const CollegeRankingsPage: React.FC = () => {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
+  const { openAuth } = useNavAuth();
   const queryClient = useQueryClient();
   const currentYear = new Date().getFullYear();
 
@@ -226,7 +228,7 @@ export const CollegeRankingsPage: React.FC = () => {
 
   const handleOpenStudentReport = (college: any) => {
     if (!isLoggedIn) {
-      navigate('/login');
+      openAuth();
       return;
     }
     setSelectedCollegeForReport(college);

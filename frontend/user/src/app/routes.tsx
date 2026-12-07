@@ -70,6 +70,8 @@ export const router = createBrowserRouter([
       { path: "privacy", element: <Navigate to="/policies/privacy-policy" replace /> },
       { path: "refund", element: <Navigate to="/policies/refund-cancellation" replace /> },
       { path: "contact-us", element: <Navigate to="/contact" replace /> },
+      { path: "login", Component: HomePage },
+      { path: "signin", Component: HomePage },
       { path: "ai-recommendations", element: <Navigate to="/ai-counselor" replace /> },
       { path: "recommendations", element: <Navigate to="/ai-counselor" replace /> },
       { path: "saved-colleges", element: <Navigate to="/dashboard?tab=saved" replace /> },

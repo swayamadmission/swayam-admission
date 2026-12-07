@@ -100,9 +100,14 @@ export default function AuthModal({
   const [forgotCooldown, setForgotCooldown] = useState(0);
 
 
-  // Load States from DB master data when modal opens
+  // Always reset to Login tab + load States from DB master data when modal opens
   useEffect(() => {
     if (open) {
+      setTab("login");
+      setLocalError(null);
+      setSignupSuccess(false);
+      setForgotMessage(null);
+      setForgotStep("input");
       setStatesLoading(true);
       geographyApi
         .getStates()
