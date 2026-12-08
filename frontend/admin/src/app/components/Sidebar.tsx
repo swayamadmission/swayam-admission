@@ -196,13 +196,13 @@ export default function Sidebar({ currentPage, onPageChange, user, onLogout, mob
       {/* Logo area */}
       <div className="flex items-center justify-between px-4 py-4 border-b border-[#F1F5F9]" style={{ minHeight: "64px" }}>
         {!collapsed && (
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center" style={{ background: "#E8F3EC" }}>
-              <img src={saLogo} alt="SA" className="w-6 h-6 object-contain" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center shrink-0" style={{ background: "#E8F3EC" }}>
+              <img src={saLogo} alt="Swayam Admission" className="w-6 h-6 object-contain" />
             </div>
-            <div>
-              <div className="text-[#4A7B5B] font-semibold text-sm leading-tight">Swayam</div>
-              <div className="text-[#94A3B8] text-xs leading-tight">Admission CRM</div>
+            <div className="min-w-0">
+              <div className="text-[#4A7B5B] font-bold text-[13px] leading-tight whitespace-nowrap">Swayam Admission</div>
+              <div className="text-[#94A3B8] text-[11px] leading-tight">Admission CRM</div>
             </div>
           </div>
         )}
