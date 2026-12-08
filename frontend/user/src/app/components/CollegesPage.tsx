@@ -12,6 +12,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import PageBannerSlider from "./common/PageBannerSlider";
 import { CollegeCardGridSkeleton } from "./common/SkeletonLoaders";
 import { Skeleton } from "./ui/skeleton";
+import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 
 const COURSES_FILTER = ["All Courses","B.Tech","MBA","BCA","MCA","Nursing","Law","BBA","Hotel Management"];
 const TYPES = ["All Types","Government","Private","Deemed"];
@@ -220,7 +221,9 @@ export default function CollegesPage() {
           <CollegeCardGridSkeleton count={6} />
         ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map(c=>(
+          {filtered.map((c) => {
+            const accreditations = getCollegeAccreditations(c);
+            return (
             <Link key={c.id} to={`/colleges/${c.id}`} className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1 relative">
               <div className="h-44 overflow-hidden relative">
                 <ImageWithFallback src={c.banner || c.img || "https://images.unsplash.com/photo-1680084521816-cc1ad0433ceb?w=400&q=80"} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
@@ -228,11 +231,19 @@ export default function CollegesPage() {
                 <div className="absolute top-3 left-3">
                   <span className={`px-2 py-0.5 rounded-full text-white ${c.type==="Government"?"bg-[#4A7B5B]":"bg-[#3B82F6]"}`} style={{fontSize:"9px",fontWeight:600}}>{c.type}</span>
                 </div>
-                <div className="absolute top-3 right-3 flex gap-1 flex-wrap justify-end">
-                  {(c.approvals || []).slice(0,2).map(a=>(
-                    <span key={a} className="px-2 py-0.5 bg-white/90 rounded-full text-gray-700" style={{fontSize:"9px",fontWeight:600}}>{a}</span>
-                  ))}
-                </div>
+                {accreditations.length > 0 && (
+                  <div className="absolute top-3 right-3 left-24 flex gap-1 flex-wrap justify-end items-start">
+                    {accreditations.map((a) => (
+                      <span
+                        key={a}
+                        className="px-2 py-0.5 bg-white/95 backdrop-blur-[2px] rounded-full text-gray-800 shadow-xs leading-tight"
+                        style={{ fontSize: "9px", fontWeight: 600 }}
+                      >
+                        {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {/* Actions: Save & Compare */}
                 <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
                   <button 
@@ -301,7 +312,8 @@ export default function CollegesPage() {
                 </div>
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
         )}
 

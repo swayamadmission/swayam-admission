@@ -49,6 +49,7 @@ import { recommendationApi } from "../../api/recommendation.api";
 import { studyMaterialsApi } from "../../api/study-materials.api";
 import { usersApi } from "../../api/users.api";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
+import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 
 const TABS = ["Overview", "Courses & Fees", "Hostel", "Placement", "Study Materials", "Gallery"];
 
@@ -430,16 +431,20 @@ export default function CollegeDetailPage() {
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Main content */}
           <div className="flex-1 min-w-0">
-            {/* Approvals */}
-            {apiCollege.approvals && apiCollege.approvals.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap mb-5">
-                {apiCollege.approvals.map((a: string) => (
-                  <span key={a} className="flex items-center gap-1 px-3 py-1.5 bg-[#E8F3EC] rounded-xl text-[#4A7B5B]" style={{ fontSize: "11px", fontWeight: 600 }}>
-                    <CheckCircle2 size={12} /> {a}
-                  </span>
-                ))}
-              </div>
-            )}
+            {/* Approvals & Accreditations */}
+            {(() => {
+              const allAccreditations = getCollegeAccreditations(apiCollege);
+              if (allAccreditations.length === 0) return null;
+              return (
+                <div className="flex items-center gap-2 flex-wrap mb-5">
+                  {allAccreditations.map((a: string) => (
+                    <span key={a} className="flex items-center gap-1 px-3 py-1.5 bg-[#E8F3EC] rounded-xl text-[#4A7B5B]" style={{ fontSize: "11px", fontWeight: 600 }}>
+                      <CheckCircle2 size={12} /> {a}
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* 6 Core Tabs */}
             <div className="flex gap-1 overflow-x-auto pb-2 mb-6 no-scrollbar border-b border-gray-200">
