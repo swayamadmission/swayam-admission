@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { X, Shield, Calendar, Loader2 } from "lucide-react";
+import { X, Shield, Calendar } from "lucide-react";
 import { LegalUserApi, PublicLegalPolicy } from "../../api/legal.api";
 import { LegalDocumentSkeleton } from "./common/SkeletonLoaders";
+import LegalDocumentRenderer from "./common/LegalDocumentRenderer";
 
 interface PolicyViewerModalProps {
   slug?: string;
@@ -130,10 +131,7 @@ export default function PolicyViewerModal({
               <p className="mt-1 text-sm text-[#64748B]">{error}</p>
             </div>
           ) : policy ? (
-            <div
-              className="prose prose-slate max-w-none text-[#334155] leading-relaxed text-sm md:text-base prose-headings:text-[#1E293B] prose-a:text-[#4A7B5B] prose-a:font-semibold hover:prose-a:underline"
-              dangerouslySetInnerHTML={{ __html: policy.content }}
-            />
+            <LegalDocumentRenderer content={policy.content} compact showToc={false} />
           ) : null}
         </div>
 

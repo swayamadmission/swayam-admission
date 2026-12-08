@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { Shield, FileText, Calendar, Cookie, MessageSquare, Send, CheckCircle2 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ function formatDateDDMMYYYY(dateStr?: string | null): string {
 }
 
 export default function PublicLegalPage() {
+  const location = useLocation();
   const [grievanceCategory, setGrievanceCategory] = useState("ADMISSION_DISPUTE");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
@@ -23,6 +24,15 @@ export default function PublicLegalPage() {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (location.hash === "#grievance") {
+      const target = document.getElementById("grievance");
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+      }
+    }
+  }, [location.hash]);
 
   const { data: policies = [], isLoading: isLoadingPolicies } = useQuery({
     queryKey: ["public_published_policies"],

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router";
-import { Shield, Calendar, ArrowLeft, Loader2, FileText, CheckCircle2 } from "lucide-react";
+import { Shield, Calendar, ArrowLeft, FileText, CheckCircle2 } from "lucide-react";
 import { LegalUserApi, PublicLegalPolicy } from "../../api/legal.api";
 import { LegalDocumentSkeleton } from "./common/SkeletonLoaders";
+import LegalDocumentRenderer from "./common/LegalDocumentRenderer";
 
 function formatDateDDMMYYYY(dateStr?: string | null): string {
   if (!dateStr) return "-";
@@ -101,9 +102,9 @@ export default function PublicLegalDetailPage() {
           {/* Main Policy Content Area */}
           <div className="lg:col-span-3">
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 md:p-10 shadow-sm">
-              {/* Policy Header */}
-              <div className="border-b border-[#E2E8F0] pb-6 mb-8">
-                <div className="flex flex-wrap items-center gap-3 mb-2">
+              {/* Document Header */}
+              <div className="border-b border-[#E2E8F0] pb-6 mb-7">
+                <div className="flex flex-wrap items-center gap-2.5 mb-3">
                   <span className="rounded-md bg-[#E8F3EC] px-2.5 py-1 font-mono text-xs font-bold text-[#4A7B5B]">
                     {policy.version}
                   </span>
@@ -112,38 +113,35 @@ export default function PublicLegalDetailPage() {
                   </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1E293B] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
                   {policy.title}
                 </h1>
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#64748B]">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#64748B]">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 text-[#4A7B5B]" />
-                    <span>Effective Date: <strong>{formatDateDDMMYYYY(policy.effectiveDate)}</strong></span>
+                    <span>Effective Date: <strong className="text-[#1E293B]">{formatDateDDMMYYYY(policy.effectiveDate)}</strong></span>
                   </div>
-                  <span>•</span>
-                  <span>Brand: <strong>Swayam Admission</strong></span>
+                  <span className="hidden sm:inline">•</span>
+                  <span>Brand: <strong className="text-[#1E293B]">Swayam Admission</strong></span>
                   {policy.publishedAt && (
                     <>
-                      <span>•</span>
-                      <span>Published: {formatDateDDMMYYYY(policy.publishedAt)}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span>Published: <strong className="text-[#1E293B]">{formatDateDDMMYYYY(policy.publishedAt)}</strong></span>
                     </>
                   )}
                 </div>
 
                 {policy.changeSummary && (
-                  <div className="mt-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 text-xs text-[#475569]">
-                    <span className="font-semibold text-[#1E293B]">Revision Notes: </span>
+                  <div className="mt-4 rounded-xl border border-amber-200/90 border-l-4 border-l-amber-500 bg-[#FFFBEB]/80 px-4 py-3 text-xs sm:text-[13px] text-[#78350F]">
+                    <span className="font-bold">Revision Notes: </span>
                     {policy.changeSummary}
                   </div>
                 )}
               </div>
 
-              {/* Sanitize & render HTML body */}
-              <div
-                className="prose prose-slate max-w-none text-[#334155] leading-relaxed prose-headings:text-[#1E293B] prose-headings:font-bold prose-a:text-[#4A7B5B] prose-table:border prose-th:bg-[#F8FAFC] prose-th:p-2.5 prose-td:p-2.5"
-                dangerouslySetInnerHTML={{ __html: policy.content }}
-              />
+              {/* Structured & Formatted Legal Body */}
+              <LegalDocumentRenderer content={policy.content} />
             </div>
           </div>
 

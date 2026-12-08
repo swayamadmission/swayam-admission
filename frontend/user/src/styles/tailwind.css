@@ -118,3 +118,116 @@
   background: rgba(255, 255, 255, 0.88);
   border-color: #4a7b5b;
 }
+
+/* Structured Legal Document HTML Fallback Typography */
+.legal-document-prose {
+  color: #334155;
+  font-size: 15.5px;
+  line-height: 1.8;
+}
+
+.legal-document-prose--compact {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.legal-document-prose h1,
+.legal-document-prose h2 {
+  color: #0f172a;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  margin-top: 2.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.legal-document-prose h1:first-child,
+.legal-document-prose h2:first-child {
+  margin-top: 0;
+}
+
+.legal-document-prose h3 {
+  color: #1e293b;
+  font-size: 17px;
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.legal-document-prose p {
+  margin-bottom: 1rem;
+}
+
+.legal-document-prose strong,
+.legal-document-prose b {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.legal-document-prose ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 1rem 0;
+}
+
+.legal-document-prose ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 1rem 0;
+}
+
+.legal-document-prose li {
+  margin-bottom: 0.55rem;
+  padding-left: 0.25rem;
+}
+
+.legal-document-prose ul li::marker {
+  color: #4a7b5b;
+}
+
+.legal-document-prose ol li::marker {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.legal-document-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(253, 230, 138, 0.9);
+  border-left: 4px solid #f59e0b;
+  background-color: rgba(255, 251, 235, 0.88);
+  color: #78350f;
+  font-size: 14.5px;
+}
+
+.legal-document-prose a {
+  color: #4a7b5b;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-document-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  border: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.legal-document-prose th,
+.legal-document-prose td {
+  border: 1px solid #e2e8f0;
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+}
+
+.legal-document-prose th {
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-weight: 600;
+}
