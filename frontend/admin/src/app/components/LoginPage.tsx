@@ -19,6 +19,7 @@ import {
   KeyRound,
 } from "lucide-react";
 import { authApi, type LoginPayload, type AuthUser } from "../../api/auth.api";
+import { saveAdminSession } from "../../utils/adminSession";
 import { staffOnboardingApi } from "../../api/staff-onboarding.api";
 import { organizationApi } from "../../api/organization.api";
 import { Input } from "./ui/input";
@@ -277,15 +278,11 @@ export default function LoginPage({
         confirmPassword: firstLoginConfirmPassword,
       });
 
-      if (res.data?.accessToken) {
-        localStorage.setItem("swayam_token", res.data.accessToken);
-        if (res.data.refreshToken) {
-          localStorage.setItem("swayam_refresh_token", res.data.refreshToken);
-        }
-      }
-      if (res.data?.user) {
-        localStorage.setItem("user", JSON.stringify(res.data.user));
-      }
+      saveAdminSession({
+        accessToken: res.data?.accessToken,
+        refreshToken: res.data?.refreshToken,
+        user: res.data?.user,
+      });
 
       setFirstLoginSuccess(true);
       toast.success("Permanent password created! Entering workspace...");

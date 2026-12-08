@@ -1,4 +1,10 @@
 import axios, { AxiosError } from "axios";
+import {
+  clearAdminSession,
+  getAdminRefreshToken,
+  getAdminToken,
+  saveAdminSession,
+} from "../utils/adminSession";
 
 const API_URL =
   (import.meta as any).env?.VITE_API_URL ||
@@ -16,9 +22,7 @@ export interface ApiErrorPayload {
 }
 
 export function clearAuthSession() {
-  localStorage.removeItem("swayam_token");
-  localStorage.removeItem("swayam_refresh_token");
-  localStorage.removeItem("user");
+  clearAdminSession({ broadcast: false });
 }
 
 const api = axios.create({
@@ -32,7 +36,7 @@ const api = axios.create({
 // Attach JWT token to every request
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("swayam_token");
+    const token = getAdminToken();
     if (token) {
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
@@ -113,7 +117,7 @@ api.interceptors.response.use(
             break;
           }
 
-          const refreshToken = localStorage.getItem("swayam_refresh_token");
+          const refreshToken = getAdminRefreshToken();
           if (!refreshToken) {
             clearAuthSession();
             window.dispatchEvent(new CustomEvent("swayam:auth-logout"));
@@ -157,13 +161,11 @@ api.interceptors.response.use(
                   throw new Error("No access token returned from refresh service");
                 }
 
-                localStorage.setItem("swayam_token", newAccessToken);
-                if (newRefreshToken) {
-                  localStorage.setItem("swayam_refresh_token", newRefreshToken);
-                }
-                if (res.data?.user) {
-                  localStorage.setItem("user", JSON.stringify(res.data.user));
-                }
+                saveAdminSession({
+                  accessToken: newAccessToken,
+                  refreshToken: newRefreshToken,
+                  user: res.data?.user,
+                });
 
                 api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
                 originalRequest.headers = originalRequest.headers || {};

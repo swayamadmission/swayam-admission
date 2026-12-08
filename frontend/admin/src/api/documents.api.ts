@@ -1,4 +1,5 @@
 import api from "./axios";
+import { getAdminToken } from "../utils/adminSession";
 
 export interface DocumentQueryParams {
   search?: string;
@@ -194,7 +195,7 @@ export const documentsApi = {
     ),
 
   getDocumentUrl: (id: string, mode: "preview" | "download" = "preview") => {
-    const token = localStorage.getItem("swayam_token") || "";
+    const token = getAdminToken() || "";
     const baseUrl = (api.defaults.baseURL || "http://localhost:3000/v1").replace(
       /\/$/,
       "",

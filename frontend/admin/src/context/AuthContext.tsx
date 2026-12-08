@@ -1,5 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { authApi, type AuthUser, type LoginPayload, type SignupPayload } from "../api/auth.api";
+import {
+  clearAdminSession,
+  getAdminRefreshToken,
+  getAdminStoredUser,
+  getAdminToken,
+  saveAdminSession,
+  setAdminStoredUser,
+  subscribeAdminSessionLogout,
+} from "../utils/adminSession";
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -61,31 +70,24 @@ function formatAuthError(err: any, defaultMsg: string): string {
 }
 
 function getInitialUser(): AuthUser | null {
-  try {
-    const token = localStorage.getItem("swayam_token");
-    const storedUser = localStorage.getItem("user");
-    if (token && storedUser) {
-      return JSON.parse(storedUser);
-    }
-  } catch (e) {
-    console.error("[Admin Auth] Failed to parse initial cached user:", e);
-  }
-  return null;
+  const token = getAdminToken();
+  const storedUser = getAdminStoredUser<AuthUser>();
+  return token && storedUser ? storedUser : null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(getInitialUser);
   const [isLoading, setIsLoading] = useState(() => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("swayam_token") : null;
-    const refreshToken = typeof window !== "undefined" ? localStorage.getItem("swayam_refresh_token") : null;
+    const token = getAdminToken();
+    const refreshToken = getAdminRefreshToken();
     return !!(token || refreshToken);
   });
   const [error, setError] = useState<string | null>(null);
 
   // Hydrate user from token on mount
   useEffect(() => {
-    const token = localStorage.getItem("swayam_token");
-    const refreshToken = localStorage.getItem("swayam_refresh_token");
+    const token = getAdminToken();
+    const refreshToken = getAdminRefreshToken();
 
     if (!token && !refreshToken) {
       setIsLoading(false);
@@ -100,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((res) => {
         if (!isMounted) return;
         setUser(res.data);
-        localStorage.setItem("user", JSON.stringify(res.data));
+        setAdminStoredUser(res.data);
       })
       .catch((err: any) => {
         if (!isMounted) return;
@@ -110,9 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // ONLY clear session if server returned a 401 unauthenticated error that could not be refreshed
         if (status === 401 || errorType === "AUTH_ERROR") {
           console.warn("[Admin Auth] Session invalid or expired. Resetting session.");
-          localStorage.removeItem("swayam_token");
-          localStorage.removeItem("swayam_refresh_token");
-          localStorage.removeItem("user");
+          clearAdminSession({ broadcast: false });
           setUser(null);
         } else {
           // Temporary network failure, backend restart, or timeout:
@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await authApi.getMe();
       if (res?.data) {
         setUser(res.data);
-        localStorage.setItem("user", JSON.stringify(res.data));
+        setAdminStoredUser(res.data);
         return res.data;
       }
       return null;
@@ -149,30 +149,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Sync state when token refresh fails globally, storage changes, or permissions refresh event fires
+  // Sync state when token refresh fails globally, logout happens across tabs, or permissions refresh event fires
   useEffect(() => {
     const handleAuthLogout = () => {
       setUser(null);
       setError(null);
     };
 
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "swayam_token" && !e.newValue) {
-        setUser(null);
-      }
-    };
-
     const handleRefreshPermissions = () => {
       refreshUser();
     };
 
+    const unsubscribeBroadcast = subscribeAdminSessionLogout(handleAuthLogout);
     window.addEventListener("swayam:auth-logout", handleAuthLogout);
-    window.addEventListener("storage", handleStorageChange);
     window.addEventListener("swayam:refresh-permissions", handleRefreshPermissions);
 
     return () => {
+      unsubscribeBroadcast();
       window.removeEventListener("swayam:auth-logout", handleAuthLogout);
-      window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("swayam:refresh-permissions", handleRefreshPermissions);
     };
   }, [refreshUser]);
@@ -185,14 +179,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const accessToken = res.data.access_token || res.data.accessToken;
       const refreshToken = res.data.refresh_token || res.data.refreshToken;
 
-      if (accessToken) {
-        localStorage.setItem("swayam_token", accessToken);
-      }
-      if (refreshToken) {
-        localStorage.setItem("swayam_refresh_token", refreshToken);
-      }
+      saveAdminSession({
+        accessToken,
+        refreshToken,
+        user: res.data.user,
+      });
       if (res.data.user) {
-        localStorage.setItem("user", JSON.stringify(res.data.user));
         setUser(res.data.user);
       }
       return true;
@@ -223,11 +215,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    const refreshToken = localStorage.getItem("swayam_refresh_token") || undefined;
+    const refreshToken = getAdminRefreshToken() || undefined;
     authApi.logout(refreshToken).catch(() => {});
-    localStorage.removeItem("swayam_token");
-    localStorage.removeItem("swayam_refresh_token");
-    localStorage.removeItem("user");
+    clearAdminSession({ broadcast: true });
     setUser(null);
     setError(null);
   }, []);
