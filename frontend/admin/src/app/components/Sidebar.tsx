@@ -194,7 +194,14 @@ export default function Sidebar({ currentPage, onPageChange, user, onLogout, mob
       style={{ background: "#FFFFFF", borderRight: "1px solid #F1F5F9" }}
     >
       {/* Logo area */}
-      <div className="flex items-center justify-between px-4 py-4 border-b border-[#F1F5F9]" style={{ minHeight: "64px" }}>
+      <div
+        className={`flex border-b border-[#F1F5F9] ${
+          collapsed
+            ? "flex-col items-center justify-center gap-1.5 px-2 py-2.5"
+            : "items-center justify-between px-4 py-4"
+        }`}
+        style={{ minHeight: "64px" }}
+      >
         {!collapsed && (
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center shrink-0" style={{ background: "#E8F3EC" }}>
@@ -207,11 +214,17 @@ export default function Sidebar({ currentPage, onPageChange, user, onLogout, mob
           </div>
         )}
         {collapsed && (
-          <div className="w-8 h-8 rounded-lg overflow-hidden mx-auto" style={{ background: "#E8F3EC" }}>
-            <img src={saLogo} alt="SA" className="w-full h-full object-contain" />
-          </div>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            title="Swayam Admission — Expand sidebar"
+            className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center shrink-0 hover:ring-2 hover:ring-[#4A7B5B]/25 transition-all"
+            style={{ background: "#E8F3EC" }}
+          >
+            <img src={saLogo} alt="Swayam Admission" className="w-7 h-7 object-contain" />
+          </button>
         )}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {onMobileClose && (
             <button
               onClick={onMobileClose}
@@ -222,7 +235,11 @@ export default function Sidebar({ currentPage, onPageChange, user, onLogout, mob
           )}
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden lg:flex w-7 h-7 items-center justify-center rounded-lg hover:bg-[#F8FAFC] transition-colors text-[#94A3B8]"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`hidden lg:flex items-center justify-center rounded-lg hover:bg-[#F8FAFC] transition-colors text-[#94A3B8] ${
+              collapsed ? "w-9 h-5 bg-[#F8FAFC] hover:bg-[#E8F3EC] hover:text-[#4A7B5B]" : "w-7 h-7"
+            }`}
           >
             {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
