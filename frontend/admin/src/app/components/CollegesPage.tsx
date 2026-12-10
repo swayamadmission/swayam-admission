@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Search, Plus, MapPin, Star, Users, MoreHorizontal, LayoutGrid, Table2, Edit, Download, Upload, CheckCircle2, Clock } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Search, Plus, MapPin, Star, Users, LayoutGrid, Table2, Edit, Download, Upload, ChevronLeft, ChevronRight } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, CollegeQueryParams, College } from "../../api/colleges.api";
 import { organizationApi, StateItem } from "../../api/organization.api";
@@ -16,12 +16,16 @@ const TYPE_COLORS: Record<string, { bg: string, text: string }> = {
   AUTONOMOUS: { bg: "#F3E8FF", text: "#9333EA" }
 };
 
+const PAGE_SIZE = 20;
+
 export default function CollegesPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
   const [view, setView] = useState<"grid" | "table">("grid");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedState, setSelectedState] = useState("All");
+  const [page, setPage] = useState(1);
+  const pageTopRef = useRef<HTMLDivElement | null>(null);
   
   // Modals state
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -32,13 +36,22 @@ export default function CollegesPage() {
   const queryClient = useQueryClient();
   const types = ["All", "GOVERNMENT", "PRIVATE", "DEEMED", "AUTONOMOUS"];
 
+  const isFirstFilterRun = useRef(true);
+  useEffect(() => {
+    if (isFirstFilterRun.current) {
+      isFirstFilterRun.current = false;
+      return;
+    }
+    setPage(1);
+  }, [debouncedSearch, selectedType, selectedState]);
+
   const { data: statesRes } = useQuery({
     queryKey: ["geography_states"],
     queryFn: () => organizationApi.getStates(),
   });
   const statesList: StateItem[] = Array.isArray(statesRes) ? statesRes : (statesRes as any)?.data || [];
 
-  const queryParams: CollegeQueryParams = { limit: 20 };
+  const queryParams: CollegeQueryParams = { page, limit: PAGE_SIZE };
   if (debouncedSearch) queryParams.q = debouncedSearch;
   if (selectedType !== "All") queryParams.ownership = selectedType === "GOVERNMENT" ? "GOVERNMENT" : (selectedType === "PRIVATE" ? "PRIVATE" : undefined);
   if (selectedType === "DEEMED" || selectedType === "AUTONOMOUS") queryParams.type = selectedType;
@@ -71,11 +84,41 @@ export default function CollegesPage() {
 
   const COLLEGES = collegesRes?.data?.data || [];
   const totalColleges = collegesRes?.data?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(totalColleges / PAGE_SIZE));
   const stats = statsRes?.data;
+
+  useEffect(() => {
+    if (!isLoading && totalColleges > 0 && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [isLoading, totalColleges, page, totalPages]);
+
+  const startIndex = totalColleges === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endIndex = Math.min(page * PAGE_SIZE, totalColleges);
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    if (clamped === page) return;
+    setPage(clamped);
+    pageTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const getVisiblePageNumbers = (): number[] => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (page <= 4) {
+      return [1, 2, 3, 4, 5, 6, 7];
+    }
+    if (page >= totalPages - 3) {
+      return Array.from({ length: 7 }, (_, i) => totalPages - 6 + i);
+    }
+    return Array.from({ length: 7 }, (_, i) => page - 3 + i);
+  };
 
   const handleExport = async () => {
     try {
-      const res = await collegesApi.findAll({ ...queryParams, limit: 10000 });
+      const res = await collegesApi.findAll({ ...queryParams, page: 1, limit: 10000 });
       const data = res.data.data;
       if (!data.length) return alert("No data to export");
 
@@ -126,7 +169,7 @@ export default function CollegesPage() {
   };
 
   return (
-    <div className="p-5 lg:p-8 space-y-6" style={{ background: "#F8FAFC", minHeight: "100%" }}>
+    <div ref={pageTopRef} className="p-5 lg:p-8 space-y-6" style={{ background: "#F8FAFC", minHeight: "100%" }}>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -396,6 +439,81 @@ export default function CollegesPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!isLoading && totalColleges > 0 && (
+        <div className="bg-white rounded-2xl border border-[#F1F5F9] px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}>
+          <div className="text-xs text-[#64748B] font-medium">
+            Showing {startIndex}–{endIndex} of {totalColleges} colleges (Page {page} of {totalPages})
+          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1.5 flex-wrap justify-center">
+              <button
+                type="button"
+                onClick={() => handlePageChange(page - 1)}
+                disabled={page === 1}
+                aria-label="Previous page"
+                className="h-8 px-2.5 rounded-xl border border-[#E2E8F0] bg-white flex items-center gap-1 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] hover:border-[#4A7B5B] hover:text-[#4A7B5B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> Prev
+              </button>
+
+              {page > 4 && totalPages > 7 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(1)}
+                    className="h-8 min-w-8 px-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#475569] hover:border-[#4A7B5B] transition-colors"
+                  >
+                    1
+                  </button>
+                  <span className="px-1 text-xs text-[#94A3B8]">...</span>
+                </>
+              )}
+
+              {getVisiblePageNumbers().map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => handlePageChange(p)}
+                  aria-current={page === p ? "page" : undefined}
+                  className="h-8 min-w-8 px-2.5 rounded-xl text-xs font-semibold transition-colors"
+                  style={{
+                    background: page === p ? "#4A7B5B" : "white",
+                    color: page === p ? "white" : "#475569",
+                    border: `1px solid ${page === p ? "#4A7B5B" : "#E2E8F0"}`,
+                  }}
+                >
+                  {p}
+                </button>
+              ))}
+
+              {page < totalPages - 3 && totalPages > 7 && (
+                <>
+                  <span className="px-1 text-xs text-[#94A3B8]">...</span>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(totalPages)}
+                    className="h-8 min-w-8 px-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#475569] hover:border-[#4A7B5B] transition-colors"
+                  >
+                    {totalPages}
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handlePageChange(page + 1)}
+                disabled={page === totalPages}
+                aria-label="Next page"
+                className="h-8 px-2.5 rounded-xl border border-[#E2E8F0] bg-white flex items-center gap-1 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] hover:border-[#4A7B5B] hover:text-[#4A7B5B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Next <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       )}
 

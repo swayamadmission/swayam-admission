@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router";
-import { Search, MapPin, Star, SlidersHorizontal, X, GraduationCap, Scale, Bookmark } from "lucide-react";
+import { Search, MapPin, Star, SlidersHorizontal, X, GraduationCap, Scale, Bookmark, LayoutGrid, Table2, ChevronLeft, ChevronRight } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,13 +17,16 @@ import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 const COURSES_FILTER = ["All Courses","B.Tech","MBA","BCA","MCA","Nursing","Law","BBA","Hotel Management"];
 const TYPES = ["All Types","Government","Private","Deemed"];
 const OWNERSHIPS = ["All Ownerships", "Public", "Private", "Trust"];
+const PAGE_SIZE = 20;
 
 export default function CollegesPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const defaultSearch = searchParams.get("q") || "";
   const defaultState = searchParams.get("state") || "All States";
   const defaultCity = searchParams.get("city") || "";
+  const initialPage = Math.max(1, Number(searchParams.get("page")) || 1);
+  const initialView = searchParams.get("view") === "table" ? "table" : "grid";
 
   const [search, setSearch] = useState(defaultSearch);
   const [stateFilter, setStateFilter] = useState(defaultState);
@@ -33,10 +36,34 @@ export default function CollegesPage() {
   const [ownershipFilter, setOwnershipFilter] = useState("All Ownerships");
   const [hostelRequired, setHostelRequired] = useState(false);
   const [budgetMax, setBudgetMax] = useState<number | "">("");
+  const [view, setView] = useState<"grid" | "table">(initialView);
+  const [page, setPage] = useState<number>(initialPage);
   
   const [showFilters, setShowFilters] = useState(false);
 
   const debouncedSearch = useDebounce(search, 500);
+
+  // Reset to page 1 when search or any filter changes (skip initial mount)
+  const isFirstFilterRun = React.useRef(true);
+  useEffect(() => {
+    if (isFirstFilterRun.current) {
+      isFirstFilterRun.current = false;
+      return;
+    }
+    setPage(1);
+  }, [debouncedSearch, stateFilter, cityFilter, courseFilter, typeFilter, ownershipFilter, hostelRequired, budgetMax]);
+
+  // Keep page & view synced to URL query params for reload / back navigation
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (page > 1) next.set("page", String(page));
+    else next.delete("page");
+    if (view === "table") next.set("view", "table");
+    else next.delete("view");
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [page, view, searchParams, setSearchParams]);
 
   const { data: dbStates = [] } = useQuery({
     queryKey: ["geography_states"],
@@ -44,7 +71,7 @@ export default function CollegesPage() {
   });
   const stateOptions = ["All States", ...dbStates.map((s) => s.name)];
 
-  const queryParams: CollegeQueryParams = {};
+  const queryParams: CollegeQueryParams = { page, limit: PAGE_SIZE };
   if (debouncedSearch) queryParams.q = debouncedSearch;
   if (stateFilter !== "All States") queryParams.state = stateFilter;
   if (cityFilter) queryParams.city = cityFilter;
@@ -59,6 +86,37 @@ export default function CollegesPage() {
   });
 
   const filtered = collegesRes?.data?.data || [];
+  const totalColleges = collegesRes?.data?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(totalColleges / PAGE_SIZE));
+
+  useEffect(() => {
+    if (!isLoading && totalColleges > 0 && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [isLoading, totalColleges, page, totalPages]);
+
+  const startIndex = totalColleges === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endIndex = Math.min(page * PAGE_SIZE, totalColleges);
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    if (clamped === page) return;
+    setPage(clamped);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const getVisiblePageNumbers = (): number[] => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (page <= 4) {
+      return [1, 2, 3, 4, 5, 6, 7];
+    }
+    if (page >= totalPages - 3) {
+      return Array.from({ length: 7 }, (_, i) => totalPages - 6 + i);
+    }
+    return Array.from({ length: 7 }, (_, i) => page - 3 + i);
+  };
 
   const hasFilters = stateFilter !== "All States" || cityFilter !== "" || courseFilter !== "All Courses" || typeFilter !== "All Types" || ownershipFilter !== "All Ownerships" || hostelRequired || budgetMax !== "";
 
@@ -146,18 +204,52 @@ export default function CollegesPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {/* Search bar */}
-        <div className="flex gap-3 mb-5">
-          <div className="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3">
+        {/* Search bar & View Toggle */}
+        <div className="flex flex-wrap sm:flex-nowrap gap-3 mb-5 items-center">
+          <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3">
             <Search size={16} className="text-gray-400 shrink-0"/>
             <input type="text" placeholder="Search colleges by name or city..." value={search} onChange={e=>setSearch(e.target.value)}
               className="flex-1 bg-transparent border-none outline-none text-sm text-gray-700 placeholder:text-gray-400"/>
           </div>
           <button onClick={()=>setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm transition-colors ${showFilters?"bg-[#4A7B5B] text-white border-[#4A7B5B]":"bg-white border-gray-200 text-gray-700 hover:border-[#4A7B5B]"}`}
+            className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm transition-colors shrink-0 ${showFilters?"bg-[#4A7B5B] text-white border-[#4A7B5B]":"bg-white border-gray-200 text-gray-700 hover:border-[#4A7B5B]"}`}
             style={{fontWeight:600}}>
             <SlidersHorizontal size={15}/> Filters {hasFilters && <span className="w-1.5 h-1.5 rounded-full bg-[#F0AE1A]"/>}
           </button>
+          <div
+            role="group"
+            aria-label="College view mode"
+            className="flex items-center bg-[#F1F5F9] rounded-xl p-1 border border-gray-200/70 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setView("grid")}
+              title="Grid View"
+              aria-label="Grid View"
+              aria-pressed={view === "grid"}
+              className={`flex items-center justify-center w-9 h-8 rounded-lg transition-all ${
+                view === "grid"
+                  ? "bg-white text-[#4A7B5B] shadow-xs ring-1 ring-gray-200/80"
+                  : "text-[#94A3B8] hover:text-gray-700"
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("table")}
+              title="Table View"
+              aria-label="Table View"
+              aria-pressed={view === "table"}
+              className={`flex items-center justify-center w-9 h-8 rounded-lg transition-all ${
+                view === "table"
+                  ? "bg-white text-[#4A7B5B] shadow-xs ring-1 ring-gray-200/80"
+                  : "text-[#94A3B8] hover:text-gray-700"
+              }`}
+            >
+              <Table2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Filter panel */}
@@ -212,14 +304,27 @@ export default function CollegesPage() {
           </div>
         )}
 
-        <p className="mb-5" style={{fontSize:"13px",color:"#94a3b8"}}>
-          {isLoading ? <Skeleton className="h-4 w-32 inline-block align-middle rounded" /> : `${collegesRes?.data?.total || 0} colleges found`}
-        </p>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <p style={{fontSize:"13px",color:"#94a3b8"}}>
+            {isLoading ? (
+              <Skeleton className="h-4 w-44 inline-block align-middle rounded" />
+            ) : totalColleges > 0 ? (
+              `Showing ${startIndex}–${endIndex} of ${totalColleges} colleges`
+            ) : (
+              "0 colleges found"
+            )}
+          </p>
+          {!isLoading && totalPages > 1 && (
+            <span className="text-xs font-medium text-[#64748B]">
+              Page {page} of {totalPages}
+            </span>
+          )}
+        </div>
 
-        {/* College cards */}
+        {/* College cards / table */}
         {isLoading ? (
           <CollegeCardGridSkeleton count={6} />
-        ) : (
+        ) : view === "grid" ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((c) => {
             const accreditations = getCollegeAccreditations(c);
@@ -315,12 +420,234 @@ export default function CollegesPage() {
             );
           })}
         </div>
-        )}
+        ) : filtered.length > 0 ? (
+        <div className="bg-white rounded-2xl border border-[#F1F5F9] overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: "1px solid #F1F5F9", background: "#FAFAFA" }}>
+                  {["College", "Location", "Type", "Accreditations", "Courses", "Rating", "Actions"].map((h) => (
+                    <th key={h} className="text-left px-4 sm:px-5 py-3 text-xs font-semibold text-[#94A3B8] uppercase tracking-wide whitespace-nowrap">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((c, idx) => {
+                  const accreditations = getCollegeAccreditations(c);
+                  const isGov = (c.ownership || c.type || "").toUpperCase() === "GOVERNMENT";
+                  const typeLabel = (c.ownership || c.type || "PRIVATE").toUpperCase();
+                  return (
+                    <tr
+                      key={c.id}
+                      onClick={() => navigate(`/colleges/${c.id}`)}
+                      className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                      style={{ borderBottom: idx < filtered.length - 1 ? "1px solid #F1F5F9" : "none" }}
+                    >
+                      <td className="px-4 sm:px-5 py-3.5 min-w-[230px]">
+                        <div className="flex items-center gap-3">
+                          {c.logo ? (
+                            <img
+                              src={c.logo}
+                              alt={`${c.name} logo`}
+                              className="w-9 h-9 rounded-lg border border-[#E2E8F0] object-contain bg-white shrink-0 p-0.5"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#E8F3EC] text-[#4A7B5B] font-bold text-xs flex items-center justify-center shrink-0">
+                              {c.name ? c.name.charAt(0).toUpperCase() : "C"}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[#4A7B5B] line-clamp-1">{c.name}</div>
+                            <div className="text-xs text-[#94A3B8] line-clamp-1">{c.university || "Recognized Institution"}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 text-xs sm:text-sm text-[#475569] whitespace-nowrap">
+                        {c.city}, {c.state}
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+                        <span
+                          className="text-[10px] px-2.5 py-0.5 rounded-full font-semibold"
+                          style={{
+                            background: isGov ? "#DBEAFE" : "#FEF3C7",
+                            color: isGov ? "#2563EB" : "#D97706",
+                          }}
+                        >
+                          {typeLabel}
+                        </span>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 min-w-[140px]">
+                        <div className="flex flex-wrap gap-1">
+                          {accreditations.length > 0 ? (
+                            accreditations.map((a) => (
+                              <span
+                                key={a}
+                                className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569] text-[10px] font-semibold"
+                              >
+                                {a}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs text-[#94A3B8]">—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 min-w-[160px]">
+                        <div className="flex flex-wrap gap-1">
+                          {c.courses && c.courses.length > 0 ? (
+                            <>
+                              {c.courses.slice(0, 2).map((co: any) => (
+                                <span
+                                  key={co.id || co.name}
+                                  className="px-2 py-0.5 rounded-md bg-[#E8F3EC] text-[#4A7B5B] text-[10px] font-medium"
+                                >
+                                  {co.name}
+                                </span>
+                              ))}
+                              {c.courses.length > 2 && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-[#F1F5F9] text-[#94A3B8] text-[10px]">
+                                  +{c.courses.length - 2}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-xs text-[#94A3B8]">—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <Star size={12} className="fill-[#F0AE1A] text-[#F0AE1A]" />
+                          <span className="text-xs font-bold text-[#4A7B5B]">{c.ranking || 4.5}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleSave(e, c.id)}
+                            disabled={savingCollegeId === c.id}
+                            title={savedIds.includes(c.id) ? "Saved to shortlist" : "Save to shortlist"}
+                            className={`p-1.5 rounded-lg border transition-colors ${
+                              savedIds.includes(c.id)
+                                ? "bg-[#4A7B5B] border-[#4A7B5B] text-white"
+                                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#4A7B5B]"
+                            }`}
+                          >
+                            <Bookmark size={13} className={savedIds.includes(c.id) ? "fill-white" : ""} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => toggleCompare(e, c.id, c.name)}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                              compareList.find((item) => item.id === c.id)
+                                ? "bg-[#F0AE1A] border-[#F0AE1A] text-white"
+                                : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#F0AE1A]"
+                            }`}
+                          >
+                            {compareList.find((item) => item.id === c.id) ? "Comparing" : "+ Compare"}
+                          </button>
+                          <Link
+                            to={`/colleges/${c.id}`}
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#E8F3EC] text-[#4A7B5B] hover:bg-[#d8ebd2] transition-colors"
+                          >
+                            View
+                          </Link>
+                          <Link
+                            to="/apply-now"
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#4A7B5B] text-white hover:bg-[#3d6b4d] transition-colors"
+                          >
+                            Apply
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ) : null}
 
         {!isLoading && filtered.length === 0 && (
           <div className="text-center py-20">
             <GraduationCap size={44} className="text-gray-300 mx-auto mb-3"/>
             <p style={{fontSize:"16px",color:"#94a3b8"}}>No colleges found. Try adjusting your search or filters.</p>
+          </div>
+        )}
+
+        {/* Bottom Pagination */}
+        {!isLoading && totalPages > 1 && (
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-gray-200/80">
+            <p className="text-xs text-[#64748B] font-medium">
+              Showing {startIndex}–{endIndex} of {totalColleges} colleges (Page {page} of {totalPages})
+            </p>
+            <div className="flex items-center gap-1.5 flex-wrap justify-center">
+              <button
+                type="button"
+                onClick={() => handlePageChange(page - 1)}
+                disabled={page === 1}
+                aria-label="Previous page"
+                className="h-9 px-3 rounded-xl border border-gray-200 bg-white flex items-center gap-1 text-xs font-semibold text-gray-600 hover:border-[#4A7B5B] hover:text-[#4A7B5B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" /> Prev
+              </button>
+
+              {page > 4 && totalPages > 7 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(1)}
+                    className="h-9 min-w-9 px-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-[#4A7B5B] transition-colors"
+                  >
+                    1
+                  </button>
+                  <span className="px-1 text-xs text-gray-400">...</span>
+                </>
+              )}
+
+              {getVisiblePageNumbers().map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => handlePageChange(p)}
+                  aria-current={page === p ? "page" : undefined}
+                  className={`h-9 min-w-9 px-3 rounded-xl text-xs font-bold transition-colors border ${
+                    page === p
+                      ? "bg-[#4A7B5B] text-white border-[#4A7B5B] shadow-xs"
+                      : "bg-white text-gray-700 border-gray-200 hover:border-[#4A7B5B] hover:text-[#4A7B5B]"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+
+              {page < totalPages - 3 && totalPages > 7 && (
+                <>
+                  <span className="px-1 text-xs text-gray-400">...</span>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(totalPages)}
+                    className="h-9 min-w-9 px-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-[#4A7B5B] transition-colors"
+                  >
+                    {totalPages}
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handlePageChange(page + 1)}
+                disabled={page === totalPages}
+                aria-label="Next page"
+                className="h-9 px-3 rounded-xl border border-gray-200 bg-white flex items-center gap-1 text-xs font-semibold text-gray-600 hover:border-[#4A7B5B] hover:text-[#4A7B5B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
       </div>
