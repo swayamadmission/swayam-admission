@@ -252,18 +252,38 @@ export class CollegesService {
   }
 
   async compareColleges(ids: string[]) {
+    const cleanIds = Array.from(new Set((ids || []).map((id) => id?.trim()).filter(Boolean)));
+    if (cleanIds.length === 0) {
+      return [];
+    }
+
     const colleges = await this.prisma.college.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: cleanIds } },
       include: {
+        stateRelation: { select: { id: true, name: true, code: true } },
+        districtRelation: { select: { id: true, name: true, code: true } },
         courses: {
+          where: { status: 'PUBLISHED' },
           include: {
             branches: true,
+          },
+          orderBy: { totalFees: 'asc' },
+        },
+        _count: {
+          select: {
+            courses: true,
+            reviews: true,
+            gallery: true,
+            StudyMaterial: true,
           },
         },
       },
     });
 
-    return colleges.map((c) => ({
+    const byId = new Map(colleges.map((c) => [c.id, c]));
+    const ordered = cleanIds.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+    return ordered.map((c) => ({
       ...c,
       availabilityDisclaimer: 'Availability subject to college confirmation.',
     }));
