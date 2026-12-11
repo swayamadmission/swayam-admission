@@ -225,6 +225,8 @@ export class CoursesService {
     educationLevel?: string;
     stream?: string;
     entryType?: string;
+    feeRange?: string;
+    duration?: string;
     sortBy?: string;
     sortOrder?: string;
   }) {
@@ -242,6 +244,8 @@ export class CoursesService {
       educationLevel,
       stream,
       entryType,
+      feeRange,
+      duration,
       sortBy = 'createdAt',
       sortOrder = 'desc',
     } = filters;
@@ -266,7 +270,28 @@ export class CoursesService {
       ];
     }
 
-    if (category) where.category = category as CourseCategory;
+    const addAndCondition = (cond: Prisma.CourseWhereInput) => {
+      if (Array.isArray(where.AND)) {
+        where.AND.push(cond);
+      } else if (where.AND) {
+        where.AND = [where.AND, cond];
+      } else {
+        where.AND = [cond];
+      }
+    };
+
+    if (category) {
+      const categoryCond = this.buildSectionCategoryFilter(category);
+      if (categoryCond) addAndCondition(categoryCond);
+    }
+    if (feeRange) {
+      const feeCond = this.buildFeeRangeFilter(feeRange);
+      if (feeCond) addAndCondition(feeCond);
+    }
+    if (duration) {
+      const durationCond = this.buildDurationFilter(duration);
+      if (durationCond) addAndCondition(durationCond);
+    }
     if (level) where.level = level as CourseLevel;
     if (mode) where.mode = mode as CourseMode;
     if (collegeId) where.collegeId = collegeId;
@@ -392,6 +417,184 @@ export class CoursesService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  private buildSectionCategoryFilter(rawCategory: string): Prisma.CourseWhereInput | null {
+    const key = rawCategory.trim().toUpperCase();
+    if (!key || key === 'ALL') return null;
+
+    const validEnums = new Set<string>(Object.values(CourseCategory));
+    const orList: Prisma.CourseWhereInput[] = [];
+
+    const addNameKeywords = (keywords: string[]) => {
+      for (const kw of keywords) {
+        orList.push({ name: { contains: kw, mode: 'insensitive' } });
+        orList.push({ specialization: { contains: kw, mode: 'insensitive' } });
+      }
+    };
+
+    if (validEnums.has(key)) {
+      orList.push({ category: key as CourseCategory });
+    }
+
+    switch (key) {
+      case 'ENGINEERING':
+        addNameKeywords([
+          'B.Tech',
+          'B.E.',
+          'B.E ',
+          'M.Tech',
+          'M.E.',
+          'Engineering',
+          'Technology',
+          'B.Arch',
+          'M.Arch',
+          'B.S. (Research)',
+        ]);
+        break;
+      case 'MANAGEMENT':
+        addNameKeywords([
+          'MBA',
+          'BBA',
+          'PGDM',
+          'PGP',
+          'Management',
+          'Business Administration',
+          'BBM',
+          'BMS',
+        ]);
+        break;
+      case 'LAW':
+        addNameKeywords(['LL.B', 'LLB', 'LL.M', 'LLM', 'Law', 'Legal', 'Juris']);
+        break;
+      case 'MEDICAL':
+        orList.push({ category: CourseCategory.PHARMACY });
+        orList.push({ category: CourseCategory.NURSING });
+        addNameKeywords([
+          'MBBS',
+          'BDS',
+          'MDS',
+          'BAMS',
+          'BHMS',
+          'BUMS',
+          'MD ',
+          'MD(',
+          'Doctor of Medicine',
+          'Medical',
+          'Medicine',
+          'Nursing',
+          'Pharm',
+          'Physiotherapy',
+          'BPT',
+          'MPT',
+          'Paramedical',
+          'DMLT',
+          'BMLT',
+        ]);
+        break;
+      case 'HOSPITALITY':
+      case 'HOTEL_MANAGEMENT':
+        orList.push({ category: CourseCategory.HOTEL_MANAGEMENT });
+        addNameKeywords([
+          'Hotel',
+          'Hospitality',
+          'Culinary',
+          'Catering',
+          'BHM',
+          'BHMCT',
+          'MHM',
+          'Tourism',
+        ]);
+        break;
+      case 'POLYTECHNIC':
+        orList.push({ level: CourseLevel.DIPLOMA });
+        addNameKeywords(['Polytechnic', 'Diploma']);
+        break;
+      case 'COMPUTER_APPLICATIONS':
+        addNameKeywords(['BCA', 'MCA', 'Computer Application', 'Data Science', 'Cyber']);
+        break;
+      case 'COMMERCE':
+        addNameKeywords(['B.Com', 'M.Com', 'Commerce', 'Accounting', 'Finance']);
+        break;
+      case 'ARTS':
+        addNameKeywords(['B.A.', 'BA ', 'M.A.', 'MA ', 'Arts', 'Humanities', 'English', 'Economics', 'Psychology']);
+        break;
+      case 'SCIENCE':
+        addNameKeywords(['B.Sc', 'M.Sc', 'B.S.', 'Science', 'Physics', 'Chemistry', 'Biotech']);
+        break;
+      default:
+        break;
+    }
+
+    if (orList.length === 0) return null;
+    return { OR: orList };
+  }
+
+  private buildFeeRangeFilter(rawFeeRange: string): Prisma.CourseWhereInput | null {
+    const normalized = rawFeeRange.trim().toLowerCase();
+    if (!normalized || normalized === 'all fees') return null;
+    if (normalized.includes('under') && normalized.includes('1')) {
+      return { totalFees: { gt: 0, lt: 100000 } };
+    }
+    if (normalized.includes('1l') && normalized.includes('3l')) {
+      return { totalFees: { gte: 100000, lte: 300000 } };
+    }
+    if (normalized.includes('3l') && normalized.includes('5l')) {
+      return { totalFees: { gt: 300000, lte: 500000 } };
+    }
+    if (normalized.includes('above') || normalized.includes('5l+')) {
+      return { totalFees: { gt: 500000 } };
+    }
+    return null;
+  }
+
+  private buildDurationFilter(rawDuration: string): Prisma.CourseWhereInput | null {
+    const normalized = rawDuration.trim().toLowerCase();
+    if (!normalized || normalized === 'all duration') return null;
+
+    if (normalized.startsWith('1 ')) {
+      return {
+        OR: [
+          { duration: { equals: '1' } },
+          { duration: { startsWith: '1 ', mode: 'insensitive' } },
+          { duration: { startsWith: '1y', mode: 'insensitive' } },
+          { duration: { contains: '12 month', mode: 'insensitive' } },
+        ],
+      };
+    }
+    if (normalized.startsWith('2 ')) {
+      return {
+        OR: [
+          { duration: { equals: '2' } },
+          { duration: { startsWith: '2 ', mode: 'insensitive' } },
+          { duration: { startsWith: '2y', mode: 'insensitive' } },
+          { duration: { contains: '24 month', mode: 'insensitive' } },
+        ],
+      };
+    }
+    if (normalized.startsWith('3 ')) {
+      return {
+        OR: [
+          { duration: { equals: '3' } },
+          { duration: { startsWith: '3 ', mode: 'insensitive' } },
+          { duration: { startsWith: '3y', mode: 'insensitive' } },
+          { duration: { contains: '36 month', mode: 'insensitive' } },
+        ],
+      };
+    }
+    if (normalized.startsWith('4')) {
+      return {
+        OR: [
+          { duration: { equals: '4' } },
+          { duration: { equals: '5' } },
+          { duration: { equals: '6' } },
+          { duration: { startsWith: '4', mode: 'insensitive' } },
+          { duration: { startsWith: '5', mode: 'insensitive' } },
+          { duration: { startsWith: '6', mode: 'insensitive' } },
+        ],
+      };
+    }
+    return null;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

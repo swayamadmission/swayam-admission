@@ -275,6 +275,14 @@ export class CourseQueryDto {
 
   @IsOptional()
   @IsString()
+  feeRange?: string;
+
+  @IsOptional()
+  @IsString()
+  duration?: string;
+
+  @IsOptional()
+  @IsString()
   sortBy?: string;
 
   @IsOptional()

@@ -245,6 +245,8 @@ function parseQueryFilters(query: CourseQueryDto) {
     educationLevel: query.educationLevel,
     stream: query.stream,
     entryType: query.entryType,
+    feeRange: query.feeRange,
+    duration: query.duration,
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,
   };
