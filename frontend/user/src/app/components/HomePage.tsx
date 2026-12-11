@@ -24,6 +24,7 @@ import { studyMaterialsApi, resolveThumbnailUrl } from "../../api/study-material
 import { testimonialsApi } from "../../api/testimonials.api";
 import { reviewsRankingApi } from "../../api/reviews-ranking.api";
 import { formatIndianDate } from "../../utils/date.utils";
+import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 import { LiquidGlassSearchBar } from "./LiquidGlassSearchBar";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 import {
@@ -800,6 +801,8 @@ export default function HomePage() {
                   : null;
 
                 const locationStr = [c.city, c.state].filter(Boolean).join(", ") || (c.state || "India");
+                const accreditations = getCollegeAccreditations(c);
+                const collegeTypeLabel = c.ownership === "GOVERNMENT" && (!c.type || c.type === "PRIVATE") ? "Government" : (c.type || c.ownership || "College");
 
                 return (
                   <Link
@@ -817,18 +820,34 @@ export default function HomePage() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
 
-                        <div className="absolute top-3 left-3 flex gap-1 z-10">
+                        <div className="absolute top-3 left-3 flex gap-1 flex-wrap z-10">
                           {c.featured && (
                             <span className="px-2.5 py-0.5 bg-[#4A7B5B] rounded-full text-white font-bold flex items-center gap-1 shadow-xs" style={{fontSize:"9px"}}>
                               Featured
                             </span>
                           )}
-                        </div>
-                        <div className="absolute top-3 right-3 flex gap-1 flex-wrap justify-end z-10">
-                          <span className="px-2 py-0.5 bg-white/95 backdrop-blur-xs rounded-full text-gray-700 shadow-xs capitalize" style={{fontSize:"9px",fontWeight:600}}>
-                            {c.type || c.ownership || "College"}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-white capitalize shadow-xs ${
+                              String(collegeTypeLabel).toUpperCase() === "GOVERNMENT" ? "bg-[#4A7B5B]" : "bg-[#3B82F6]"
+                            }`}
+                            style={{ fontSize: "9px", fontWeight: 600 }}
+                          >
+                            {collegeTypeLabel}
                           </span>
                         </div>
+                        {accreditations.length > 0 && (
+                          <div className="absolute top-3 right-3 left-28 flex gap-1 flex-wrap justify-end items-start z-10">
+                            {accreditations.map((a) => (
+                              <span
+                                key={a}
+                                className="px-2 py-0.5 bg-white/95 backdrop-blur-[2px] rounded-full text-gray-800 shadow-xs leading-tight"
+                                style={{ fontSize: "9px", fontWeight: 600 }}
+                              >
+                                {a}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {/* Card Content with Logo + Name + Course Pills */}

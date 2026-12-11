@@ -1,7 +1,8 @@
 export interface AccreditationSource {
-  approvals?: string[] | null;
+  approvals?: string[] | string | null;
   accreditation?: string | null;
   naacGrade?: string | null;
+  nirfRanking?: number | null;
 }
 
 function normalizeToken(value: string): string {
@@ -10,7 +11,7 @@ function normalizeToken(value: string): string {
 
 /**
  * Collects all distinct accreditations and statutory approvals for a college
- * from `approvals`, `accreditation`, and `naacGrade` without truncation.
+ * from `approvals`, `accreditation`, `naacGrade`, and `nirfRanking` without truncation.
  */
 export function getCollegeAccreditations(college: AccreditationSource): string[] {
   const items: string[] = [];
@@ -29,6 +30,10 @@ export function getCollegeAccreditations(college: AccreditationSource): string[]
     for (const approval of college.approvals) {
       pushUnique(approval);
     }
+  } else if (typeof college.approvals === "string" && college.approvals.trim()) {
+    for (const part of college.approvals.split(/[,;|]+/)) {
+      pushUnique(part);
+    }
   }
 
   if (typeof college.accreditation === "string" && college.accreditation.trim()) {
@@ -46,6 +51,13 @@ export function getCollegeAccreditations(college: AccreditationSource): string[]
     });
     if (!alreadyHasNaacGrade) {
       pushUnique(naacLabel);
+    }
+  }
+
+  if (college.nirfRanking !== undefined && college.nirfRanking !== null && Number(college.nirfRanking) > 0) {
+    const alreadyHasNirf = items.some((existing) => existing.toLowerCase().includes("nirf"));
+    if (!alreadyHasNirf) {
+      pushUnique(`NIRF #${college.nirfRanking}`);
     }
   }
 

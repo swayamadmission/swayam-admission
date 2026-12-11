@@ -937,6 +937,16 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         />
                       </div>
                       <div className="sm:col-span-3">
+                        <label className="block font-semibold text-gray-700 mb-1">Accreditations (Comma Separated)</label>
+                        <input
+                          name="accreditation"
+                          value={formData.accreditation || ""}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                          placeholder="NAAC A++, NIRF Ranked, NBA"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
                         <label className="block font-semibold text-gray-700 mb-1">Approvals (Comma Separated)</label>
                         <input
                           value={formData.approvals?.join(", ") || ""}

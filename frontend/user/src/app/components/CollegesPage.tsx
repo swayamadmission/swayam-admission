@@ -334,7 +334,21 @@ export default function CollegesPage() {
                 <ImageWithFallback src={c.banner || c.img || "https://images.unsplash.com/photo-1680084521816-cc1ad0433ceb?w=400&q=80"} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"/>
                 <div className="absolute top-3 left-3">
-                  <span className={`px-2 py-0.5 rounded-full text-white ${c.type==="Government"?"bg-[#4A7B5B]":"bg-[#3B82F6]"}`} style={{fontSize:"9px",fontWeight:600}}>{c.type}</span>
+                  {(() => {
+                    const displayType =
+                      c.ownership === "GOVERNMENT" && (!c.type || c.type === "PRIVATE")
+                        ? "GOVERNMENT"
+                        : (c.type || c.ownership || "PRIVATE");
+                    const isGov = String(displayType).toUpperCase() === "GOVERNMENT";
+                    return (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-white uppercase ${isGov ? "bg-[#4A7B5B]" : "bg-[#3B82F6]"}`}
+                        style={{ fontSize: "9px", fontWeight: 600 }}
+                      >
+                        {displayType}
+                      </span>
+                    );
+                  })()}
                 </div>
                 {accreditations.length > 0 && (
                   <div className="absolute top-3 right-3 left-24 flex gap-1 flex-wrap justify-end items-start">

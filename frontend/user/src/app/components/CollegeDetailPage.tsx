@@ -348,16 +348,11 @@ export default function CollegeDetailPage() {
                       {apiCollege.ownership}
                     </span>
                   )}
-                  {apiCollege.naacGrade && (
-                    <span className="px-2.5 py-0.5 rounded-full text-white bg-[#F0AE1A]" style={{ fontSize: "11px", fontWeight: 700 }}>
-                      NAAC {apiCollege.naacGrade}
+                  {getCollegeAccreditations(apiCollege).map((acc) => (
+                    <span key={acc} className="px-2.5 py-0.5 rounded-full text-slate-800 bg-white/95 font-bold shadow-xs" style={{ fontSize: "10px" }}>
+                      {acc}
                     </span>
-                  )}
-                  {apiCollege.nirfRanking && (
-                    <span className="px-2.5 py-0.5 rounded-full text-slate-900 bg-white/95 font-bold" style={{ fontSize: "11px" }}>
-                      #{apiCollege.nirfRanking} NIRF
-                    </span>
-                  )}
+                  ))}
                   {matchData?.matchScore && (
                     <span
                       style={{ background: ZIAF_GRADIENT, fontSize: "11px", fontWeight: 800 }}

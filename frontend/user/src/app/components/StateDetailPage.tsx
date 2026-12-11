@@ -15,6 +15,7 @@ import { geographyApi } from "../../api/geography.api";
 import { scholarshipsApi, Scholarship } from "../../api/scholarships.api";
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
+import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 import {
   CollegeCardGridSkeleton,
   CompactListSkeleton,
@@ -367,6 +368,7 @@ export default function StateDetailPage() {
                   const feeDisplay = c.totalFees ? `₹${(c.totalFees / 100000).toFixed(1)}L/yr` : "Affordable";
                   const collegeType = c.ownership === "GOVERNMENT" ? "Government" : (c.type || "Private");
 
+                  const accreditations = getCollegeAccreditations(c);
                   return (
                     <div key={c.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden flex hover:shadow-sm transition-all group">
                       <div className="w-24 sm:w-36 h-28 sm:h-36 shrink-0 overflow-hidden relative">
@@ -376,6 +378,19 @@ export default function StateDetailPage() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                         />
                         <div className="absolute inset-0 bg-black/10" />
+                        {accreditations.length > 0 && (
+                          <div className="absolute top-1.5 right-1.5 left-1.5 flex gap-1 flex-wrap justify-end">
+                            {accreditations.map((a) => (
+                              <span
+                                key={a}
+                                className="px-1.5 py-0.5 bg-white/95 rounded-full text-gray-800 shadow-xs leading-tight"
+                                style={{ fontSize: "8px", fontWeight: 600 }}
+                              >
+                                {a}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="flex-1 p-4 min-w-0 flex flex-col justify-between">
                         <div>

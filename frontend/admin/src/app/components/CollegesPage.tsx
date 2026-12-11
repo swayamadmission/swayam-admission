@@ -8,6 +8,7 @@ import CollegeFormModal from "./CollegeFormModal";
 import CollegeDetailDrawer from "./CollegeDetailDrawer";
 import BulkCollegeUploadModal from "./BulkCollegeUploadModal";
 import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
+import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 
 const TYPE_COLORS: Record<string, { bg: string, text: string }> = {
   GOVERNMENT: { bg: "#DBEAFE", text: "#2563EB" },
@@ -320,15 +321,15 @@ export default function CollegesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 mb-3">
+                  <div className="flex items-center gap-1.5 flex-wrap mb-3">
                     <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: typeConf.bg, color: typeConf.text }}>
                       {typeKey}
                     </span>
-                    {college.naacGrade && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "#F1F5F9", color: "#64748B" }}>
-                        NAAC {college.naacGrade}
+                    {getCollegeAccreditations(college).map((acc) => (
+                      <span key={acc} className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: "#F1F5F9", color: "#475569" }}>
+                        {acc}
                       </span>
-                    )}
+                    ))}
                   </div>
 
                   {/* Courses */}
