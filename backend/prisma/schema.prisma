@@ -431,7 +431,8 @@ model Application {
   applicationId         String                     @unique
   userId                String
   collegeId             String?
-  courseId              String
+  courseId              String?
+  courseMasterId        String?
   counselorId           String?
   status                ApplicationStatus          @default(NEW)
   remarks               String?
@@ -479,7 +480,8 @@ model Application {
   approvedBy            User?                      @relation("Application_approvedByIdToUser", fields: [approvedById], references: [id])
   rejectedBy            User?                      @relation("Application_rejectedByIdToUser", fields: [rejectedById], references: [id])
   offering              CollegeOffering?           @relation(fields: [offeringId], references: [id], onDelete: SetNull)
-  course                Course                     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course                Course?                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseMaster          CourseMaster?              @relation(fields: [courseMasterId], references: [id], onDelete: SetNull)
   branch                CourseBranch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
   user                  User                       @relation("Application_userIdToUser", fields: [userId], references: [id], onDelete: Cascade)
   timeline              ApplicationTimeline[]
@@ -503,6 +505,7 @@ model Application {
   @@index([counselorId])
   @@index([reviewerId])
   @@index([offeringId])
+  @@index([courseMasterId])
   @@index([status, paymentStatus])
 }
 
@@ -987,6 +990,9 @@ model College {
   invoices               Invoice[]
   receipts               Receipt[]
   reconciliations        PaymentReconciliation[]
+  courseAnnualMetrics    CourseAnnualMetric[]
+  courseRecommendedLinks CourseRecommendedCollege[]
+  courseMasterRequests   CourseMasterRequest[]
 
   @@index([nirfRanking])
   @@index([ownership, type])
@@ -1553,8 +1559,16 @@ model CounselorProfile {
 model Course {
   id                     String                    @id @default(cuid())
   collegeId              String
+  courseMasterId         String?
   name                   String
   slug                   String                    @unique
+  campus                 String?
+  academicSession        String?
+  programCode            String?
+  cutoffInfo             String?
+  admissionDates         Json?
+  placementStats         Json?
+  outcomeEvidenceUrl     String?
   category               CourseCategory            @default(OTHER)
   level                  CourseLevel               @default(UG)
   duration               String
@@ -1587,6 +1601,7 @@ model Course {
   Blog                   Blog[]
   careers                CareerCourse[]
   college                College                   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  courseMaster           CourseMaster?             @relation(fields: [courseMasterId], references: [id], onDelete: SetNull)
   exams                  CourseExam[]
   documents              Document[]
   DocumentRequirement    DocumentRequirement[]
@@ -1607,6 +1622,7 @@ model Course {
 
   @@index([category, level])
   @@index([collegeId, status])
+  @@index([courseMasterId, status])
   @@index([slug])
   @@index([status, featured])
 }
@@ -4205,6 +4221,10 @@ model User {
   History_changedByIdToUser                                   EmployeeRoleHistory[]      @relation("History_changedByIdToUser")
   AccessScope_userIdToUser                                    AccessScope[]              @relation("AccessScope_userIdToUser")
   AccessScope_grantedByIdToUser                               AccessScope[]              @relation("AccessScope_grantedByIdToUser")
+  verifiedCourseMetrics                                       CourseAnnualMetric[]       @relation("CourseMetric_verifiedBy")
+  verifiedCourseSources                                       CourseDataSource[]         @relation("CourseSource_verifiedBy")
+  requestedCourseMasters                                      CourseMasterRequest[]      @relation("CourseMasterRequest_requestedBy")
+  reviewedCourseMasters                                       CourseMasterRequest[]      @relation("CourseMasterRequest_reviewedBy")
 
   @@index([assignedCounselorId])
   @@index([departmentId])
@@ -4959,6 +4979,22 @@ enum SavedAudienceStatus {
   ARCHIVED
 }
 
+enum CourseVerificationStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  VERIFIED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum CourseMetricScope {
+  INDIA
+  STATE
+  INSTITUTION
+  COMBINED
+}
+
 model SavedAudience {
   id                     String                 @id @default(cuid())
   name                   String
@@ -5109,6 +5145,7 @@ model CollegeOffering {
   id                  String             @id @default(cuid())
   collegeId           String
   courseId            String
+  courseMasterId      String?
   branchId            String?
   academicSession     String             // e.g. "2026-27"
   status              OfferingStatus     @default(DRAFT)
@@ -5141,6 +5178,7 @@ model CollegeOffering {
 
   college             College            @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   course              Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseMaster        CourseMaster?      @relation(fields: [courseMasterId], references: [id], onDelete: SetNull)
   branch              CourseBranch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
   createdBy           User?              @relation("Offering_createdByIdToUser", fields: [createdById], references: [id], onDelete: SetNull)
   approvedBy          User?              @relation("Offering_approvedByIdToUser", fields: [approvedById], references: [id], onDelete: SetNull)
@@ -5151,6 +5189,7 @@ model CollegeOffering {
   @@unique([collegeId, courseId, branchId, academicSession])
   @@index([collegeId, status])
   @@index([courseId, branchId])
+  @@index([courseMasterId])
   @@index([academicSession])
 }
 
@@ -6216,4 +6255,225 @@ model AlertBroadcastLog {
   createdAt      DateTime @default(now())
 
   @@index([contentType, contentId])
+}
+
+// ─── CANONICAL COURSE MASTER & COURSE INTELLIGENCE ARCHITECTURE ──────────────
+
+model CourseMaster {
+  id                     String                    @id @default(cuid())
+  name                   String
+  slug                   String                    @unique
+  normalizedName         String                    @unique
+  canonicalKey           String                    @unique
+  code                   String?
+  aliases                String[]                  @default([])
+  category               CourseCategory            @default(OTHER)
+  level                  CourseLevel               @default(UG)
+  stream                 String?
+  specialization         String?
+  degreeType             String?
+  shortDescription       String?
+  overview               String?
+  duration               String                    @default("3")
+  durationType           CourseDurationType        @default(YEARS)
+  mode                   CourseMode                @default(FULL_TIME)
+  language               String?                   @default("English")
+  eligibleLevels         String[]                  @default([])
+  eligibleStreams        String[]                  @default([])
+  eligibilitySummary     String?
+  minimumQualification   String?
+  requiredSubjects       String[]                  @default([])
+  minimumMarks           String?
+  entranceExams          String[]                  @default([])
+  examAuthority          String?
+  admissionRoute         String?
+  applicationProcess     String?
+  counsellingProcess     String?
+  reservationNotes       String?
+  documentChecklist      String[]                  @default([])
+  admissionStages        Json?                     @default("[]")
+  importantDates         Json?                     @default("[]")
+  regulatoryNotes        String?
+  courseStructure        String?
+  semesterDetails        Json?                     @default("[]")
+  coreSubjects           String[]                  @default([])
+  syllabus               String[]                  @default([])
+  practicalTraining      String?
+  internshipInfo         String?
+  technicalSkills        String[]                  @default([])
+  professionalSkills     String[]                  @default([])
+  certifications         String[]                  @default([])
+  academicEvidenceUrl    String?
+  careerOverview         String?
+  careerScope            String?
+  careerPaths            String[]                  @default([])
+  industries             String[]                  @default([])
+  governmentOpportunities String[]                 @default([])
+  privateOpportunities   String[]                  @default([])
+  entrepreneurshipOptions String[]                 @default([])
+  higherEducationPaths   String[]                  @default([])
+  jobRoles               Json?                     @default("[]")
+  futureOpportunities    String?
+  indicativeTuitionFee   Float?
+  feeRangeNote           String?
+  registrationFeeNote    String?
+  examFeeNote            String?
+  hostelCostNote         String?
+  scholarships           Json?                     @default("[]")
+  educationLoanInfo      String?
+  financialAidNotes      String?
+  relatedCourseSlugs     String[]                  @default([])
+  progressionPathways    Json?                     @default("[]")
+  faqs                   Json?                     @default("[]")
+  seoTitle               String?
+  seoDescription         String?
+  seoKeywords            String[]                  @default([])
+  canonicalUrl           String?
+  ogImage                String?
+  thumbnailUrl           String?
+  altText                String?
+  methodologySummary     String?
+  disclaimer             String?
+  featured               Boolean                   @default(false)
+  status                 CollegeStatus             @default(DRAFT)
+  verificationStatus     CourseVerificationStatus  @default(DRAFT)
+  publishedAt            DateTime?
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @default(now()) @updatedAt
+
+  offerings              Course[]
+  sessionOfferings       CollegeOffering[]
+  annualMetrics          CourseAnnualMetric[]
+  dataSources            CourseDataSource[]
+  recommendedColleges    CourseRecommendedCollege[]
+  masterRequests         CourseMasterRequest[]
+  applications           Application[]
+
+  @@index([category, level])
+  @@index([status, featured])
+  @@index([slug])
+  @@index([normalizedName])
+}
+
+model CourseAnnualMetric {
+  id                    String                   @id @default(cuid())
+  courseMasterId        String
+  academicYear          String
+  scope                 CourseMetricScope        @default(INSTITUTION)
+  region                String?
+  collegeId             String?
+  collegeNameOverride   String?
+  enrolledStudents      Int?
+  graduatesCount        Int?
+  eligibleGraduates     Int?
+  studentsPlaced        Int?
+  placementRate         Float?
+  highestPackage        Float?
+  averagePackage        Float?
+  medianPackage         Float?
+  entrySalaryMin        Float?
+  entrySalaryMax        Float?
+  experiencedSalaryMin  Float?
+  experiencedSalaryMax  Float?
+  salaryMeasureType     String?                  @default("CTC")
+  govtSalaryNote        String?
+  majorRecruiters       String[]                 @default([])
+  sourceName            String
+  sourceUrl             String?
+  sourceDocumentUrl     String?
+  sourcePublicationDate DateTime?
+  reportingPeriod       String?
+  methodologyNotes      String?
+  verificationStatus    CourseVerificationStatus @default(DRAFT)
+  verifiedById          String?
+  verifiedAt            DateTime?
+  rejectionReason       String?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @default(now()) @updatedAt
+
+  courseMaster          CourseMaster             @relation(fields: [courseMasterId], references: [id], onDelete: Cascade)
+  college               College?                 @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  verifiedBy            User?                    @relation("CourseMetric_verifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([courseMasterId, academicYear])
+  @@index([courseMasterId, verificationStatus])
+  @@index([collegeId])
+}
+
+model CourseDataSource {
+  id                 String                   @id @default(cuid())
+  courseMasterId     String
+  sourceName         String
+  sourceType         String?
+  publicationYear    String?
+  sourceUrl          String?
+  documentUrl        String?
+  lastVerifiedDate   DateTime?
+  methodologyNotes   String?
+  limitations        String?
+  verificationStatus CourseVerificationStatus @default(DRAFT)
+  verifiedById       String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @default(now()) @updatedAt
+
+  courseMaster       CourseMaster             @relation(fields: [courseMasterId], references: [id], onDelete: Cascade)
+  verifiedBy         User?                    @relation("CourseSource_verifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([courseMasterId, verificationStatus])
+}
+
+model CourseRecommendedCollege {
+  id             String       @id @default(cuid())
+  courseMasterId String
+  collegeId      String
+  priority       Int          @default(100)
+  reason         String?
+  isActive       Boolean      @default(true)
+  validFrom      DateTime?
+  validUntil     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+
+  courseMaster   CourseMaster @relation(fields: [courseMasterId], references: [id], onDelete: Cascade)
+  college        College      @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+
+  @@unique([courseMasterId, collegeId])
+  @@index([courseMasterId, isActive])
+}
+
+model CourseMasterRequest {
+  id                     String                  @id @default(cuid())
+  requestedName          String
+  normalizedName         String
+  canonicalKey           String
+  category               CourseCategory          @default(OTHER)
+  level                  CourseLevel             @default(UG)
+  stream                 String?
+  specialization         String?
+  degreeType             String?
+  duration               String?
+  durationType           CourseDurationType      @default(YEARS)
+  mode                   CourseMode              @default(FULL_TIME)
+  shortDescription       String?
+  eligibilitySummary     String?
+  duplicateCandidates    Json?                   @default("[]")
+  proposedOfferingData   Json?                   @default("{}")
+  collegeId              String?
+  requestedById          String?
+  status                 GovernanceRequestStatus @default(PENDING)
+  reviewNotes            String?
+  reviewedById           String?
+  reviewedAt             DateTime?
+  approvedCourseMasterId String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @default(now()) @updatedAt
+
+  college                College?                @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  requestedBy            User?                   @relation("CourseMasterRequest_requestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  reviewedBy             User?                   @relation("CourseMasterRequest_reviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  approvedCourseMaster   CourseMaster?           @relation(fields: [approvedCourseMasterId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([collegeId])
+  @@index([normalizedName])
 }

@@ -154,42 +154,114 @@ export class ApplicationService implements OnModuleInit {
       }
     }
 
-    // 2. Resolve Course ID
-    let targetCourseId = dto.courseId;
+    // 2. Resolve Canonical CourseMaster & Optional Offering Course ID
+    let targetCourseId: string | null = dto.courseId || null;
+    let targetCourseMasterId: string | null = dto.courseMasterId || null;
+
+    if (targetCourseMasterId) {
+      const master = await this.prisma.courseMaster.findUnique({
+        where: { id: targetCourseMasterId },
+      });
+      if (!master || master.status === 'ARCHIVED') {
+        targetCourseMasterId = null;
+      } else if (targetCollegeId) {
+        const matchInCollege = await this.prisma.course.findFirst({
+          where: {
+            collegeId: targetCollegeId,
+            courseMasterId: master.id,
+            status: { not: 'ARCHIVED' },
+          },
+          orderBy: { createdAt: 'desc' },
+        });
+        targetCourseId = matchInCollege?.id || null;
+      }
+    }
+
     if (targetCourseId) {
       const courseExists = await this.prisma.course.findUnique({
         where: { id: targetCourseId },
       });
       if (!courseExists || courseExists.status === 'ARCHIVED') {
-        targetCourseId = undefined;
-      } else if (targetCollegeId && courseExists.collegeId && courseExists.collegeId !== targetCollegeId) {
-        const matchInCollege = await this.prisma.course.findFirst({
+        // Check if caller passed a CourseMaster ID in dto.courseId
+        const masterById = await this.prisma.courseMaster.findFirst({
           where: {
-            collegeId: targetCollegeId,
-            name: { equals: courseExists.name, mode: 'insensitive' },
+            OR: [{ id: targetCourseId }, { slug: targetCourseId }],
             status: { not: 'ARCHIVED' },
           },
-          orderBy: { createdAt: 'desc' },
         });
-        if (matchInCollege) {
-          targetCourseId = matchInCollege.id;
+        if (masterById) {
+          targetCourseMasterId = masterById.id;
+          targetCourseId = null;
+          if (targetCollegeId) {
+            const matchInCollege = await this.prisma.course.findFirst({
+              where: {
+                collegeId: targetCollegeId,
+                courseMasterId: masterById.id,
+                status: { not: 'ARCHIVED' },
+              },
+              orderBy: { createdAt: 'desc' },
+            });
+            targetCourseId = matchInCollege?.id || null;
+          }
+        } else {
+          targetCourseId = null;
+        }
+      } else {
+        targetCourseMasterId = targetCourseMasterId || courseExists.courseMasterId || null;
+        if (targetCollegeId && courseExists.collegeId && courseExists.collegeId !== targetCollegeId) {
+          const matchInCollege = await this.prisma.course.findFirst({
+            where: {
+              collegeId: targetCollegeId,
+              OR: [
+                ...(courseExists.courseMasterId ? [{ courseMasterId: courseExists.courseMasterId }] : []),
+                { name: { equals: courseExists.name, mode: 'insensitive' } },
+              ],
+              status: { not: 'ARCHIVED' },
+            },
+            orderBy: { createdAt: 'desc' },
+          });
+          if (matchInCollege) {
+            targetCourseId = matchInCollege.id;
+          }
+        } else if (!targetCollegeId && targetCourseMasterId) {
+          // Student applied for a canonical Course without selecting a college yet;
+          // do NOT bind a hidden default college offering when collegeId is null.
+          targetCourseId = null;
         }
       }
     }
-    if (!targetCourseId) {
+
+    if (!targetCourseId && !targetCourseMasterId) {
       const searchName = dto.courseName || dto.courseId;
       if (searchName && searchName.trim().length > 0) {
+        const masterMatch = await this.prisma.courseMaster.findFirst({
+          where: {
+            OR: [
+              { name: { contains: searchName.trim(), mode: 'insensitive' } },
+              { slug: { equals: searchName.trim(), mode: 'insensitive' } },
+            ],
+            status: { not: 'ARCHIVED' },
+          },
+        });
+        if (masterMatch) {
+          targetCourseMasterId = masterMatch.id;
+        }
+
         if (targetCollegeId) {
           const exactMatch = await this.prisma.course.findFirst({
             where: {
               collegeId: targetCollegeId,
-              name: { equals: searchName.trim(), mode: 'insensitive' },
+              OR: [
+                { name: { equals: searchName.trim(), mode: 'insensitive' } },
+                ...(targetCourseMasterId ? [{ courseMasterId: targetCourseMasterId }] : []),
+              ],
               status: { not: 'ARCHIVED' },
             },
             orderBy: { createdAt: 'desc' },
           });
           if (exactMatch) {
             targetCourseId = exactMatch.id;
+            targetCourseMasterId = targetCourseMasterId || exactMatch.courseMasterId || null;
           } else {
             const foundCourse = await this.prisma.course.findFirst({
               where: {
@@ -199,37 +271,37 @@ export class ApplicationService implements OnModuleInit {
               },
               orderBy: { createdAt: 'desc' },
             });
-            if (foundCourse) targetCourseId = foundCourse.id;
+            if (foundCourse) {
+              targetCourseId = foundCourse.id;
+              targetCourseMasterId = targetCourseMasterId || foundCourse.courseMasterId || null;
+            }
           }
-        }
-        if (!targetCourseId) {
-          const generalMatch = await this.prisma.course.findFirst({
-            where: {
-              name: { contains: searchName.trim(), mode: 'insensitive' },
-              status: { not: 'ARCHIVED' },
-            },
-            orderBy: { createdAt: 'desc' },
-          });
-          if (generalMatch) targetCourseId = generalMatch.id;
         }
       }
     }
-    if (!targetCourseId) {
-      const defaultCourse =
-        (targetCollegeId
-          ? await this.prisma.course.findFirst({
-              where: { collegeId: targetCollegeId, status: { not: 'ARCHIVED' } },
-              orderBy: { createdAt: 'desc' },
-            })
-          : null) ||
-        (await this.prisma.course.findFirst({
-          where: { status: { not: 'ARCHIVED' } },
+
+    if (!targetCourseId && !targetCourseMasterId) {
+      if (targetCollegeId) {
+        const collegeCourse = await this.prisma.course.findFirst({
+          where: { collegeId: targetCollegeId, status: { not: 'ARCHIVED' } },
           orderBy: { createdAt: 'desc' },
-        }));
-      if (defaultCourse) targetCourseId = defaultCourse.id;
+        });
+        if (collegeCourse) {
+          targetCourseId = collegeCourse.id;
+          targetCourseMasterId = collegeCourse.courseMasterId || null;
+        }
+      } else {
+        const generalMaster = await this.prisma.courseMaster.findFirst({
+          where: { status: { not: 'ARCHIVED' } },
+          orderBy: { featured: 'desc' },
+        });
+        if (generalMaster) {
+          targetCourseMasterId = generalMaster.id;
+        }
+      }
     }
 
-    if (!targetCourseId) {
+    if (!targetCourseId && !targetCourseMasterId) {
       throw new BadRequestException('No valid course found for application.');
     }
 
@@ -415,6 +487,7 @@ export class ApplicationService implements OnModuleInit {
           userId,
           collegeId: targetCollegeId,
           courseId: targetCourseId,
+          courseMasterId: targetCourseMasterId,
           branchId: targetBranchId,
           branchName: targetBranchName,
           offeringId: targetOfferingId,
@@ -430,6 +503,7 @@ export class ApplicationService implements OnModuleInit {
         include: {
           college: true,
           course: true,
+          courseMaster: true,
           branch: true,
           counselor: {
             select: { id: true, fullName: true, email: true, mobile: true },
@@ -444,7 +518,7 @@ export class ApplicationService implements OnModuleInit {
           applicationId: app.id,
           userId,
           collegeId: targetCollegeId,
-          courseId: targetCourseId,
+          courseId: targetCourseId || undefined,
           counselorId: assignedCounselorId || null,
           paymentType: PaymentType.APPLICATION_FEE,
           amount: 1500,
@@ -2919,6 +2993,7 @@ export class ApplicationService implements OnModuleInit {
         include: {
           college: true,
           course: true,
+          courseMaster: true,
           branch: true,
           counselor: { select: { id: true, fullName: true, designation: true, avatar: true } },
         },
@@ -3574,6 +3649,7 @@ export class ApplicationService implements OnModuleInit {
         include: {
           college: true,
           course: true,
+          courseMaster: true,
           branch: true,
           user: true,
         },

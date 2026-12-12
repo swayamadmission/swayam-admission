@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
 import { OfferingStatus, Prisma } from '@prisma/client';
+import { buildCourseSlug, inferCourseCategory } from '../courses/course-canonical.util';
 
 @Injectable()
 export class OfferingsService {
@@ -206,13 +207,76 @@ export class OfferingsService {
       throw new NotFoundException(`College with ID ${dto.collegeId} not found`);
     }
 
-    // Verify course exists
-    const course = await this.prisma.course.findUnique({
-      where: { id: dto.courseId },
-    });
-    if (!course) {
-      throw new NotFoundException(`Course with ID ${dto.courseId} not found`);
+    // Verify course or resolve/provision via courseMasterId cleanly within college scope
+    let resolvedCourseId = dto.courseId;
+    let resolvedCourseMasterId = dto.courseMasterId || null;
+
+    if (!resolvedCourseId && !resolvedCourseMasterId) {
+      throw new BadRequestException(
+        'Either courseId or courseMasterId must be provided to create an offering.',
+      );
     }
+
+    let course: any = null;
+    if (resolvedCourseId) {
+      course = await this.prisma.course.findUnique({
+        where: { id: resolvedCourseId },
+      });
+    }
+
+    if (!course && resolvedCourseMasterId) {
+      const master = await this.prisma.courseMaster.findUnique({
+        where: { id: resolvedCourseMasterId },
+      });
+      if (!master) {
+        throw new NotFoundException(
+          `CourseMaster with ID ${resolvedCourseMasterId} not found`,
+        );
+      }
+
+      course = await this.prisma.course.findFirst({
+        where: {
+          collegeId: dto.collegeId,
+          courseMasterId: master.id,
+          status: { not: 'ARCHIVED' },
+        },
+      });
+
+      if (!course) {
+        const baseSlug = `${buildCourseSlug(master.name)}-${dto.collegeId.slice(-6)}`;
+        let slug = baseSlug;
+        let idx = 1;
+        while (await this.prisma.course.findUnique({ where: { slug } })) {
+          slug = `${baseSlug}-${idx++}`;
+        }
+        course = await this.prisma.course.create({
+          data: {
+            collegeId: dto.collegeId,
+            courseMasterId: master.id,
+            name: master.name,
+            slug,
+            category: master.category || inferCourseCategory(master.name),
+            level: master.level,
+            duration: master.duration,
+            durationType: master.durationType,
+            mode: master.mode,
+            eligibility: dto.eligibilityCriteria || master.eligibilitySummary,
+            totalFees: dto.totalFee || null,
+            seats: dto.totalSeats || null,
+            status: 'PUBLISHED',
+          },
+        });
+      }
+    }
+
+    if (!course) {
+      throw new NotFoundException(
+        `Course with ID ${dto.courseId || dto.courseMasterId} not found`,
+      );
+    }
+
+    resolvedCourseId = course.id as string;
+    resolvedCourseMasterId = resolvedCourseMasterId || course.courseMasterId || null;
 
     // Verify branch if provided
     if (dto.branchId) {
@@ -228,7 +292,7 @@ export class OfferingsService {
     const existing = await this.prisma.collegeOffering.findFirst({
       where: {
         collegeId: dto.collegeId,
-        courseId: dto.courseId,
+        courseId: resolvedCourseId,
         branchId: dto.branchId || null,
         academicSession: dto.academicSession,
       },
@@ -259,7 +323,8 @@ export class OfferingsService {
     const offering = await this.prisma.collegeOffering.create({
       data: {
         collegeId: dto.collegeId,
-        courseId: dto.courseId,
+        courseId: course.id,
+        courseMasterId: resolvedCourseMasterId,
         branchId: dto.branchId || null,
         academicSession: dto.academicSession,
         status: dto.status || OfferingStatus.DRAFT,

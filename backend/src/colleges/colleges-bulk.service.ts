@@ -1,6 +1,8 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { CourseMasterService } from '../courses/course-master.service';
+import { inferCourseCategory } from '../courses/course-canonical.util';
 import {
   CollegeOwnership,
   CollegeType,
@@ -579,6 +581,7 @@ export class CollegesBulkService {
   constructor(
     private prisma: PrismaService,
     private auditService: AuditService,
+    private courseMasterService: CourseMasterService,
   ) {}
 
   /**
@@ -2165,17 +2168,34 @@ export class CollegesBulkService {
 
             // Update or add default course if provided
             if (row.defaultCourse && row.defaultCourse.name) {
+              const inferredCat = inferCourseCategory(row.defaultCourse.name);
+              const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+                this.prisma,
+                {
+                  name: row.defaultCourse.name,
+                  category: inferredCat,
+                  level: row.defaultCourse.level || CourseLevel.UG,
+                  duration: row.defaultCourse.duration || '4 Years',
+                  eligibility: row.defaultCourse.eligibility,
+                  publishMaster: true,
+                },
+              );
               const baseCourseSlug = `${this.generateSlug(row.defaultCourse.name)}-${existingCollege.id.substring(0, 8)}`;
               const existingCourse = await this.prisma.course.findFirst({
                 where: {
                   collegeId: existingCollege.id,
-                  name: row.defaultCourse.name,
+                  OR: [
+                    { courseMasterId: master.id },
+                    { name: { equals: row.defaultCourse.name, mode: 'insensitive' } },
+                  ],
                 },
               });
               if (existingCourse) {
                 await this.prisma.course.update({
                   where: { id: existingCourse.id },
                   data: {
+                    courseMasterId: master.id,
+                    category: existingCourse.category === 'OTHER' ? inferredCat : existingCourse.category,
                     totalFees: row.defaultCourse.totalFees,
                     seats: row.defaultCourse.seats,
                     eligibility: row.defaultCourse.eligibility,
@@ -2194,6 +2214,8 @@ export class CollegesBulkService {
                 await this.prisma.course.create({
                   data: {
                     collegeId: existingCollege.id,
+                    courseMasterId: master.id,
+                    category: inferredCat,
                     name: row.defaultCourse.name,
                     slug: finalCourseSlug,
                     level: row.defaultCourse.level || CourseLevel.UG,
@@ -2344,6 +2366,18 @@ export class CollegesBulkService {
 
             // Create default course if provided
             if (row.defaultCourse && row.defaultCourse.name) {
+              const inferredCat = inferCourseCategory(row.defaultCourse.name);
+              const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+                this.prisma,
+                {
+                  name: row.defaultCourse.name,
+                  category: inferredCat,
+                  level: row.defaultCourse.level || CourseLevel.UG,
+                  duration: row.defaultCourse.duration || '4 Years',
+                  eligibility: row.defaultCourse.eligibility,
+                  publishMaster: true,
+                },
+              );
               const baseCourseSlug = `${this.generateSlug(row.defaultCourse.name)}-${created.id.substring(0, 8)}`;
               let finalCourseSlug = baseCourseSlug;
               const existingCourseSlug = await this.prisma.course.findUnique({
@@ -2356,6 +2390,8 @@ export class CollegesBulkService {
               await this.prisma.course.create({
                 data: {
                   collegeId: created.id,
+                  courseMasterId: master.id,
+                  category: inferredCat,
                   name: row.defaultCourse.name,
                   slug: finalCourseSlug,
                   level: row.defaultCourse.level || CourseLevel.UG,

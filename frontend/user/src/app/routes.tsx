@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from "react-router";
 import Root from "./components/Root";
 import HomePage from "./components/HomePage";
 import CoursesPage from "./components/CoursesPage";
+import CourseDetailPage from "./components/CourseDetailPage";
+import CourseCollegesPage from "./components/CourseCollegesPage";
 import CollegesPage from "./components/CollegesPage";
 import CollegeDetailPage from "./components/CollegeDetailPage";
 import AICounselorPage from "./components/AICounselorPage";
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
       { index: true, Component: HomePage },
       { path: "search", Component: SearchResultsPage },
       { path: "courses", Component: CoursesPage },
+      { path: "courses/:slug/colleges", Component: CourseCollegesPage },
+      { path: "courses/:slug", Component: CourseDetailPage },
       { path: "colleges", Component: CollegesPage },
       { path: "colleges/compare", Component: CompareCollegesPage },
       { path: "colleges/:id", Component: CollegeDetailPage },

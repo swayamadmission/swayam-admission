@@ -25,6 +25,7 @@ export default function CollegesPage() {
   const defaultSearch = searchParams.get("q") || "";
   const defaultState = searchParams.get("state") || "All States";
   const defaultCity = searchParams.get("city") || "";
+  const courseMasterIdParam = searchParams.get("courseMasterId") || "";
   const initialPage = Math.max(1, Number(searchParams.get("page")) || 1);
   const initialView = searchParams.get("view") === "table" ? "table" : "grid";
 
@@ -79,6 +80,7 @@ export default function CollegesPage() {
   if (ownershipFilter !== "All Ownerships") queryParams.ownership = ownershipFilter;
   if (hostelRequired) queryParams.hostel = true;
   if (budgetMax !== "") queryParams.budgetMax = Number(budgetMax);
+  if (courseMasterIdParam) queryParams.courseMasterId = courseMasterIdParam;
 
   const { data: collegesRes, isLoading } = useQuery({
     queryKey: ["colleges", queryParams],

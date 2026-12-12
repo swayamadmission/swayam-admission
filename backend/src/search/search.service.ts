@@ -173,35 +173,55 @@ export class SearchService {
       );
     }
 
-    // 2. COURSES
+    // 2. COURSES (Unique Canonical CourseMasters)
     if (upperType === 'ALL' || upperType === 'COURSES' || upperType === 'COURSE' || upperType === 'PUBLIC') {
-      const courseOrConditions: any[] = [
+      const masterOrConditions: any[] = [
         { name: searchFilter },
+        { stream: searchFilter },
+        { specialization: searchFilter },
+        { degreeType: searchFilter },
         { eligibleStreams: { has: trimmed } },
-        { description: searchFilter },
+        { shortDescription: searchFilter },
+        { overview: searchFilter },
       ];
       if (matchingCategories.length > 0) {
-        courseOrConditions.push({ category: { in: matchingCategories } });
+        masterOrConditions.push({ category: { in: matchingCategories } });
       }
 
       promises.push(
-        this.prisma.course
+        this.prisma.courseMaster
           .findMany({
             where: {
-              status: { not: 'ARCHIVED' },
-              OR: courseOrConditions,
+              status: 'PUBLISHED',
+              OR: masterOrConditions,
             },
             include: {
-              college: { select: { id: true, name: true, city: true, state: true, slug: true } },
+              offerings: {
+                where: { status: 'PUBLISHED', college: { status: 'PUBLISHED' } },
+                select: {
+                  collegeId: true,
+                  totalFees: true,
+                  college: { select: { id: true, name: true, city: true, state: true, slug: true } },
+                },
+              },
             },
             take: takeCount * 2,
           })
           .then((res) => {
             const ranked = res
-              .map((co) => ({
-                item: co,
-                score: scoreRelevance(co.name, trimmed, co.featured ? 8 : 0),
-              }))
+              .map((cm) => {
+                const fees = cm.offerings.map((o) => o.totalFees).filter((f): f is number => typeof f === 'number' && f > 0);
+                return {
+                  item: {
+                    ...cm,
+                    offeringCount: new Set(cm.offerings.map((o) => o.collegeId)).size,
+                    minFee: fees.length ? Math.min(...fees) : null,
+                    maxFee: fees.length ? Math.max(...fees) : null,
+                    college: cm.offerings[0]?.college || null,
+                  },
+                  score: scoreRelevance(cm.name, trimmed, cm.featured ? 8 : 0),
+                };
+              })
               .sort((a, b) => b.score - a.score)
               .slice(0, takeCount)
               .map((r) => r.item);
@@ -428,9 +448,9 @@ export class SearchService {
     if (upperType === 'ALL' || upperType === 'STREAMS' || upperType === 'STREAM' || upperType === 'PUBLIC') {
       promises.push(
         Promise.all([
-          this.prisma.course.findMany({
-            where: { status: { not: 'ARCHIVED' } },
-            select: { category: true },
+          this.prisma.courseMaster.findMany({
+            where: { status: 'PUBLISHED' },
+            select: { category: true, stream: true },
             distinct: ['category'],
             take: 20,
           }),

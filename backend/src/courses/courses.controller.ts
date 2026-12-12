@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CoursesService } from './courses.service';
+import { CourseMasterService } from './course-master.service';
 import {
   CreateCourseDto,
   UpdateCourseDto,
@@ -22,7 +23,17 @@ import {
   CreateBranchDto,
   UpdateBranchDto,
   BranchQueryDto,
+  CheckDuplicateCourseDto,
+  CreateCourseMasterDto,
+  UpdateCourseMasterDto,
+  CreateAnnualMetricDto,
+  UpdateAnnualMetricDto,
+  CreateDataSourceDto,
+  CurateRecommendedCollegeDto,
+  CreateCourseMasterRequestDto,
+  ReviewCourseMasterRequestDto,
 } from './course.dto';
+import { GovernanceRequestStatus } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -31,7 +42,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 @ApiTags('Courses')
 @Controller('courses')
 export class CoursesController {
-  constructor(private readonly coursesService: CoursesService) {}
+  constructor(
+    private readonly coursesService: CoursesService,
+    private readonly courseMasterService: CourseMasterService,
+  ) {}
 
   // ── Dashboard Stats ───────────────────────────────────────────────────────
   @Get('stats')
@@ -119,6 +133,359 @@ export class CoursesController {
   @ApiOperation({ summary: 'Get stream disciplines by education level' })
   getStreams(@Query('educationLevel') educationLevel?: string) {
     return this.coursesService.getStreamsByEducationLevel(educationLevel);
+  }
+
+  // ── Admin Offerings List (College-level offerings view) ──────────────────
+  @Get('offerings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER', 'COLLEGE_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List individual college course offerings (Admin)' })
+  findAllOfferings(
+    @Query() query: CourseQueryDto,
+    @Query('courseMasterId') courseMasterId?: string,
+  ) {
+    return this.coursesService.findAllOfferings({
+      ...parseQueryFilters(query),
+      courseMasterId,
+    });
+  }
+
+  // ── Canonical Course Masters & Intelligence Endpoints ────────────────────
+  @Get('masters')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER', 'SEO_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Admin list of canonical Course Masters' })
+  findAdminMasters(
+    @Query('q') q?: string,
+    @Query('category') category?: string,
+    @Query('level') level?: string,
+    @Query('status') status?: string,
+    @Query('verificationStatus') verificationStatus?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.courseMasterService.findAllAdminMasters({
+      q,
+      category,
+      level,
+      status,
+      verificationStatus,
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 20,
+    });
+  }
+
+  @Get('masters/compare')
+  @ApiOperation({ summary: 'Compare 2 to 4 canonical Course Masters side-by-side' })
+  compareMasters(@Query('ids') ids?: string) {
+    if (!ids) return [];
+    return this.courseMasterService.compareMasters(ids.split(','));
+  }
+
+  @Post('masters/check-duplicate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(
+    'ADMIN',
+    'SUPER_ADMIN',
+    'CONTENT_MANAGER',
+    'COLLEGE_ADMIN',
+    'COLLEGE_ADMISSION_OFFICER',
+    'COLLEGE_MANAGER',
+  )
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Check duplicate or near-duplicate canonical courses' })
+  checkDuplicate(@Body() dto: CheckDuplicateCourseDto) {
+    return this.courseMasterService.checkDuplicate(dto);
+  }
+
+  @Post('masters')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER', 'SEO_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a canonical Course Master' })
+  createMaster(
+    @Body() dto: CreateCourseMasterDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.createMaster(dto, req.user.id);
+  }
+
+  @Post('masters/merge')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Merge duplicate Course Master into canonical target' })
+  mergeMaster(
+    @Body() body: { sourceMasterId: string; targetMasterId: string },
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.mergeDuplicateMaster(
+      body.sourceMasterId,
+      body.targetMasterId,
+      req.user.id,
+    );
+  }
+
+  @Get('masters/:idOrSlug/colleges')
+  @ApiOperation({ summary: 'Find all published colleges offering this canonical course' })
+  findCollegesForMaster(
+    @Param('idOrSlug') idOrSlug: string,
+    @Query('q') q?: string,
+    @Query('state') state?: string,
+    @Query('city') city?: string,
+    @Query('ownership') ownership?: string,
+    @Query('type') type?: string,
+    @Query('feeMin') feeMin?: string,
+    @Query('feeMax') feeMax?: string,
+    @Query('mode') mode?: string,
+    @Query('entranceExam') entranceExam?: string,
+    @Query('hasSeats') hasSeats?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.courseMasterService.findCollegesForMaster(idOrSlug, {
+      q,
+      state,
+      city,
+      ownership,
+      type,
+      feeMin: feeMin ? Number(feeMin) : undefined,
+      feeMax: feeMax ? Number(feeMax) : undefined,
+      mode,
+      entranceExam,
+      hasSeats: hasSeats === 'true',
+      sortBy,
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 20,
+    });
+  }
+
+  @Get('masters/:idOrSlug')
+  @ApiOperation({ summary: 'Get full Course Intelligence detail by ID or slug' })
+  findMasterByIdOrSlug(
+    @Param('idOrSlug') idOrSlug: string,
+    @Query('state') state?: string,
+    @Query('city') city?: string,
+    @Query('budgetMax') budgetMax?: string,
+    @Query('ownership') ownership?: string,
+  ) {
+    return this.courseMasterService.findMasterByIdOrSlug(idOrSlug, {
+      includeUnverified: false,
+      state,
+      city,
+      budgetMax: budgetMax ? Number(budgetMax) : undefined,
+      ownership,
+    });
+  }
+
+  @Get('masters/:id/admin-detail')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER', 'SEO_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get full CourseMaster detail including draft/pending metrics' })
+  findMasterAdminDetail(@Param('id') id: string) {
+    return this.courseMasterService.findMasterByIdOrSlug(id, {
+      includeUnverified: true,
+    });
+  }
+
+  @Patch('masters/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER', 'SEO_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update canonical Course Master' })
+  updateMaster(
+    @Param('id') id: string,
+    @Body() dto: UpdateCourseMasterDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.updateMaster(id, dto, req.user.id);
+  }
+
+  @Delete('masters/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Archive canonical Course Master' })
+  archiveMaster(
+    @Param('id') id: string,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.archiveMaster(id, req.user.id);
+  }
+
+  // ── Annual Metrics & Data Sources Governance ─────────────────────────────
+  @Post('masters/:id/metrics')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(
+    'ADMIN',
+    'SUPER_ADMIN',
+    'CONTENT_MANAGER',
+    'COLLEGE_ADMIN',
+    'COLLEGE_ADMISSION_OFFICER',
+  )
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add annual enrollment/placement metric record' })
+  createMetric(
+    @Param('id') id: string,
+    @Body() dto: CreateAnnualMetricDto,
+    @Request() req: { user: { id: string; role?: string } },
+  ) {
+    const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER'].includes(
+      String(req.user.role || ''),
+    );
+    return this.courseMasterService.createAnnualMetric(
+      id,
+      dto,
+      req.user.id,
+      isAdmin,
+    );
+  }
+
+  @Patch('masters/metrics/:metricId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update or verify/publish annual metric record' })
+  updateMetric(
+    @Param('metricId') metricId: string,
+    @Body() dto: UpdateAnnualMetricDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.updateAnnualMetric(metricId, dto, req.user.id);
+  }
+
+  @Delete('masters/metrics/:metricId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  deleteMetric(@Param('metricId') metricId: string) {
+    return this.courseMasterService.deleteAnnualMetric(metricId);
+  }
+
+  @Post('masters/:id/sources')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @ApiBearerAuth()
+  addDataSource(
+    @Param('id') id: string,
+    @Body() dto: CreateDataSourceDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.addDataSource(id, dto, req.user.id);
+  }
+
+  @Delete('masters/sources/:sourceId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  deleteDataSource(@Param('sourceId') sourceId: string) {
+    return this.courseMasterService.deleteDataSource(sourceId);
+  }
+
+  @Post('masters/:id/recommendations')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  upsertCuratedRecommendation(
+    @Param('id') id: string,
+    @Body() dto: CurateRecommendedCollegeDto,
+  ) {
+    return this.courseMasterService.upsertCuratedRecommendation(id, dto);
+  }
+
+  @Delete('masters/recommendations/:recId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @ApiBearerAuth()
+  deleteCuratedRecommendation(@Param('recId') recId: string) {
+    return this.courseMasterService.deleteCuratedRecommendation(recId);
+  }
+
+  // ── Partner Catalog & New CourseMaster Request Governance ─────────────────
+  @Get('partner/catalog')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(
+    'ADMIN',
+    'SUPER_ADMIN',
+    'CONTENT_MANAGER',
+    'COLLEGE_MANAGER',
+    'COLLEGE_ADMIN',
+    'COLLEGE_ADMISSION_OFFICER',
+    'COLLEGE_FINANCE_OFFICER',
+    'COLLEGE_REPORTING_OFFICER',
+    'COLLEGE_COUNSELOR',
+    'COLLEGE_VIEWER',
+  )
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Search approved canonical Course Masters for partner offerings' })
+  searchPartnerCatalog(
+    @Query('q') q?: string,
+    @Query('category') category?: string,
+    @Query('level') level?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.courseMasterService.searchPartnerCatalog({
+      q,
+      category,
+      level,
+      limit: limit ? Number(limit) : 100,
+    });
+  }
+
+  @Post('partner/requests')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(
+    'ADMIN',
+    'SUPER_ADMIN',
+    'COLLEGE_MANAGER',
+    'COLLEGE_ADMIN',
+    'COLLEGE_ADMISSION_OFFICER',
+    'COLLEGE_COUNSELOR',
+  )
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Submit a new canonical course request (checks duplicates)' })
+  createMasterRequest(
+    @Body() dto: CreateCourseMasterRequestDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.createMasterRequest(dto, req.user.id);
+  }
+
+  @Get('requests')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(
+    'ADMIN',
+    'SUPER_ADMIN',
+    'CONTENT_MANAGER',
+    'COLLEGE_ADMIN',
+    'COLLEGE_ADMISSION_OFFICER',
+    'COLLEGE_COUNSELOR',
+  )
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List CourseMasterRequests (Admin sees all; Partner sees own college)' })
+  findMasterRequests(
+    @Query('status') status?: GovernanceRequestStatus,
+    @Request() req?: { user: { id: string } },
+  ) {
+    return this.courseMasterService.findMasterRequests(status, req?.user?.id);
+  }
+
+  @Patch('requests/:id/review')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Approve, link existing, or reject a CourseMasterRequest' })
+  reviewMasterRequest(
+    @Param('id') id: string,
+    @Body() dto: ReviewCourseMasterRequestDto,
+    @Request() req: { user: { id: string } },
+  ) {
+    return this.courseMasterService.reviewMasterRequest(id, dto, req.user.id);
   }
 
   // ── Detail ────────────────────────────────────────────────────────────────

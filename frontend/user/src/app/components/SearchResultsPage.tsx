@@ -448,13 +448,13 @@ export const SearchResultsPage: React.FC = () => {
                   {courses.map((co: any) => (
                     <Link
                       key={co.id}
-                      to={`/courses?q=${encodeURIComponent(co.name)}`}
+                      to={`/courses/${co.slug || co.id}`}
                       className="bg-white p-4 rounded-2xl border border-gray-200 hover:border-emerald-500/50 hover:shadow-lg transition-all flex flex-col justify-between group"
                     >
                       <div>
                         <div className="flex items-center gap-2 mb-2">
                           <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-[11px] font-semibold text-emerald-800">
-                            {co.category || "Course"}
+                            {co.stream || co.category || "Course"}
                           </span>
                           {co.level && (
                             <span className="text-[11px] font-medium text-gray-500">
@@ -465,15 +465,19 @@ export const SearchResultsPage: React.FC = () => {
                         <h3 className="font-bold text-gray-900 text-sm sm:text-base group-hover:text-emerald-700 transition-colors line-clamp-2">
                           {co.name}
                         </h3>
-                        {co.college?.name && (
+                        {typeof co.offeringCount === "number" ? (
+                          <div className="text-xs text-[#4A7B5B] font-medium mt-1">
+                            Offered by {co.offeringCount} published {co.offeringCount === 1 ? "college" : "colleges"}
+                          </div>
+                        ) : co.college?.name ? (
                           <div className="text-xs text-gray-500 mt-1 line-clamp-1">
                             Offered by {co.college.name}
                           </div>
-                        )}
+                        ) : null}
                       </div>
 
                       <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-emerald-700">
-                        <span>Check Fees & Eligibility</span>
+                        <span>View Course Intelligence & Colleges</span>
                         <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
                       </div>
                     </Link>

@@ -8,6 +8,8 @@ import { CreateCollegeDto } from './dto/create-college.dto';
 import { UpdateCollegeDto } from './dto/update-college.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { AuditService } from '../audit/audit.service';
+import { CourseMasterService } from '../courses/course-master.service';
+import { inferCourseCategory } from '../courses/course-canonical.util';
 import { Prisma } from '@prisma/client';
 import { join, extname } from 'path';
 import * as fs from 'fs';
@@ -18,6 +20,7 @@ export class CollegesService {
   constructor(
     private prisma: PrismaService,
     private auditService: AuditService,
+    private courseMasterService: CourseMasterService,
   ) {}
 
   async getDashboardStats() {
@@ -94,6 +97,7 @@ export class CollegesService {
     naacGrade?: string;
     featured?: boolean;
     status?: string;
+    courseMasterId?: string;
   }) {
     const {
       q,
@@ -110,6 +114,7 @@ export class CollegesService {
       naacGrade,
       featured,
       status,
+      courseMasterId,
     } = filters || {};
 
     const whereClause: Prisma.CollegeWhereInput = {
@@ -157,6 +162,24 @@ export class CollegesService {
     if (featured !== undefined) whereClause.featured = featured;
     if (approval) {
       whereClause.approvals = { has: approval };
+    }
+
+    if (courseMasterId) {
+      whereClause.AND = [
+        ...((whereClause.AND as any[]) || []),
+        {
+          courses: {
+            some: {
+              status: 'PUBLISHED',
+              OR: [
+                { courseMasterId },
+                { id: courseMasterId },
+                { courseMaster: { slug: courseMasterId } },
+              ],
+            },
+          },
+        },
+      ];
     }
 
     if (budgetMin !== undefined || budgetMax !== undefined) {
@@ -609,17 +632,35 @@ export class CollegesService {
         const c = dto.courses[idx];
         if (!c?.name?.trim()) continue;
         const payload = this.normalizeCoursePayload(c);
+        const inferredCat = inferCourseCategory(c.name, (payload as any).category);
+        const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+          this.prisma,
+          {
+            name: c.name,
+            category: inferredCat,
+            level: (payload as any).level,
+            duration: (payload as any).duration,
+            eligibility: (payload as any).eligibility,
+            publishMaster: updated.status === 'PUBLISHED',
+          },
+        );
         if (c.id && !String(c.id).startsWith('temp-') && existingIds.has(c.id)) {
           keptIds.add(c.id);
           await this.prisma.course.update({
             where: { id: c.id },
-            data: payload as any,
+            data: {
+              ...(payload as any),
+              courseMasterId: master.id,
+              category: inferredCat,
+            },
           });
         } else {
           await this.prisma.course.create({
             data: {
-              ...payload,
+              ...(payload as any),
               collegeId: id,
+              courseMasterId: master.id,
+              category: inferredCat,
               slug: this.buildCourseSlug(c.name, id.slice(-6), idx),
             } as any,
           });
@@ -681,13 +722,27 @@ export class CollegesService {
       throw new NotFoundException(`College with id ${collegeId} not found`);
     }
 
+    const inferredCat = inferCourseCategory(dto.name);
+    const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+      this.prisma,
+      {
+        name: dto.name,
+        category: inferredCat,
+        duration: dto.duration,
+        publishMaster: college.status === 'PUBLISHED',
+      },
+    );
+
     return this.prisma.course.create({
       data: {
         collegeId,
+        courseMasterId: master.id,
+        category: inferredCat,
         name: dto.name,
         duration: dto.duration,
         seats: dto.seats,
         totalFees: dto.fees,
+        status: college.status,
         slug:
           dto.name
             .toLowerCase()

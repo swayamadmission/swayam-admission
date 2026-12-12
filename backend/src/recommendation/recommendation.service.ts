@@ -20,9 +20,7 @@ export class RecommendationService {
     const mappings = this.kbService.getStreamToCategoryMappings();
     const categories = mappings[stream.toUpperCase()] || [];
 
-    // 3. Find Courses (and their Colleges) matching categories, budget, and states
-    // Course fee <= budgetMax. If budgetMax is missing, ignore fee check.
-    const courseWhere: any = {};
+    const courseWhere: any = { status: 'PUBLISHED' };
 
     if (categories.length > 0) {
       courseWhere.category = { in: categories };
@@ -32,7 +30,7 @@ export class RecommendationService {
       courseWhere.totalFees = { lte: budgetMax };
     }
 
-    const collegeWhere: any = {};
+    const collegeWhere: any = { status: 'PUBLISHED' };
     if (preferredStates && preferredStates.length > 0) {
       collegeWhere.state = { in: preferredStates };
     }
@@ -44,10 +42,22 @@ export class RecommendationService {
       },
       include: {
         college: true,
+        courseMaster: {
+          select: { id: true, name: true, slug: true, stream: true, category: true, level: true },
+        },
       },
       take: 20, // Limit results
       orderBy: { college: { ranking: 'asc' } }, // Assuming ranking 1 is best, but ranking can be null.
     });
+
+    // Deduplicate recommended courses by courseMasterId (falling back to name)
+    const uniqueCourseMastersMap = new Map();
+    for (const c of courses) {
+      const key = c.courseMasterId || c.name.toLowerCase();
+      if (!uniqueCourseMastersMap.has(key)) {
+        uniqueCourseMastersMap.set(key, c);
+      }
+    }
 
     // Extract unique colleges from the courses
     const collegesMap = new Map();

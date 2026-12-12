@@ -11,6 +11,7 @@ export interface CollegeOffering {
   id: string;
   collegeId: string;
   courseId: string;
+  courseMasterId?: string;
   branchId?: string;
   academicSession: string;
   status: 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'FULL' | 'CLOSED' | 'SUSPENDED' | 'ARCHIVED';

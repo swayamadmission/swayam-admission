@@ -11,6 +11,7 @@ import {
   Wrench,
   Star,
   MapPin,
+  Building2,
   ChevronLeft,
   ChevronRight,
   X,
@@ -45,6 +46,30 @@ function formatDurationLabel(duration?: string | null, durationType?: string | n
   return `${text} ${durationType ? durationType.toLowerCase() : "years"}`;
 }
 
+function formatFeeRangeLabel(
+  minFee?: number | null,
+  maxFee?: number | null,
+  singleFee?: number | null,
+): string {
+  const formatCompact = (amount: number) => {
+    if (amount >= 100000) {
+      const l = amount / 100000;
+      return `₹${Number.isInteger(l) ? l : l.toFixed(1)}L`;
+    }
+    return `₹${amount.toLocaleString("en-IN")}`;
+  };
+
+  if (typeof minFee === "number" && minFee > 0) {
+    if (typeof maxFee === "number" && maxFee > minFee) {
+      return `${formatCompact(minFee)} – ${formatCompact(maxFee)}`;
+    }
+    return `From ${formatCompact(minFee)}`;
+  }
+  if (typeof singleFee === "number" && singleFee > 0) {
+    return formatCompact(singleFee);
+  }
+  return "Varies by college";
+}
 export default function CoursesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = (searchParams.get("category") || "all").toLowerCase();
@@ -235,13 +260,19 @@ export default function CoursesPage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((course: any) => {
-              const college = course.college;
-              const collegeLink = college?.id
-                ? `/colleges/${college.id}`
-                : `/colleges?q=${encodeURIComponent(course.name)}`;
-              const applyLink = college?.id
-                ? `/apply-now?collegeId=${college.id}&courseId=${course.id}`
-                : "/apply-now";
+              const masterSlug = course.slug || course.id;
+              const detailLink = `/courses/${masterSlug}`;
+              const findCollegesLink = `/courses/${masterSlug}/colleges`;
+              const applyLink = `/apply-now?courseMasterId=${encodeURIComponent(
+                course.courseMasterId || course.id,
+              )}&courseName=${encodeURIComponent(course.name)}`;
+              const offeringCount =
+                typeof course.offeringCount === "number" ? course.offeringCount : course.college?.id ? 1 : 0;
+              const feeLabel = formatFeeRangeLabel(
+                course.minFee,
+                course.maxFee,
+                course.totalFees,
+              );
 
               return (
                 <div
@@ -253,67 +284,56 @@ export default function CoursesPage() {
                       className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 overflow-hidden"
                       style={{ backgroundColor: (course.color || "#4A7B5B") + "15" }}
                     >
-                      {college?.logo ? (
-                        <img
-                          src={college.logo}
-                          alt={college.name}
-                          className="w-full h-full object-contain bg-white p-1"
-                        />
-                      ) : (
-                        <BookOpen size={20} style={{ color: course.color || "#4A7B5B" }} />
-                      )}
+                      <BookOpen size={20} style={{ color: course.color || "#4A7B5B" }} />
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      {course.level && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569] text-[10px] font-bold">
-                          {course.level}
-                        </span>
-                      )}
-                      {course.badge && (
+                      <div className="flex items-center gap-1 flex-wrap justify-end">
+                        {course.stream && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#E8F3EC] text-[#2D5A3D] text-[10px] font-bold">
+                            {course.stream}
+                          </span>
+                        )}
+                        {course.level && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#475569] text-[10px] font-bold">
+                            {course.level}
+                          </span>
+                        )}
+                      </div>
+                      {offeringCount > 0 && (
                         <span
-                          className="px-2 py-0.5 rounded-full text-white"
-                          style={{ fontSize: "10px", fontWeight: 600, backgroundColor: course.color || "#4A7B5B" }}
-                        >
-                          {course.badge}
-                        </span>
-                      )}
-                      {!!course._count?.branches && course._count.branches > 0 && (
-                        <span
-                          className="px-2 py-0.5 rounded-full text-[#2D5A3D] bg-[#E8F3EC] border border-[#C2DEC9]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[#2D5A3D] bg-[#E8F3EC] border border-[#C2DEC9]"
                           style={{ fontSize: "10px", fontWeight: 600 }}
                         >
-                          {course._count.branches} Specializations
+                          <Building2 size={10} />
+                          {offeringCount} {offeringCount === 1 ? "College" : "Colleges"} Offering
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <h3 className="mb-1" style={{ fontSize: "15px", fontWeight: 700, color: "#4A7B5B" }}>
+                  <Link
+                    to={detailLink}
+                    className="mb-1 hover:underline"
+                    style={{ fontSize: "15px", fontWeight: 700, color: "#4A7B5B" }}
+                  >
                     {course.name}
-                  </h3>
+                  </Link>
 
-                  {college?.name && (
-                    <Link
-                      to={collegeLink}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] hover:text-[#4A7B5B] mb-2 transition-colors"
-                    >
+                  {course.statesPreview && course.statesPreview.length > 0 && (
+                    <div className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] mb-2">
                       <MapPin size={11} className="text-[#4A7B5B] shrink-0" />
                       <span className="line-clamp-1">
-                        {college.name}
-                        {college.city ? `, ${college.city}` : ""}
+                        Available in {course.statesPreview.slice(0, 3).join(", ")}
+                        {course.statesCount > 3 ? ` +${course.statesCount - 3} more` : ""}
                       </span>
-                    </Link>
+                    </div>
                   )}
 
-                  <div className="flex items-center gap-1 mb-3">
-                    <Star size={11} className="fill-[#F0AE1A] text-[#F0AE1A]" />
-                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#4A7B5B" }}>
-                      {course.rating || "4.8"}
-                    </span>
-                    <span style={{ fontSize: "11px", color: "#94a3b8" }}>
-                      · {course.students || "500+"} students
-                    </span>
-                  </div>
+                  {course.shortDescription && (
+                    <p className="text-xs text-gray-500 line-clamp-2 mb-3">
+                      {course.shortDescription}
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2 mb-4">
                     {[
@@ -322,8 +342,8 @@ export default function CoursesPage() {
                         value: formatDurationLabel(course.duration, course.durationType),
                       },
                       {
-                        label: "Annual Fees",
-                        value: course.totalFees ? `₹${course.totalFees.toLocaleString("en-IN")}` : "Varies",
+                        label: "Fee Range",
+                        value: feeLabel,
                       },
                     ].map(({ label, value }) => (
                       <div key={label} className="bg-[#F8FAFC] rounded-xl p-2.5">
@@ -337,8 +357,8 @@ export default function CoursesPage() {
                     <div style={{ fontSize: "10px", fontWeight: 600, color: "#94a3b8" }} className="mb-1">
                       ELIGIBILITY
                     </div>
-                    <p style={{ fontSize: "12px", color: "#4B5563" }}>
-                      {course.eligibility || "10+2 / Equivalent"}
+                    <p className="line-clamp-2" style={{ fontSize: "12px", color: "#4B5563" }}>
+                      {course.eligibilitySummary || course.eligibility || "10+2 / Equivalent"}
                     </p>
                   </div>
 
@@ -346,22 +366,31 @@ export default function CoursesPage() {
                     <div style={{ fontSize: "10px", fontWeight: 600, color: "#94a3b8" }} className="mb-1">
                       CAREER OPPORTUNITIES
                     </div>
-                    <p style={{ fontSize: "12px", color: "#4B5563" }}>
-                      {course.careerScope || course.careerOpportunities || "Industry Career Paths Available"}
+                    <p className="line-clamp-2" style={{ fontSize: "12px", color: "#4B5563" }}>
+                      {course.careerPaths && course.careerPaths.length > 0
+                        ? course.careerPaths.slice(0, 3).join(" · ")
+                        : course.careerOverview || course.careerScope || "View course intelligence & career paths"}
                     </p>
                   </div>
 
-                  <div className="flex gap-2 mt-auto">
+                  <div className="flex flex-wrap gap-2 mt-auto">
                     <Link
-                      to={collegeLink}
-                      className="flex-1 text-center py-2.5 bg-[#E8F3EC] text-[#4A7B5B] rounded-xl hover:bg-[#4A7B5B] hover:text-white transition-colors"
+                      to={detailLink}
+                      className="flex-1 min-w-[95px] text-center py-2.5 bg-[#E8F3EC] text-[#4A7B5B] rounded-xl hover:bg-[#d5eadc] transition-colors"
                       style={{ fontSize: "12px", fontWeight: 600 }}
                     >
-                      {college?.id ? "View College" : "Find Colleges"}
+                      View Details
+                    </Link>
+                    <Link
+                      to={findCollegesLink}
+                      className="flex-1 min-w-[100px] text-center py-2.5 border border-[#4A7B5B]/30 text-[#4A7B5B] bg-white rounded-xl hover:bg-[#F3F8F5] transition-colors"
+                      style={{ fontSize: "12px", fontWeight: 600 }}
+                    >
+                      Find Colleges
                     </Link>
                     <Link
                       to={applyLink}
-                      className="flex-1 text-center py-2.5 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d6b4d] transition-colors"
+                      className="w-full text-center py-2 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d6b4d] transition-colors"
                       style={{ fontSize: "12px", fontWeight: 600 }}
                     >
                       Apply Now

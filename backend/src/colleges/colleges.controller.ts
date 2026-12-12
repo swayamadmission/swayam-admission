@@ -57,6 +57,7 @@ export class CollegesController {
     @Query('naacGrade') naacGrade?: string,
     @Query('featured') featured?: string,
     @Query('status') status?: string,
+    @Query('courseMasterId') courseMasterId?: string,
   ) {
     return this.collegesService.getAllColleges({
       q,
@@ -74,6 +75,7 @@ export class CollegesController {
       featured:
         featured === 'true' ? true : featured === 'false' ? false : undefined,
       status,
+      courseMasterId,
     });
   }
 

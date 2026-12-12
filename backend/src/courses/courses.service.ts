@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCourseDto, UpdateCourseDto } from './course.dto';
+import { CourseMasterService } from './course-master.service';
+import { inferCourseCategory } from './course-canonical.util';
 import {
   Prisma,
   CollegeStatus,
@@ -9,6 +11,7 @@ import {
   CourseLevel,
   CourseMode,
   CourseDurationType,
+  GovernanceRequestStatus,
 } from '@prisma/client';
 
 // Full course shape returned by include queries
@@ -24,6 +27,15 @@ type CourseWithRelations = Prisma.CourseGetPayload<{
         logo: true;
       };
     };
+    courseMaster: {
+      select: {
+        id: true;
+        name: true;
+        slug: true;
+        stream: true;
+        degreeType: true;
+      };
+    };
     _count: { select: { applications: true } };
   };
 }>;
@@ -33,6 +45,7 @@ export class CoursesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    private readonly courseMasterService: CourseMasterService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -153,50 +166,74 @@ export class CoursesService {
 
   async getDashboardStats() {
     const [
-      totalCourses,
-      activeCourses,
-      featuredCourses,
+      totalMasters,
+      publishedMasters,
+      draftMasters,
+      featuredMasters,
+      pendingReviewRequests,
+      totalOfferings,
+      publishedOfferings,
       totalApplications,
       feesAgg,
+      collegesOffering,
+      mostPopular,
+      streamGroups,
     ] = await Promise.all([
-      this.prisma.course.count({ where: { status: { not: 'ARCHIVED' } } }),
-      this.prisma.course.count({ where: { status: 'PUBLISHED' } }),
-      this.prisma.course.count({
+      this.prisma.courseMaster.count({ where: { status: { not: 'ARCHIVED' } } }),
+      this.prisma.courseMaster.count({ where: { status: 'PUBLISHED' } }),
+      this.prisma.courseMaster.count({ where: { status: 'DRAFT' } }),
+      this.prisma.courseMaster.count({
         where: { featured: true, status: { not: 'ARCHIVED' } },
       }),
+      this.prisma.courseMasterRequest.count({
+        where: { status: GovernanceRequestStatus.PENDING },
+      }),
+      this.prisma.course.count({ where: { status: { not: 'ARCHIVED' } } }),
+      this.prisma.course.count({ where: { status: 'PUBLISHED' } }),
       this.prisma.application.count({
-        where: { course: { status: { not: 'ARCHIVED' } } },
+        where: {
+          OR: [
+            { course: { status: { not: 'ARCHIVED' } } },
+            { courseMaster: { status: { not: 'ARCHIVED' } } },
+          ],
+        },
       }),
       this.prisma.course.aggregate({
         _avg: { totalFees: true },
         _max: { totalFees: true },
         _min: { totalFees: true },
-        where: { status: { not: 'ARCHIVED' }, totalFees: { gt: 0 } },
+        where: { status: 'PUBLISHED', totalFees: { gt: 0 } },
+      }),
+      this.prisma.college.count({
+        where: {
+          status: 'PUBLISHED',
+          courses: { some: { status: 'PUBLISHED' } },
+        },
+      }),
+      this.prisma.courseMaster.findFirst({
+        where: { status: { not: 'ARCHIVED' } },
+        orderBy: { offerings: { _count: 'desc' } },
+        select: { id: true, name: true, category: true },
+      }),
+      this.prisma.courseMaster.groupBy({
+        by: ['category'],
+        where: { status: { not: 'ARCHIVED' } },
+        _count: { id: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 1,
       }),
     ]);
 
-    const collegesOffering = await this.prisma.college.count({
-      where: { courses: { some: { status: { not: 'ARCHIVED' } } } },
-    });
-
-    const mostPopular = await this.prisma.course.findFirst({
-      where: { status: { not: 'ARCHIVED' } },
-      orderBy: { applications: { _count: 'desc' } },
-      select: { id: true, name: true, category: true },
-    });
-
-    const streamGroups = await this.prisma.course.groupBy({
-      by: ['category'],
-      where: { status: { not: 'ARCHIVED' } },
-      _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-      take: 1,
-    });
-
     return {
-      totalCourses,
-      activeCourses,
-      featuredCourses,
+      totalCourses: totalMasters,
+      totalUniqueCourses: totalMasters,
+      activeCourses: publishedMasters,
+      publishedCourses: publishedMasters,
+      draftCourses: draftMasters,
+      pendingReviewRequests,
+      featuredCourses: featuredMasters,
+      totalOfferings,
+      publishedOfferings,
       totalApplications,
       collegesOffering,
       averageFee: Math.round(feesAgg._avg.totalFees ?? 0),
@@ -208,7 +245,7 @@ export class CoursesService {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // LIST
+  // LIST (PUBLIC RETURNS CANONICAL UNIQUE COURSE MASTERS; COLLEGE-SCOPED RETURNS OFFERINGS)
   // ─────────────────────────────────────────────────────────────────────────
 
   async findAll(filters: {
@@ -230,6 +267,47 @@ export class CoursesService {
     sortBy?: string;
     sortOrder?: string;
   }) {
+    if (!filters.collegeId) {
+      return this.courseMasterService.findPublicMasters({
+        q: filters.q,
+        page: filters.page,
+        limit: filters.limit,
+        category: filters.category,
+        level: filters.level,
+        mode: filters.mode,
+        educationLevel: filters.educationLevel,
+        stream: filters.stream,
+        featured: filters.featured,
+        feeRange: filters.feeRange,
+        duration: filters.duration,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder === 'asc' ? 'asc' : 'desc',
+      });
+    }
+
+    return this.findAllOfferings(filters);
+  }
+
+  async findAllOfferings(filters: {
+    q?: string;
+    page?: number;
+    limit?: number;
+    category?: string;
+    level?: string;
+    mode?: string;
+    collegeId?: string;
+    courseMasterId?: string;
+    state?: string;
+    status?: string;
+    featured?: boolean;
+    educationLevel?: string;
+    stream?: string;
+    entryType?: string;
+    feeRange?: string;
+    duration?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }) {
     const {
       q,
       page = 1,
@@ -238,6 +316,7 @@ export class CoursesService {
       level,
       mode,
       collegeId,
+      courseMasterId,
       state,
       status,
       featured,
@@ -295,6 +374,7 @@ export class CoursesService {
     if (level) where.level = level as CourseLevel;
     if (mode) where.mode = mode as CourseMode;
     if (collegeId) where.collegeId = collegeId;
+    if (courseMasterId) where.courseMasterId = courseMasterId;
     if (state) {
       where.college = { state: { equals: state, mode: 'insensitive' } };
     }
@@ -404,6 +484,15 @@ export class CoursesService {
             },
           },
           eligibilities: true,
+          courseMaster: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              stream: true,
+              degreeType: true,
+            },
+          },
           _count: { select: { applications: true, branches: true } },
         },
       }),
@@ -602,9 +691,10 @@ export class CoursesService {
   // ─────────────────────────────────────────────────────────────────────────
 
   async findById(id: string) {
-    const course = await this.prisma.course.findUnique({
-      where: { id },
+    const course = await this.prisma.course.findFirst({
+      where: { OR: [{ id }, { slug: id }] },
       include: {
+        courseMaster: true,
         college: {
           select: {
             id: true,
@@ -664,7 +754,7 @@ export class CoursesService {
     });
 
     if (!course) {
-      throw new NotFoundException(`Course with id ${id} not found`);
+      return this.courseMasterService.findMasterByIdOrSlug(id);
     }
 
     return course;
@@ -689,52 +779,84 @@ export class CoursesService {
       .replace(/(^-|-$)+/g, '');
 
     const slug = await this.generateUniqueSlug(baseSlug, dto.collegeId);
-
     const eligibleLevels = dto.eligibleLevels ?? [];
     const eligibleStreams = dto.eligibleStreams ?? [];
+    const inferredCategory = inferCourseCategory(dto.name, dto.category);
 
-    const course = await this.prisma.course.create({
-      data: {
-        collegeId: dto.collegeId,
+    const course = await this.prisma.$transaction(async (tx) => {
+      const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(tx, {
         name: dto.name,
-        slug,
-        category: dto.category ?? CourseCategory.OTHER,
+        courseMasterId: dto.courseMasterId,
+        category: inferredCategory,
         level: dto.level ?? CourseLevel.UG,
-        duration: dto.duration ?? '1',
+        duration: dto.duration ?? '3',
         durationType: dto.durationType ?? CourseDurationType.YEARS,
         mode: dto.mode ?? CourseMode.FULL_TIME,
-        featured: dto.featured ?? false,
-        status: dto.status ?? CollegeStatus.DRAFT,
-        eligibleLevels,
-        eligibleStreams,
+        specialization: dto.specialization,
         description: dto.description,
         eligibility: dto.eligibility,
         entranceExam: dto.entranceExam,
-        seats: dto.seats,
         syllabus: dto.syllabus ?? [],
-        totalFees: dto.totalFees,
-        semesterFees: dto.semesterFees,
+        eligibleLevels,
+        eligibleStreams,
         careerScope: dto.careerScope,
-        averageSalary: dto.averageSalary,
-        ...(eligibleLevels.length > 0
-          ? {
-              eligibilities: {
-                create: eligibleLevels.map((lvl) => ({
-                  educationLevel: lvl,
-                  stream:
-                    eligibleStreams.length === 1 ? eligibleStreams[0] : null,
-                  entryType: lvl === 'Diploma' ? 'LATERAL' : 'DIRECT',
-                  lateralEntry: lvl === 'Diploma',
-                  status: 'ACTIVE',
-                })),
-              },
-            }
-          : {}),
-      },
-      include: {
-        college: { select: { id: true, name: true } },
-        eligibilities: true,
-      },
+        publishMaster: (dto.status ?? CollegeStatus.DRAFT) === CollegeStatus.PUBLISHED,
+        allowNewMasterCreation: dto.allowNewMasterCreation ?? true,
+      });
+
+      return tx.course.create({
+        data: {
+          collegeId: dto.collegeId,
+          courseMasterId: master.id,
+          name: dto.name,
+          slug,
+          campus: dto.campus,
+          academicSession: dto.academicSession,
+          programCode: dto.programCode,
+          cutoffInfo: dto.cutoffInfo,
+          admissionDates: dto.admissionDates,
+          placementStats: dto.placementStats,
+          outcomeEvidenceUrl: dto.outcomeEvidenceUrl,
+          specialization: dto.specialization ?? master.specialization,
+          category: inferredCategory,
+          level: dto.level ?? master.level,
+          duration: dto.duration ?? master.duration ?? '3',
+          durationType: dto.durationType ?? master.durationType,
+          mode: dto.mode ?? master.mode,
+          featured: dto.featured ?? false,
+          status: dto.status ?? CollegeStatus.DRAFT,
+          eligibleLevels,
+          eligibleStreams,
+          description: dto.description,
+          eligibility: dto.eligibility,
+          entranceExam: dto.entranceExam,
+          seats: dto.seats,
+          syllabus: dto.syllabus ?? [],
+          totalFees: dto.totalFees,
+          semesterFees: dto.semesterFees,
+          careerScope: dto.careerScope,
+          averageSalary: dto.averageSalary,
+          ...(eligibleLevels.length > 0
+            ? {
+                eligibilities: {
+                  create: eligibleLevels.map((lvl) => ({
+                    educationLevel: lvl,
+                    stream:
+                      eligibleStreams.length === 1 ? eligibleStreams[0] : null,
+                    entryType: lvl === 'Diploma' ? 'LATERAL' : 'DIRECT',
+                    lateralEntry: lvl === 'Diploma',
+                    status: 'ACTIVE',
+                  })),
+                },
+              }
+            : {}),
+        },
+        include: {
+          college: { select: { id: true, name: true } },
+          courseMaster: { select: { id: true, name: true, slug: true } },
+          eligibilities: true,
+        },
+      });
     });
 
     await this.auditService.logAction({
@@ -742,7 +864,11 @@ export class CoursesService {
       action: 'CREATE_COURSE',
       entity: 'Course',
       entityId: course.id,
-      newValue: { name: course.name, collegeId: course.collegeId },
+      newValue: {
+        name: course.name,
+        collegeId: course.collegeId,
+        courseMasterId: course.courseMasterId,
+      },
     });
 
     return course;
@@ -798,6 +924,23 @@ export class CoursesService {
     if (dto.careerScope !== undefined) updateData.careerScope = dto.careerScope;
     if (dto.averageSalary !== undefined)
       updateData.averageSalary = dto.averageSalary;
+    if (dto.courseMasterId !== undefined)
+      updateData.courseMaster = dto.courseMasterId
+        ? { connect: { id: dto.courseMasterId } }
+        : { disconnect: true };
+    if (dto.campus !== undefined) updateData.campus = dto.campus;
+    if (dto.academicSession !== undefined)
+      updateData.academicSession = dto.academicSession;
+    if (dto.programCode !== undefined) updateData.programCode = dto.programCode;
+    if (dto.cutoffInfo !== undefined) updateData.cutoffInfo = dto.cutoffInfo;
+    if (dto.admissionDates !== undefined)
+      updateData.admissionDates = dto.admissionDates;
+    if (dto.placementStats !== undefined)
+      updateData.placementStats = dto.placementStats;
+    if (dto.outcomeEvidenceUrl !== undefined)
+      updateData.outcomeEvidenceUrl = dto.outcomeEvidenceUrl;
+    if (dto.specialization !== undefined)
+      updateData.specialization = dto.specialization;
 
     if (dto.eligibleLevels !== undefined) {
       // Sync relational CourseEligibility
@@ -875,6 +1018,14 @@ export class CoursesService {
       select: { id: true, name: true, status: true, allowOtherBranch: true },
     });
     if (!course) {
+      // Allow canonical CourseMaster IDs cleanly without 404 when loading branches in ApplyNowPage
+      const master = await this.prisma.courseMaster.findUnique({
+        where: { id: courseId },
+        select: { id: true },
+      });
+      if (master) {
+        return { data: [], total: 0, allowOtherBranch: true };
+      }
       throw new NotFoundException(`Course not found with ID ${courseId}`);
     }
 
@@ -1072,9 +1223,13 @@ export class CoursesService {
   // ─────────────────────────────────────────────────────────────────────────
 
   async getExportData(
-    filters: Parameters<typeof this.findAll>[0],
+    filters: Parameters<typeof this.findAllOfferings>[0],
   ): Promise<CourseWithRelations[]> {
-    const result = await this.findAll({ ...filters, page: 1, limit: 10000 });
+    const result = await this.findAllOfferings({
+      ...filters,
+      page: 1,
+      limit: 10000,
+    });
     return result.data;
   }
 

@@ -1,0 +1,547 @@
+import { CourseCategory, CourseLevel } from '@prisma/client';
+
+export interface CanonicalCourseAnalysis {
+  canonicalName: string;
+  normalizedName: string;
+  canonicalKey: string;
+  slug: string;
+  degreeType: string | null;
+  specialization: string | null;
+  level: CourseLevel;
+  category: CourseCategory;
+  stream: string;
+  aliases: string[];
+}
+
+export interface CourseMasterMatchCandidate {
+  id: string;
+  name: string;
+  slug: string;
+  normalizedName: string;
+  canonicalKey: string;
+  level: string;
+  category: string;
+  degreeType?: string | null;
+  specialization?: string | null;
+  aliases?: string[];
+}
+
+export interface DuplicateCheckResult {
+  exactMatch: CourseMasterMatchCandidate | null;
+  nearMatches: Array<CourseMasterMatchCandidate & { score: number; reason: string }>;
+  normalizedInput: CanonicalCourseAnalysis;
+}
+
+const DEGREE_PREFIX_RULES: Array<{
+  pattern: RegExp;
+  degreeType: string;
+  defaultLevel?: CourseLevel;
+  defaultCategory?: CourseCategory;
+}> = [
+  {
+    pattern: /^(m\.?\s*b\.?\s*b\.?\s*s\.?|bachelor\s+of\s+medicine\s*(?:&|and)\s*bachelor\s+of\s+surgery)\b/i,
+    degreeType: 'MBBS',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(b\.?\s*d\.?\s*s\.?|bachelor\s+of\s+dental\s+surgery)\b/i,
+    degreeType: 'BDS',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(b\.?\s*a\.?\s*m\.?\s*s\.?)\b/i,
+    degreeType: 'BAMS',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(b\.?\s*h\.?\s*m\.?\s*s\.?)\b/i,
+    degreeType: 'BHMS',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(m\.?\s*d\.?\s*(?:\(doctor\s+of\s+medicine\))?|doctor\s+of\s+medicine)\b/i,
+    degreeType: 'MD',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(m\.?\s*s\.?\s*(?:\(master\s+of\s+surgery\))?)\b/i,
+    degreeType: 'MS',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.MEDICAL,
+  },
+  {
+    pattern: /^(b\.?\s*tech\.?|bachelor\s+of\s+technology)\b/i,
+    degreeType: 'B.Tech',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.ENGINEERING,
+  },
+  {
+    pattern: /^(m\.?\s*tech\.?|master\s+of\s+technology)\b/i,
+    degreeType: 'M.Tech',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.ENGINEERING,
+  },
+  {
+    pattern: /^(b\.?\s*e\.?|bachelor\s+of\s+engineering)\b/i,
+    degreeType: 'B.E.',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.ENGINEERING,
+  },
+  {
+    pattern: /^(b\.?\s*arch\.?|bachelor\s+of\s+architecture)\b/i,
+    degreeType: 'B.Arch',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.ENGINEERING,
+  },
+  {
+    pattern: /^(b\.?\s*pharm\.?|bachelor\s+of\s+pharmacy)\b/i,
+    degreeType: 'B.Pharm',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.PHARMACY,
+  },
+  {
+    pattern: /^(m\.?\s*pharm\.?|master\s+of\s+pharmacy)\b/i,
+    degreeType: 'M.Pharm',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.PHARMACY,
+  },
+  {
+    pattern: /^(b\.?\s*c\.?\s*a\.?|bachelor\s+of\s+computer\s+applications?)\b/i,
+    degreeType: 'BCA',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.COMPUTER_APPLICATIONS,
+  },
+  {
+    pattern: /^(m\.?\s*c\.?\s*a\.?|master\s+of\s+computer\s+applications?)\b/i,
+    degreeType: 'MCA',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.COMPUTER_APPLICATIONS,
+  },
+  {
+    pattern: /^(b\.?\s*b\.?\s*a\.?\s*\(bachelor\s+of\s+business\s+administration\)|b\.?\s*b\.?\s*a\.?|bachelor\s+of\s+business\s+administration)\b/i,
+    degreeType: 'BBA',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.MANAGEMENT,
+  },
+  {
+    pattern: /^(m\.?\s*b\.?\s*a\.?|master\s+of\s+business\s+administration)\b/i,
+    degreeType: 'MBA',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.MANAGEMENT,
+  },
+  {
+    pattern: /^(post\s+graduate\s+programme\s+in\s+management|p\.?\s*g\.?\s*p\.?|pgdm)\b/i,
+    degreeType: 'PGP/PGDM',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.MANAGEMENT,
+  },
+  {
+    pattern: /^(b\.?\s*a\.?\s*ll\.?\s*b\.?\s*\(hons\.?\)|b\.?\s*a\.?\s*ll\.?\s*b\.?)/i,
+    degreeType: 'B.A. LL.B.',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.LAW,
+  },
+  {
+    pattern: /^(ll\.?\s*b\.?|bachelor\s+of\s+laws?)\b/i,
+    degreeType: 'LL.B.',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.LAW,
+  },
+  {
+    pattern: /^(ll\.?\s*m\.?|master\s+of\s+laws?)\b/i,
+    degreeType: 'LL.M.',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.LAW,
+  },
+  {
+    pattern: /^(b\.?\s*com\.?\s*\(hons\.?\)|b\.?\s*com\.?\s*honours\b)/i,
+    degreeType: 'B.Com (Hons)',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.COMMERCE,
+  },
+  {
+    pattern: /^(b\.?\s*com\.?|bachelor\s+of\s+commerce)\b/i,
+    degreeType: 'B.Com',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.COMMERCE,
+  },
+  {
+    pattern: /^(m\.?\s*com\.?|master\s+of\s+commerce)\b/i,
+    degreeType: 'M.Com',
+    defaultLevel: CourseLevel.PG,
+    defaultCategory: CourseCategory.COMMERCE,
+  },
+  {
+    pattern: /^(b\.?\s*sc\.?\s*nursing|post\s+basic\s+b\.?\s*sc\.?\s*nursing)\b/i,
+    degreeType: 'B.Sc Nursing',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.NURSING,
+  },
+  {
+    pattern: /^(g\.?\s*n\.?\s*m\.?|a\.?\s*n\.?\s*m\.?)\b/i,
+    degreeType: 'GNM/ANM',
+    defaultLevel: CourseLevel.DIPLOMA,
+    defaultCategory: CourseCategory.NURSING,
+  },
+  {
+    pattern: /^(b\.?\s*s\.?\s*\(research\)|b\.?\s*sc\.?\b|bachelor\s+of\s+science\b)/i,
+    degreeType: 'B.Sc/B.S.',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.SCIENCE,
+  },
+  {
+    pattern: /^(b\.?\s*a\.?\s*\(hons\.?\))/i,
+    degreeType: 'B.A. (Hons)',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.ARTS,
+  },
+  {
+    pattern: /^(b\.?\s*a\.?|bachelor\s+of\s+arts)\b/i,
+    degreeType: 'B.A.',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.ARTS,
+  },
+  {
+    pattern: /^(diploma\s+in|polytechnic)\b/i,
+    degreeType: 'Diploma',
+    defaultLevel: CourseLevel.DIPLOMA,
+    defaultCategory: CourseCategory.ENGINEERING,
+  },
+  {
+    pattern: /^(b\.?\s*h\.?\s*m\.?|bachelor\s+of\s+hotel\s+management)\b/i,
+    degreeType: 'BHM',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.HOTEL_MANAGEMENT,
+  },
+];
+
+const SPECIALIZATION_SYNONYMS: Array<[RegExp, string]> = [
+  [/\bcse\b/gi, 'computer science and engineering'],
+  [/\bcs\s*&\s*e\b/gi, 'computer science and engineering'],
+  [/\bece\b/gi, 'electronics and communication engineering'],
+  [/\beee\b/gi, 'electrical and electronics engineering'],
+  [/\bme\b/gi, 'mechanical engineering'],
+  [/\bce\b/gi, 'civil engineering'],
+  [/\bit\b/gi, 'information technology'],
+  [/\bai\s*(?:&|and)\s*ml\b/gi, 'artificial intelligence and machine learning'],
+  [/\bhons\.?\b/gi, 'hons'],
+  [/\bhonours\b/gi, 'hons'],
+];
+
+export function buildCourseSlug(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)+/g, '') || 'course'
+  );
+}
+
+export function normalizeCourseText(raw: string): string {
+  let text = (raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/\u2013|\u2014/g, '-')
+    .replace(/[()[\],/\\:;|]+/g, ' ')
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Recombine compact degree tokens like "b tech" -> "btech", "b e" -> "be", "b com" -> "bcom", "ll b" -> "llb"
+  text = text
+    .replace(/\bm\s+b\s+b\s+s\b/g, 'mbbs')
+    .replace(/\bb\s+d\s+s\b/g, 'bds')
+    .replace(/\bb\s+a\s+m\s+s\b/g, 'bams')
+    .replace(/\bb\s+h\s+m\s+s\b/g, 'bhms')
+    .replace(/\bb\s+tech\b/g, 'btech')
+    .replace(/\bm\s+tech\b/g, 'mtech')
+    .replace(/\bb\s+e\b/g, 'be')
+    .replace(/\bb\s+arch\b/g, 'barch')
+    .replace(/\bb\s+pharm\b/g, 'bpharm')
+    .replace(/\bm\s+pharm\b/g, 'mpharm')
+    .replace(/\bb\s+c\s+a\b/g, 'bca')
+    .replace(/\bm\s+c\s+a\b/g, 'mca')
+    .replace(/\bb\s+b\s+a\b/g, 'bba')
+    .replace(/\bm\s+b\s+a\b/g, 'mba')
+    .replace(/\bb\s+com\b/g, 'bcom')
+    .replace(/\bm\s+com\b/g, 'mcom')
+    .replace(/\bb\s+sc\b/g, 'bsc')
+    .replace(/\bm\s+sc\b/g, 'msc')
+    .replace(/\bb\s+a\b/g, 'ba')
+    .replace(/\bb\s+s\b/g, 'bs')
+    .replace(/\bll\s+b\b/g, 'llb')
+    .replace(/\bll\s+m\b/g, 'llm')
+    .replace(/\bp\s+g\s+p\b/g, 'pgp');
+
+  // Remove redundant parenthetical expansion of BBA if already prefixed
+  text = text.replace(/\bbba bachelor of business administration\b/g, 'bba');
+  text = text.replace(/\bmd doctor of medicine\b/g, 'md');
+  text = text.replace(/\bbcom commerce\b/g, 'bcom');
+
+  for (const [pattern, replacement] of SPECIALIZATION_SYNONYMS) {
+    text = text.replace(pattern, replacement);
+  }
+
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export function inferCourseCategory(
+  name: string,
+  currentCategory?: string | null,
+): CourseCategory {
+  if (
+    currentCategory &&
+    currentCategory !== 'OTHER' &&
+    Object.values(CourseCategory).includes(currentCategory as CourseCategory)
+  ) {
+    return currentCategory as CourseCategory;
+  }
+
+  const lower = (name || '').toLowerCase();
+  for (const rule of DEGREE_PREFIX_RULES) {
+    if (rule.pattern.test(lower) && rule.defaultCategory) {
+      return rule.defaultCategory;
+    }
+  }
+
+  if (/nursing|gnm|anm|midwifery/.test(lower)) return CourseCategory.NURSING;
+  if (/pharm|b\.?pharm|m\.?pharm|d\.?pharm/.test(lower)) return CourseCategory.PHARMACY;
+  if (/mbbs|md\b|ms\b|bds|bams|bhms|medical|surgery|medicine|physiotherapy|bpt/.test(lower)) {
+    return CourseCategory.MEDICAL;
+  }
+  if (/b\.?tech|m\.?tech|\bb\.?e\b|engineering|polytechnic|diploma in|computer\s+engineering/.test(lower)) {
+    return CourseCategory.ENGINEERING;
+  }
+  if (/bca|mca|computer\s+applications/.test(lower)) return CourseCategory.COMPUTER_APPLICATIONS;
+  if (/mba|bba|pgdm|pgp|management|business\s+administration/.test(lower)) {
+    return CourseCategory.MANAGEMENT;
+  }
+  if (/llb|ll\.?b|llm|ll\.?m|law|legal/.test(lower)) return CourseCategory.LAW;
+  if (/b\.?com|m\.?com|commerce|accounting|chartered/.test(lower)) return CourseCategory.COMMERCE;
+  if (/hotel|hospitality|tourism|culinary|bhm/.test(lower)) return CourseCategory.HOTEL_MANAGEMENT;
+  if (/b\.?sc|\bb\.?s\b|m\.?sc|science|research|physics|chemistry|biotech/.test(lower)) {
+    return CourseCategory.SCIENCE;
+  }
+  if (/b\.?a\b|m\.?a\b|english|economics|history|political|humanities|arts/.test(lower)) {
+    return CourseCategory.ARTS;
+  }
+  if (/b\.?ed|m\.?ed|education/.test(lower)) return CourseCategory.EDUCATION;
+  if (/b\.?des|m\.?des|design|fashion/.test(lower)) return CourseCategory.DESIGN;
+  if (/agri|agriculture/.test(lower)) return CourseCategory.AGRICULTURE;
+
+  return CourseCategory.OTHER;
+}
+
+export function inferStreamLabel(category: CourseCategory, level: CourseLevel): string {
+  if (level === CourseLevel.DIPLOMA && category === CourseCategory.ENGINEERING) {
+    return 'Polytechnic';
+  }
+  switch (category) {
+    case CourseCategory.ENGINEERING:
+      return 'Engineering';
+    case CourseCategory.MANAGEMENT:
+      return 'Management';
+    case CourseCategory.MEDICAL:
+      return 'Medical';
+    case CourseCategory.LAW:
+      return 'Law';
+    case CourseCategory.COMMERCE:
+      return 'Commerce';
+    case CourseCategory.SCIENCE:
+      return 'Science';
+    case CourseCategory.ARTS:
+      return 'Arts & Humanities';
+    case CourseCategory.PHARMACY:
+      return 'Pharmacy';
+    case CourseCategory.NURSING:
+      return 'Nursing';
+    case CourseCategory.HOTEL_MANAGEMENT:
+      return 'Hospitality';
+    case CourseCategory.COMPUTER_APPLICATIONS:
+      return 'Computer Applications';
+    case CourseCategory.DESIGN:
+      return 'Design';
+    case CourseCategory.EDUCATION:
+      return 'Education';
+    case CourseCategory.AGRICULTURE:
+      return 'Agriculture';
+    default:
+      return 'General';
+  }
+}
+
+export function analyzeCanonicalCourse(input: {
+  name: string;
+  level?: string | null;
+  category?: string | null;
+  specialization?: string | null;
+  degreeType?: string | null;
+}): CanonicalCourseAnalysis {
+  const cleanName = (input.name || '').trim().replace(/\s+/g, ' ');
+  let matchedDegree: string | null = input.degreeType?.trim() || null;
+  let inferredLevel: CourseLevel =
+    input.level && Object.values(CourseLevel).includes(input.level as CourseLevel)
+      ? (input.level as CourseLevel)
+      : CourseLevel.UG;
+  let remainingSpec = '';
+
+  for (const rule of DEGREE_PREFIX_RULES) {
+    const match = cleanName.match(rule.pattern);
+    if (match) {
+      if (!matchedDegree) matchedDegree = rule.degreeType;
+      if (!input.level && rule.defaultLevel) inferredLevel = rule.defaultLevel;
+      remainingSpec = cleanName.slice(match[0].length).replace(/^[\s\-:–—]+/, '').trim();
+      break;
+    }
+  }
+
+  // Strip wrapper "(Commerce)" on "B.Com (Commerce)" etc. when specialization is just repeating the degree domain
+  let specialization = input.specialization?.trim() || remainingSpec || null;
+  if (specialization) {
+    if (
+      matchedDegree === 'B.Com' &&
+      /^\(commerce\)$/i.test(specialization)
+    ) {
+      specialization = null;
+    } else if (
+      matchedDegree === 'BBA' &&
+      /^\(bachelor of business administration\)$/i.test(specialization)
+    ) {
+      specialization = null;
+    } else if (
+      matchedDegree === 'MD' &&
+      /^\(doctor of medicine\)$/i.test(specialization)
+    ) {
+      specialization = null;
+    }
+  }
+
+  const category = inferCourseCategory(cleanName, input.category);
+  const stream = inferStreamLabel(category, inferredLevel);
+  const normalizedName = normalizeCourseText(cleanName);
+
+  const canonicalKey = [
+    (matchedDegree || 'general').toLowerCase().replace(/[^a-z0-9]+/g, ''),
+    inferredLevel.toLowerCase(),
+    normalizedName,
+  ].join('::');
+
+  const aliases = Array.from(
+    new Set(
+      [
+        cleanName,
+        matchedDegree && specialization ? `${matchedDegree} ${specialization}` : null,
+      ].filter((x): x is string => Boolean(x && x.trim())),
+    ),
+  );
+
+  return {
+    canonicalName: cleanName,
+    normalizedName,
+    canonicalKey,
+    slug: buildCourseSlug(cleanName),
+    degreeType: matchedDegree,
+    specialization,
+    level: inferredLevel,
+    category,
+    stream,
+    aliases,
+  };
+}
+
+function tokenJaccard(a: string, b: string): number {
+  const setA = new Set(a.split(' ').filter((w) => w.length > 1));
+  const setB = new Set(b.split(' ').filter((w) => w.length > 1));
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  for (const token of setA) {
+    if (setB.has(token)) intersection++;
+  }
+  const union = setA.size + setB.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+export function findDuplicateCourseCandidates(
+  input: {
+    name: string;
+    level?: string | null;
+    category?: string | null;
+    specialization?: string | null;
+    degreeType?: string | null;
+  },
+  existingMasters: CourseMasterMatchCandidate[],
+): DuplicateCheckResult {
+  const normalizedInput = analyzeCanonicalCourse(input);
+
+  // 1. Exact canonical match (same normalizedName OR same canonicalKey OR alias match + compatible level)
+  let exactMatch: CourseMasterMatchCandidate | null = null;
+  for (const m of existingMasters) {
+    const aliasNormalized = (m.aliases || []).map((a) => normalizeCourseText(a));
+    if (
+      m.canonicalKey === normalizedInput.canonicalKey ||
+      m.normalizedName === normalizedInput.normalizedName ||
+      (aliasNormalized.includes(normalizedInput.normalizedName) &&
+        m.level === normalizedInput.level)
+    ) {
+      exactMatch = m;
+      break;
+    }
+  }
+
+  // 2. Near-duplicate warning candidates (different exact key, but high similarity AND non-conflicting degree program)
+  const nearMatches: Array<CourseMasterMatchCandidate & { score: number; reason: string }> = [];
+  for (const m of existingMasters) {
+    if (exactMatch && m.id === exactMatch.id) continue;
+
+    // Never suggest merging distinct levels (UG vs PG) or completely incompatible core degrees like MBBS vs BDS or B.Tech vs BCA
+    if (m.level !== normalizedInput.level) continue;
+
+    const sim = tokenJaccard(m.normalizedName, normalizedInput.normalizedName);
+    const sameCategory = m.category === normalizedInput.category;
+
+    const isCompatibleDegree =
+      !m.degreeType ||
+      !normalizedInput.degreeType ||
+      m.degreeType === normalizedInput.degreeType ||
+      (new Set(['B.Tech', 'B.E.']).has(m.degreeType) &&
+        new Set(['B.Tech', 'B.E.']).has(normalizedInput.degreeType)) ||
+      (new Set(['B.Com', 'B.Com (Hons)']).has(m.degreeType) &&
+        new Set(['B.Com', 'B.Com (Hons)']).has(normalizedInput.degreeType)) ||
+      (new Set(['B.A.', 'B.A. (Hons)']).has(m.degreeType) &&
+        new Set(['B.A.', 'B.A. (Hons)']).has(normalizedInput.degreeType));
+
+    // Only flag genuine near matches (e.g., B.Tech Computer Engineering vs B.Tech CSE, or UIET variant)
+    if (isCompatibleDegree && sameCategory && sim >= 0.45) {
+      let reason = 'High syllabus & title similarity within same degree level';
+      if (m.degreeType && normalizedInput.degreeType && m.degreeType !== normalizedInput.degreeType) {
+        reason = `Equivalent engineering degree variant (${m.degreeType} vs ${normalizedInput.degreeType})`;
+      } else if (
+        m.normalizedName.includes(normalizedInput.normalizedName) ||
+        normalizedInput.normalizedName.includes(m.normalizedName)
+      ) {
+        reason = 'Specialization / campus variant of existing course';
+      }
+
+      nearMatches.push({
+        ...m,
+        score: Number(sim.toFixed(2)),
+        reason,
+      });
+    }
+  }
+
+  nearMatches.sort((a, b) => b.score - a.score);
+
+  return {
+    exactMatch,
+    nearMatches: nearMatches.slice(0, 5),
+    normalizedInput,
+  };
+}

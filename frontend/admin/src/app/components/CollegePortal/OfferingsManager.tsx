@@ -75,12 +75,12 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
 
   const loadCentralCatalog = async () => {
     try {
-      const res = await api.get("/courses", { params: { limit: 100 } });
+      const res = await api.get("/courses/partner/catalog", { params: { limit: 150 } });
       if (res.data) {
-        setCoursesList(res.data.data || res.data || []);
+        setCoursesList(Array.isArray(res.data) ? res.data : res.data.data || []);
       }
     } catch (err) {
-      console.error("Failed to fetch courses catalog", err);
+      console.error("Failed to fetch canonical courses catalog", err);
     }
   };
 
@@ -113,6 +113,7 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
       } else {
         await offeringsApi.create({
           collegeId,
+          courseMasterId: formData.courseId,
           ...formData,
         });
       }
@@ -163,6 +164,30 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
     );
   };
 
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [reqForm, setReqForm] = useState({ requestedName: "", category: "OTHER", level: "UG", duration: "3 Years", shortDescription: "" });
+  const [reqDup, setReqDup] = useState<{ exactMatch: any; nearMatches: any[] } | null>(null);
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+
+  const handleRequestCourseSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReqSubmitting(true);
+    try {
+      await api.post("/courses/partner/requests", {
+        ...reqForm,
+        collegeId,
+      });
+      setRequestModalOpen(false);
+      setReqForm({ requestedName: "", category: "OTHER", level: "UG", duration: "3 Years", shortDescription: "" });
+      setReqDup(null);
+      alert("New canonical course request submitted for Admin review.");
+    } catch (err: any) {
+      alert(err?.response?.data?.message || "Failed to submit course request");
+    } finally {
+      setReqSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Controls */}
@@ -172,19 +197,28 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
             College Academic Program Offerings
           </h2>
           <p className="text-xs text-[#64748B]">
-            Configure session-specific program offerings, seat allocations, and componentized fees.
+            Select canonical courses from the Swayam Master Catalog and configure session-specific seats & fees.
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setEditingOffering(null);
-            setModalOpen(true);
-          }}
-          className="px-4 py-2 text-sm font-semibold bg-[#4A7B5B] text-white hover:bg-[#3D674C] rounded-xl shadow-sm transition flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" /> Create New Offering
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setRequestModalOpen(true)}
+            className="px-3.5 py-2 text-xs font-semibold bg-[#E8F3EC] text-[#4A7B5B] hover:bg-[#d6ebd9] rounded-xl transition flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Request New Master Course
+          </button>
+          <button
+            onClick={() => {
+              setEditingOffering(null);
+              setModalOpen(true);
+            }}
+            className="px-4 py-2 text-sm font-semibold bg-[#4A7B5B] text-white hover:bg-[#3D674C] rounded-xl shadow-sm transition flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" /> Create New Offering
+          </button>
+        </div>
       </div>
 
       {/* Filters Bar */}
@@ -615,6 +649,79 @@ export const OfferingsManager: React.FC<OfferingsManagerProps> = ({ collegeId })
                   className="px-5 py-2 text-sm font-semibold bg-[#4A7B5B] text-white hover:bg-[#3D674C] rounded-xl shadow-sm"
                 >
                   {editingOffering ? "Update Offering" : "Create Offering"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Partner New Canonical Course Request Modal */}
+      {requestModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-[#E2E8F0]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+              <h3 className="font-bold text-[#4A7B5B] text-base">Request New Canonical Course Master</h3>
+              <button type="button" onClick={() => setRequestModalOpen(false)} className="text-gray-400 hover:text-gray-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleRequestCourseSubmit} className="space-y-3 pt-4 text-xs">
+              <div>
+                <label className="block font-semibold text-[#334155] mb-1">Course Name *</label>
+                <div className="flex gap-2">
+                  <input
+                    required
+                    value={reqForm.requestedName}
+                    onChange={(e) => setReqForm({ ...reqForm, requestedName: e.target.value })}
+                    onBlur={async () => {
+                      if (!reqForm.requestedName.trim()) return;
+                      try {
+                        const r = await api.post("/courses/masters/check-duplicate", { name: reqForm.requestedName, level: reqForm.level });
+                        setReqDup(r.data);
+                      } catch {}
+                    }}
+                    placeholder="e.g. B.Sc (Hons) Biotechnology"
+                    className="flex-1 h-9 px-3 rounded-xl border border-[#E2E8F0] text-sm"
+                  />
+                </div>
+              </div>
+              {reqDup && (reqDup.exactMatch || reqDup.nearMatches?.length > 0) && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    {reqDup.exactMatch
+                      ? `Already Exists: "${reqDup.exactMatch.name}" — please select it directly from Create Offering instead.`
+                      : "Similar Courses Already in Catalog:"}
+                  </div>
+                  {reqDup.nearMatches?.map((nm: any) => (
+                    <div key={nm.id}>• {nm.name} ({nm.level})</div>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#334155] mb-1">Level</label>
+                  <select value={reqForm.level} onChange={(e) => setReqForm({ ...reqForm, level: e.target.value })} className="w-full h-9 px-2.5 rounded-xl border border-[#E2E8F0] bg-white">
+                    <option value="UG">UG</option>
+                    <option value="PG">PG</option>
+                    <option value="DIPLOMA">DIPLOMA</option>
+                    <option value="PHD">PHD</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#334155] mb-1">Duration</label>
+                  <input value={reqForm.duration} onChange={(e) => setReqForm({ ...reqForm, duration: e.target.value })} className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0]" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-[#334155] mb-1">Brief Description & Eligibility</label>
+                <textarea rows={2} value={reqForm.shortDescription} onChange={(e) => setReqForm({ ...reqForm, shortDescription: e.target.value })} className="w-full p-2.5 rounded-xl border border-[#E2E8F0]" />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setRequestModalOpen(false)} className="px-4 py-2 rounded-xl border text-gray-600 font-semibold">Cancel</button>
+                <button type="submit" disabled={reqSubmitting || !!reqDup?.exactMatch} className="px-4 py-2 rounded-xl bg-[#4A7B5B] text-white font-semibold disabled:opacity-50">
+                  {reqSubmitting ? "Submitting..." : "Submit Request"}
                 </button>
               </div>
             </form>

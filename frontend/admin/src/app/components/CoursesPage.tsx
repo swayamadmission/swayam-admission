@@ -3,13 +3,14 @@ import {
   Search, Plus, Download, LayoutGrid, Table2,
   BookOpen, GraduationCap, IndianRupee, Star, Users,
   MoreHorizontal, Edit, Trash2, Eye, ChevronLeft, ChevronRight,
-  ChevronDown, Filter,
+  ChevronDown, Filter, Layers, GitMerge, CheckCircle2, XCircle, Building2,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { coursesApi, type Course, type CourseQueryParams } from "../../api/courses.api";
+import { coursesApi, type Course, type CourseMaster, type CourseQueryParams } from "../../api/courses.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import CourseFormModal from "./CourseFormModal";
 import CourseDetailDrawer from "./CourseDetailDrawer";
+import CourseMasterModal from "./CourseMasterModal";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,7 @@ export default function CoursesPage() {
   const queryClient = useQueryClient();
 
   // ── UI State ──────────────────────────────────────────────────────────────
+  const [catalogMode, setCatalogMode] = useState<"masters" | "offerings" | "requests">("masters");
   const [view, setView] = useState<"grid" | "table">("table");
   const [search, setSearch] = useState("");
   const dSearch = useDebounce(search, 500);
@@ -86,6 +88,10 @@ export default function CoursesPage() {
 
   // Modals
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
+  const [selectedMasterId, setSelectedMasterId] = useState<string | null>(null);
+  const [mergeSourceMaster, setMergeSourceMaster] = useState<CourseMaster | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState("");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -113,16 +119,59 @@ export default function CoursesPage() {
     staleTime: 60_000,
   });
 
-  const { data: coursesRes, isLoading } = useQuery({
+  const { data: coursesRes, isLoading: loadingOfferings } = useQuery({
     queryKey: ["admin_courses", params],
-    queryFn: () => coursesApi.findAll(params),
+    queryFn: () => coursesApi.findAllOfferings(params),
+    enabled: catalogMode === "offerings",
     staleTime: 30_000,
+  });
+
+  const { data: mastersRes, isLoading: loadingMasters } = useQuery({
+    queryKey: ["admin_course_masters", { page, limit: LIMIT, q: dSearch, category, level, status }],
+    queryFn: () =>
+      coursesApi.findMasters({
+        page,
+        limit: LIMIT,
+        ...(dSearch && { q: dSearch }),
+        ...(category && { category }),
+        ...(level && { level }),
+        ...(status && { status }),
+      }),
+    enabled: catalogMode === "masters" || !!mergeSourceMaster,
+    staleTime: 30_000,
+  });
+
+  const { data: requestsRes, isLoading: loadingRequests } = useQuery({
+    queryKey: ["admin_course_requests"],
+    queryFn: () => coursesApi.findRequests(),
+    enabled: catalogMode === "requests",
   });
 
   const stats = statsRes?.data;
   const courses = coursesRes?.data?.data ?? [];
-  const total = coursesRes?.data?.total ?? 0;
-  const totalPages = coursesRes?.data?.totalPages ?? 1;
+  const masters = mastersRes?.data?.data ?? [];
+  const requestsList = requestsRes?.data ?? [];
+  const isLoading = catalogMode === "masters" ? loadingMasters : catalogMode === "offerings" ? loadingOfferings : loadingRequests;
+  const total = catalogMode === "masters" ? (mastersRes?.data?.total ?? 0) : (coursesRes?.data?.total ?? 0);
+  const totalPages = catalogMode === "masters" ? (mastersRes?.data?.totalPages ?? 1) : (coursesRes?.data?.totalPages ?? 1);
+
+  const archiveMasterMutation = useMutation({
+    mutationFn: (id: string) => coursesApi.archiveMaster(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
+    },
+  });
+
+  const reviewRequestMutation = useMutation({
+    mutationFn: ({ id, decision, existingCourseMasterId }: { id: string; decision: "APPROVE_NEW" | "LINK_EXISTING" | "REJECT"; existingCourseMasterId?: string }) =>
+      coursesApi.reviewRequest(id, { decision, existingCourseMasterId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_course_requests"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
+    },
+  });
 
   // ── Delete mutation ───────────────────────────────────────────────────────
   const deleteMutation = useMutation({
@@ -177,17 +226,17 @@ export default function CoursesPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            label: "Total Courses",
-            value: stats?.totalCourses ?? 0,
-            sub: "In catalog",
+            label: "Unique Courses",
+            value: stats?.totalUniqueCourses ?? stats?.totalCourses ?? 0,
+            sub: `${stats?.draftCourses ?? 0} draft · ${stats?.publishedCourses ?? stats?.activeCourses ?? 0} published`,
             icon: BookOpen,
             color: "#4A7B5B",
             bg: "#E8F3EC",
           },
           {
-            label: "Published",
-            value: stats?.activeCourses ?? 0,
-            sub: "Live courses",
+            label: "College Offerings",
+            value: stats?.totalOfferings ?? stats?.activeCourses ?? 0,
+            sub: `${stats?.collegesOffering ?? 0} colleges offering`,
             icon: GraduationCap,
             color: "#0EA5E9",
             bg: "#DBEAFE",
@@ -195,7 +244,7 @@ export default function CoursesPage() {
           {
             label: "Featured",
             value: stats?.featuredCourses ?? 0,
-            sub: "Highlighted",
+            sub: `${stats?.pendingReviewRequests ?? 0} pending requests`,
             icon: Star,
             color: "#D97706",
             bg: "#FEF3C7",
@@ -236,8 +285,8 @@ export default function CoursesPage() {
         <div className="grid grid-cols-3 gap-3">
           {[
             { label: "Colleges Offering", value: stats.collegesOffering },
-            { label: "Average Fee", value: `₹${(stats.averageFee ?? 0).toLocaleString("en-IN")}` },
-            { label: "Most Popular", value: stats.mostPopularCourse ?? "—" },
+            { label: "Avg Published Offering Fee", value: `₹${(stats.averageFee ?? 0).toLocaleString("en-IN")}` },
+            { label: "Most Offered Master", value: stats.mostPopularCourse ?? "—" },
           ].map((s) => (
             <div key={s.label} className="bg-white rounded-xl p-3 border border-[#F1F5F9] text-center">
               <div className="text-sm font-semibold text-[#4A7B5B] truncate">{String(s.value)}</div>
@@ -246,6 +295,32 @@ export default function CoursesPage() {
           ))}
         </div>
       )}
+
+      {/* ── Management View Switcher (Masters vs Offerings vs Requests) ──────── */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] pb-2">
+        {[
+          { id: "masters", label: "Canonical Course Masters", icon: Layers },
+          { id: "offerings", label: "College Course Offerings", icon: Building2 },
+          {
+            id: "requests",
+            label: `New Course Requests${stats?.pendingReviewRequests ? ` (${stats.pendingReviewRequests})` : ""}`,
+            icon: GitMerge,
+          },
+        ].map((m) => (
+          <button
+            key={m.id}
+            onClick={() => { setCatalogMode(m.id as any); setPage(1); }}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              catalogMode === m.id
+                ? "bg-[#4A7B5B] text-white shadow-xs"
+                : "bg-white text-[#475569] border border-[#E2E8F0] hover:bg-[#F8FAFC]"
+            }`}
+          >
+            <m.icon className="w-3.5 h-3.5" />
+            {m.label}
+          </button>
+        ))}
+      </div>
 
       {/* ── Toolbar ─────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
@@ -326,12 +401,20 @@ export default function CoursesPage() {
           </div>
 
           <button
+            onClick={() => { setSelectedMasterId(null); setIsMasterModalOpen(true); }}
+            className="h-9 px-3.5 rounded-xl text-[#4A7B5B] bg-[#E8F3EC] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d5ebd9] transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Course Master
+          </button>
+
+          <button
             onClick={openAdd}
             className="h-9 px-4 rounded-xl text-white text-sm font-medium flex items-center gap-1.5 transition-colors"
             style={{ background: "#4A7B5B" }}
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Course
+            Add Offering
           </button>
         </div>
       </div>
@@ -459,8 +542,132 @@ export default function CoursesPage() {
         </div>
       )}
 
-      {/* ── Empty State ───────────────────────────────────────────────────────── */}
-      {!isLoading && courses.length === 0 && (
+      {/* ── CANONICAL COURSE MASTERS VIEW ───────────────────────────────────── */}
+      {!isLoading && catalogMode === "masters" && (
+        masters.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-2xl border border-[#F1F5F9]">
+            <BookOpen className="mx-auto h-10 w-10 text-gray-300 mb-3" />
+            <p className="text-sm font-semibold text-[#4A7B5B]">No canonical course masters found</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#F1F5F9] overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px]">
+                <thead>
+                  <tr style={{ background: "#F8FAFC" }}>
+                    {["Canonical Course", "Category / Stream", "Level", "Offerings", "Verified Metrics", "Status", "Actions"].map((h) => (
+                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-[#64748B]">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {masters.map((m, idx) => {
+                    const cat = catConf(m.category);
+                    const st = STATUS_COLORS[m.status] ?? STATUS_COLORS.DRAFT;
+                    return (
+                      <tr key={m.id} className="border-t border-[#F1F5F9] hover:bg-[#F8FAFC]" style={{ background: idx % 2 === 0 ? "#fff" : "#FAFAFA" }}>
+                        <td className="px-4 py-3">
+                          <div className="text-sm font-semibold text-[#4A7B5B]">{m.name}</div>
+                          <div className="text-xs text-[#94A3B8]">
+                            {m.degreeType ? `${m.degreeType} · ` : ""}{m.duration} · {m.slug}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-md text-xs font-medium" style={cat}>
+                            {CATEGORY_LABELS[m.category] ?? m.category}
+                          </span>
+                          {m.stream && <div className="text-[11px] text-[#64748B] mt-0.5">{m.stream}</div>}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#475569]">{LEVEL_LABELS[m.level] ?? m.level}</td>
+                        <td className="px-4 py-3">
+                          <span className="px-2.5 py-1 rounded-full bg-[#E8F3EC] text-[#2D5A3D] text-xs font-bold">
+                            {m.offeringCollegesCount ?? m._count?.offerings ?? 0} Colleges
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#475569]">
+                          {m._count?.annualMetrics ?? 0} metrics · {m._count?.dataSources ?? 0} sources
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold" style={st}>{labelFmt(m.status)}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => { setSelectedMasterId(m.id); setIsMasterModalOpen(true); }}
+                              className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold hover:bg-[#d5ebd9]"
+                            >
+                              Edit Intelligence
+                            </button>
+                            <button
+                              onClick={() => { setMergeSourceMaster(m); setMergeTargetId(""); }}
+                              title="Merge duplicate into canonical target"
+                              className="px-2 py-1 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50"
+                            >
+                              Merge
+                            </button>
+                            <button
+                              onClick={() => { if (confirm(`Archive canonical master "${m.name}"?`)) archiveMasterMutation.mutate(m.id); }}
+                              className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      )}
+
+      {/* ── COURSE MASTER REQUESTS REVIEW VIEW ──────────────────────────────── */}
+      {!isLoading && catalogMode === "requests" && (
+        <div className="bg-white rounded-2xl border border-[#F1F5F9] overflow-hidden shadow-xs p-4 space-y-3">
+          {requestsList.length === 0 ? (
+            <div className="py-12 text-center text-sm text-gray-500">No new canonical course requests pending.</div>
+          ) : requestsList.map((reqItem: any) => (
+            <div key={reqItem.id} className="p-4 rounded-xl border border-gray-100 bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-[#4A7B5B]">{reqItem.requestedName}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-white border text-[10px] font-semibold">{reqItem.level}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-semibold">{reqItem.status}</span>
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  Requested by {reqItem.college?.name || "Admin / Partner"} ({reqItem.requestedBy?.fullName || "User"})
+                </div>
+                {Array.isArray(reqItem.duplicateCandidates) && reqItem.duplicateCandidates.length > 0 && (
+                  <div className="text-[11px] text-amber-700 mt-1">
+                    Possible duplicate candidates: {reqItem.duplicateCandidates.map((d: any) => d.name).join(", ")}
+                  </div>
+                )}
+              </div>
+              {reqItem.status === "PENDING" && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => reviewRequestMutation.mutate({ id: reqItem.id, decision: "APPROVE_NEW" })}
+                    className="px-3 py-1.5 rounded-lg bg-[#4A7B5B] text-white text-xs font-semibold flex items-center gap-1"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve New
+                  </button>
+                  <button
+                    onClick={() => reviewRequestMutation.mutate({ id: reqItem.id, decision: "REJECT" })}
+                    className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-semibold flex items-center gap-1"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── COLLEGE OFFERINGS VIEW (PRESERVED) ───────────────────────────────── */}
+      {!isLoading && catalogMode === "offerings" && courses.length === 0 && (
         <div className="text-center py-20 bg-white rounded-2xl border border-[#F1F5F9] shadow-sm">
           <BookOpen className="mx-auto h-12 w-12 mb-4" style={{ color: "#CBD5E1" }} />
           <h3 className="text-lg font-semibold text-[#4A7B5B] mb-1">No courses found</h3>
@@ -483,7 +690,7 @@ export default function CoursesPage() {
       )}
 
       {/* ── TABLE VIEW ───────────────────────────────────────────────────────── */}
-      {!isLoading && courses.length > 0 && view === "table" && (
+      {!isLoading && catalogMode === "offerings" && courses.length > 0 && view === "table" && (
         <div
           className="bg-white rounded-2xl border border-[#F1F5F9] overflow-hidden"
           style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }}
@@ -647,7 +854,7 @@ export default function CoursesPage() {
       )}
 
       {/* ── GRID VIEW ────────────────────────────────────────────────────────── */}
-      {!isLoading && courses.length > 0 && view === "grid" && (
+      {!isLoading && catalogMode === "offerings" && courses.length > 0 && view === "grid" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {courses.map((course) => {
             const cat = catConf(course.category);
@@ -790,6 +997,48 @@ export default function CoursesPage() {
       )}
 
       {/* ── Modals ───────────────────────────────────────────────────────────── */}
+      <CourseMasterModal
+        isOpen={isMasterModalOpen}
+        onClose={() => setIsMasterModalOpen(false)}
+        masterId={selectedMasterId}
+      />
+
+      {mergeSourceMaster && (
+        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 className="text-base font-bold text-[#4A7B5B]">Merge Duplicate Course Master</h3>
+            <p className="text-xs text-gray-600">
+              Reassign all colleges, applications, metrics, and sources from <strong>{mergeSourceMaster.name}</strong> into a target canonical Course Master safely without losing records.
+            </p>
+            <select
+              value={mergeTargetId}
+              onChange={(e) => setMergeTargetId(e.target.value)}
+              className="w-full h-9 px-3 rounded-xl border border-gray-200 text-xs bg-white"
+            >
+              <option value="">Select Canonical Target Course Master...</option>
+              {masters.filter((x) => x.id !== mergeSourceMaster.id).map((x) => (
+                <option key={x.id} value={x.id}>{x.name} ({x.level})</option>
+              ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setMergeSourceMaster(null)} className="px-4 py-2 rounded-xl border text-xs">Cancel</button>
+              <button
+                disabled={!mergeTargetId}
+                onClick={async () => {
+                  await coursesApi.mergeMaster(mergeSourceMaster.id, mergeTargetId);
+                  setMergeSourceMaster(null);
+                  queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+                  queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
+                }}
+                className="px-4 py-2 rounded-xl bg-[#4A7B5B] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                Confirm Safe Merge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <CourseFormModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}

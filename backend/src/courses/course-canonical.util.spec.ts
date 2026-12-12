@@ -1,0 +1,135 @@
+import { CourseCategory, CourseLevel } from '@prisma/client';
+import {
+  analyzeCanonicalCourse,
+  findDuplicateCourseCandidates,
+  inferCourseCategory,
+  normalizeCourseText,
+} from './course-canonical.util';
+
+describe('Course Canonical Normalization & Deduplication Utility', () => {
+  it('normalizes case, punctuation, spacing and MBBS aliases identically', () => {
+    expect(normalizeCourseText('MBBS')).toBe('mbbs');
+    expect(normalizeCourseText('m.b.b.s.')).toBe('mbbs');
+    expect(normalizeCourseText('M. B. B. S')).toBe('mbbs');
+    expect(normalizeCourseText('B.Tech CSE')).toBe(
+      normalizeCourseText('b.tech computer science and engineering'),
+    );
+  });
+
+  it('infers academic categories accurately without leaving courses in OTHER', () => {
+    expect(inferCourseCategory('MBBS', 'OTHER')).toBe(CourseCategory.MEDICAL);
+    expect(inferCourseCategory('MD (Doctor of Medicine)', 'OTHER')).toBe(
+      CourseCategory.MEDICAL,
+    );
+    expect(
+      inferCourseCategory('B.Tech Computer Science and Engineering', 'OTHER'),
+    ).toBe(CourseCategory.ENGINEERING);
+    expect(inferCourseCategory('B.A. LL.B. (Hons.)', 'OTHER')).toBe(
+      CourseCategory.LAW,
+    );
+    expect(
+      inferCourseCategory('BBA (Bachelor of Business Administration)', 'OTHER'),
+    ).toBe(CourseCategory.MANAGEMENT);
+    expect(inferCourseCategory('B.Com (Hons)', 'OTHER')).toBe(
+      CourseCategory.COMMERCE,
+    );
+    expect(inferCourseCategory('B.S. (Research)', 'OTHER')).toBe(
+      CourseCategory.SCIENCE,
+    );
+  });
+
+  it('keeps distinct academic programs separate (MBBS != BDS, B.Tech != BCA, B.Com != B.Com Hons)', () => {
+    const existingMasters = [
+      {
+        id: 'cm-mbbs',
+        name: 'MBBS',
+        slug: 'mbbs',
+        normalizedName: 'mbbs',
+        canonicalKey: 'mbbs::ug::mbbs',
+        level: CourseLevel.UG,
+        category: CourseCategory.MEDICAL,
+        degreeType: 'MBBS',
+        specialization: null,
+        aliases: ['MBBS'],
+      },
+      {
+        id: 'cm-btech-cse',
+        name: 'B.Tech Computer Science and Engineering',
+        slug: 'b-tech-computer-science-and-engineering',
+        normalizedName: 'btech computer science and engineering',
+        canonicalKey: 'btech::ug::btech computer science and engineering',
+        level: CourseLevel.UG,
+        category: CourseCategory.ENGINEERING,
+        degreeType: 'B.Tech',
+        specialization: 'Computer Science and Engineering',
+        aliases: ['B.Tech CSE'],
+      },
+      {
+        id: 'cm-bcom',
+        name: 'B.Com',
+        slug: 'b-com',
+        normalizedName: 'bcom',
+        canonicalKey: 'bcom::ug::bcom',
+        level: CourseLevel.UG,
+        category: CourseCategory.COMMERCE,
+        degreeType: 'B.Com',
+        specialization: null,
+        aliases: ['B.Com (Commerce)'],
+      },
+    ];
+
+    // Exact alias & case match for MBBS
+    const mbbsDup = findDuplicateCourseCandidates(
+      { name: 'm.b.b.s.', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(mbbsDup.exactMatch?.id).toBe('cm-mbbs');
+
+    // Distinct medical degree BDS must NOT match MBBS
+    const bdsCheck = findDuplicateCourseCandidates(
+      { name: 'BDS', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(bdsCheck.exactMatch).toBeNull();
+    expect(bdsCheck.nearMatches).toHaveLength(0);
+
+    // Distinct computer program BCA must NOT match B.Tech CSE
+    const bcaCheck = findDuplicateCourseCandidates(
+      { name: 'BCA', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(bcaCheck.exactMatch).toBeNull();
+
+    // Alias "B.Tech CSE" matches "B.Tech Computer Science and Engineering"
+    const cseCheck = findDuplicateCourseCandidates(
+      { name: 'B.Tech CSE', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(cseCheck.exactMatch?.id).toBe('cm-btech-cse');
+
+    // Distinct engineering specialization Mechanical must NOT auto-match CSE
+    const mechCheck = findDuplicateCourseCandidates(
+      { name: 'B.Tech Mechanical Engineering', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(mechCheck.exactMatch).toBeNull();
+
+    // B.Com (Hons) must NOT auto-merge into general B.Com, only warn as near-match
+    const bcomHonsCheck = findDuplicateCourseCandidates(
+      { name: 'B.Com (Hons)', level: CourseLevel.UG },
+      existingMasters,
+    );
+    expect(bcomHonsCheck.exactMatch).toBeNull();
+    expect(bcomHonsCheck.nearMatches[0]?.id).toBe('cm-bcom');
+  });
+
+  it('extracts degreeType cleanly for parenthetical programs like B.Com (Hons) and B.S. (Research)', () => {
+    const bcomHons = analyzeCanonicalCourse({ name: 'B.Com (Hons)' });
+    expect(bcomHons.degreeType).toBe('B.Com (Hons)');
+    expect(bcomHons.category).toBe(CourseCategory.COMMERCE);
+
+    const bsResearch = analyzeCanonicalCourse({ name: 'B.S. (Research)' });
+    expect(bsResearch.degreeType).toBe('B.Sc/B.S.');
+    expect(bsResearch.category).toBe(CourseCategory.SCIENCE);
+  });
+});

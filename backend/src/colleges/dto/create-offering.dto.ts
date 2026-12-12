@@ -30,8 +30,13 @@ export class CreateOfferingDto {
   @IsString()
   collegeId: string;
 
+  @IsOptional()
   @IsString()
-  courseId: string;
+  courseId?: string;
+
+  @IsOptional()
+  @IsString()
+  courseMasterId?: string;
 
   @IsOptional()
   @IsString()

@@ -7,9 +7,10 @@ import { OfferingsService } from './offerings.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { AuthModule } from '../auth/auth.module';
+import { CoursesModule } from '../courses/courses.module';
 
 @Module({
-  imports: [PrismaModule, AuditModule, AuthModule],
+  imports: [PrismaModule, AuditModule, AuthModule, CoursesModule],
   controllers: [CollegesController, OfferingsController],
   providers: [CollegesService, CollegesBulkService, OfferingsService],
   exports: [CollegesService, CollegesBulkService, OfferingsService],

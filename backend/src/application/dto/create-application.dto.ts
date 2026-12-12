@@ -11,6 +11,10 @@ export class CreateApplicationDto {
 
   @IsOptional()
   @IsString()
+  courseMasterId?: string;
+
+  @IsOptional()
+  @IsString()
   collegeName?: string;
 
   @IsOptional()

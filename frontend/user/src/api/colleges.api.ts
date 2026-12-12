@@ -222,6 +222,7 @@ export interface CollegeQueryParams {
   ownership?: string;
   hostel?: boolean;
   status?: string;
+  courseMasterId?: string;
 }
 
 export const collegesApi = {

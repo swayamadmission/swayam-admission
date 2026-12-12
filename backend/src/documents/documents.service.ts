@@ -370,7 +370,7 @@ export class DocumentsService {
       });
       if (app) {
         collegeId = app.collegeId || undefined;
-        courseId = app.courseId;
+        courseId = app.courseId || undefined;
         counselorId = app.counselorId || undefined;
       }
     }

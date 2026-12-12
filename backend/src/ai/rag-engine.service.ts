@@ -26,6 +26,7 @@ export interface CollegeCardData {
 
 export interface CourseCardData {
   id: string;
+  slug?: string;
   name: string;
   collegeName?: string;
   collegeId?: string;
@@ -274,37 +275,50 @@ export class RAGEngineService {
       });
     }
 
-    // 3. Fetch Courses from PostgreSQL DB
-    const courses = await this.prisma.course.findMany({
+    // 3. Fetch Canonical Course Masters + Real Offerings from PostgreSQL DB
+    const courses = await this.prisma.courseMaster.findMany({
       where: {
+        status: 'PUBLISHED',
         OR: [
           { name: { contains: query, mode: 'insensitive' } },
+          { stream: { contains: query, mode: 'insensitive' } },
           ...(qLower.includes('b.tech') || qLower.includes('btech') || qLower.includes('engineering')
-            ? [{ name: { contains: 'B.Tech', mode: 'insensitive' as const } }]
+            ? [{ name: { contains: 'B.Tech', mode: 'insensitive' as const } }, { category: 'ENGINEERING' as const }]
             : []),
-          ...(qLower.includes('mba') || qLower.includes('management')
-            ? [{ name: { contains: 'MBA', mode: 'insensitive' as const } }]
+          ...(qLower.includes('mba') || qLower.includes('management') || qLower.includes('bba')
+            ? [{ category: 'MANAGEMENT' as const }]
             : []),
           ...(qLower.includes('bca') || qLower.includes('mca')
-            ? [{ name: { contains: 'BCA', mode: 'insensitive' as const } }]
+            ? [{ category: 'COMPUTER_APPLICATIONS' as const }]
             : []),
           ...(qLower.includes('diploma') || qLower.includes('polytechnic')
-            ? [{ name: { contains: 'Diploma', mode: 'insensitive' as const } }]
+            ? [{ level: 'DIPLOMA' as const }]
             : []),
-          ...(qLower.includes('b.sc') || qLower.includes('bsc')
-            ? [{ name: { contains: 'B.Sc', mode: 'insensitive' as const } }]
+          ...(qLower.includes('b.sc') || qLower.includes('bsc') || qLower.includes('b.s')
+            ? [{ category: 'SCIENCE' as const }]
             : []),
-          ...(qLower.includes('medical') || qLower.includes('mbbs') || qLower.includes('pcb')
-            ? [{ name: { contains: 'MBBS', mode: 'insensitive' as const } }, { name: { contains: 'Nursing', mode: 'insensitive' as const } }]
+          ...(qLower.includes('medical') || qLower.includes('mbbs') || qLower.includes('pcb') || qLower.includes('md')
+            ? [{ category: 'MEDICAL' as const }]
             : []),
           ...(qLower.includes('b.com') || qLower.includes('commerce')
-            ? [{ name: { contains: 'B.Com', mode: 'insensitive' as const } }]
+            ? [{ category: 'COMMERCE' as const }]
             : []),
         ],
       },
       take: 6,
       include: {
-        college: { select: { id: true, name: true, city: true, state: true } },
+        offerings: {
+          where: { status: 'PUBLISHED' },
+          take: 5,
+          include: {
+            college: { select: { id: true, name: true, city: true, state: true } },
+          },
+        },
+        annualMetrics: {
+          where: { verificationStatus: 'PUBLISHED' },
+          orderBy: { academicYear: 'desc' },
+          take: 2,
+        },
       },
     });
 
@@ -372,27 +386,42 @@ export class RAGEngineService {
       });
 
       contextSnippets.push(
-        `[VERIFIED COLLEGE]: ${c.name} located in ${c.city}, ${c.state}. Ownership: ${c.ownership}, NAAC: ${c.naacGrade || 'Accredited'}. NIRF/Govt Rank: ${c.ranking || 'Top Regional'}. Placements: Highest ${c.highestPackage || '14 LPA'}, Avg ${c.averagePackage || '6.5 LPA'}, Placement Rate: ${c.placementPercentage || 88}%. Hostel Available: ${c.hostelAvailable ? 'Yes' : 'No'}. Application Fee: ₹${c.applicationFee || 1000}. Offered Courses: ${c.courses.map((co) => `${co.name} (Fees: ₹${co.totalFees || 'N/A'})`).join(', ')}.`,
+        `[VERIFIED COLLEGE]: ${c.name} located in ${c.city}, ${c.state}. Ownership: ${c.ownership}, NAAC: ${c.naacGrade || 'N/A'}. NIRF/Govt Rank: ${c.ranking || 'Unranked'}. Placements: Highest ${c.highestPackage ? `${c.highestPackage} LPA` : 'Not yet verified'}, Avg ${c.averagePackage ? `${c.averagePackage} LPA` : 'Not yet verified'}, Placement Rate: ${typeof c.placementPercentage === 'number' ? `${c.placementPercentage}%` : 'Not yet verified'}. Hostel Available: ${c.hostelAvailable ? 'Yes' : 'No'}. Application Fee: ${c.applicationFee ? `₹${c.applicationFee}` : 'Check college details'}. Offered Courses: ${c.courses.map((co) => `${co.name} (Fees: ${co.totalFees ? `₹${co.totalFees}` : 'Not published'})`).join(', ')}.`,
       );
       sources.push({ title: c.name, category: 'COLLEGE_DB', type: 'DATABASE' });
     });
 
-    // 7. Build Course Structured Cards & Context
+    // 7. Build Canonical Course Master Structured Cards & Context
     courses.forEach((co) => {
+      const firstOff = co.offerings?.[0];
+      const fees = (co.offerings || [])
+        .map((o) => o.totalFees)
+        .filter((f): f is number => typeof f === 'number' && f > 0);
+      const feeText = fees.length
+        ? fees.length > 1 && Math.min(...fees) !== Math.max(...fees)
+          ? `₹${Math.min(...fees).toLocaleString('en-IN')} – ₹${Math.max(...fees).toLocaleString('en-IN')}`
+          : `₹${Math.min(...fees).toLocaleString('en-IN')}`
+        : 'Varies by college / Not published';
+      const latestMetric = co.annualMetrics?.[0];
+      const metricSummary = latestMetric
+        ? ` Verified outcomes (${latestMetric.academicYear}, ${latestMetric.scope}, Source: ${latestMetric.sourceName}): Placement rate ${latestMetric.placementRate ?? 'N/A'}%, Avg Pkg ${latestMetric.averagePackage ? `₹${latestMetric.averagePackage.toLocaleString('en-IN')}` : 'N/A'}.`
+        : ' Verified annual placement/salary metrics not yet published.';
+
       structured.courses.push({
         id: co.id,
+        slug: co.slug,
         name: co.name,
-        collegeName: co.college?.name || 'Swayam Partner University',
-        collegeId: co.college?.id,
-        location: co.college ? `${co.college.city}, ${co.college.state}` : 'Verified Campus',
-        duration: `${co.duration || '3-4'} Years`,
-        totalFees: co.totalFees ? `₹${Number(co.totalFees).toLocaleString('en-IN')}` : 'Verified on Inquiry',
-        eligibility: co.eligibility || '10+2 with minimum required aggregate',
-        entranceExam: co.entranceExam || 'Merit / Entrance',
+        collegeName: `${(co.offerings || []).length} Offering College(s)`,
+        collegeId: firstOff?.college?.id,
+        location: firstOff?.college ? `${firstOff.college.city}, ${firstOff.college.state}` : 'Multiple Locations',
+        duration: `${co.duration || '3'} ${co.durationType || 'Years'}`,
+        totalFees: feeText,
+        eligibility: co.eligibilitySummary || 'Check course eligibility',
+        entranceExam: (co.entranceExams || []).join(', ') || 'Merit / Entrance',
       });
 
       contextSnippets.push(
-        `[VERIFIED COURSE]: ${co.name} at ${co.college?.name || 'Partner College'} (${co.college?.city || 'India'}). Duration: ${co.duration} Years. Total Tuition Fees: ₹${co.totalFees ? Number(co.totalFees).toLocaleString('en-IN') : 'Verified on Inquiry'}. Eligibility: ${co.eligibility || '10+2 from recognized board'}. Entrance Exam Accepted: ${co.entranceExam || 'Direct Admission / Merit / State CET'}.`,
+        `[VERIFIED COURSE]: ${co.name} (${co.level}, ${co.stream || co.category}). Offered by ${(co.offerings || []).length} college(s). Duration: ${co.duration} ${co.durationType}. Fee Range: ${feeText}. Eligibility: ${co.eligibilitySummary || 'Check criteria'}. Entrance Exams: ${(co.entranceExams || []).join(', ') || 'Merit / Entrance'}. Career paths: ${(co.careerPaths || []).join(', ') || co.careerScope || 'See course intelligence'}.${metricSummary}`,
       );
       sources.push({ title: co.name, category: 'COURSE_DB', type: 'DATABASE' });
     });
@@ -625,8 +654,19 @@ export class RAGEngineService {
           },
         },
       }),
-      this.prisma.course.findMany({
-        include: { college: true },
+      this.prisma.courseMaster.findMany({
+        where: { status: 'PUBLISHED' },
+        include: {
+          offerings: {
+            where: { status: 'PUBLISHED' },
+            include: { college: { select: { name: true, city: true, state: true } } },
+          },
+          annualMetrics: {
+            where: { verificationStatus: 'PUBLISHED' },
+            orderBy: { academicYear: 'desc' },
+            take: 3,
+          },
+        },
       }),
       this.prisma.collegeRankingResult.findMany({
         where: { edition: { status: 'PUBLISHED' } },
@@ -643,7 +683,7 @@ export class RAGEngineService {
     for (const col of colleges) {
       const rankInfo = col.rankingResults[0];
       const docTitle = `College: ${col.name} (${col.city || ''}, ${col.state || ''})`;
-      const content = `College Name: ${col.name}\nLocation: ${col.city || 'N/A'}, ${col.state || 'N/A'}, Address: ${col.address || 'N/A'}\nOwnership: ${col.ownership}, Established: ${col.establishedYear || 'N/A'}, NAAC: ${col.naacGrade || 'N/A'}, NIRF Rank: ${col.ranking || 'N/A'}\nPlacement Stats: Highest ${col.highestPackage || '12 LPA'}, Average ${col.averagePackage || '6 LPA'}, Placement Percentage: ${col.placementPercentage || 85}%\nHostel Available: ${col.hostelAvailable ? 'Yes' : 'No'}, Transport Available: ${col.transportAvailable ? 'Yes' : 'No'}\nApplication Fee: ₹${col.applicationFee || 1000}\nOfficial Swayam Rank: ${rankInfo ? `#${rankInfo.rank} (Score: ${rankInfo.score}/100, Tier: ${rankInfo.tier})` : 'Unpublished/In Progress'}\nOffered Courses: ${col.courses.map((c) => `${c.name} (${c.duration} yrs, ₹${c.totalFees || 'N/A'})`).join('; ')}`;
+      const content = `College Name: ${col.name}\nLocation: ${col.city || 'N/A'}, ${col.state || 'N/A'}, Address: ${col.address || 'N/A'}\nOwnership: ${col.ownership}, Established: ${col.establishedYear || 'N/A'}, NAAC: ${col.naacGrade || 'N/A'}, NIRF Rank: ${col.ranking || 'N/A'}\nPlacement Stats: Highest ${col.highestPackage ? `${col.highestPackage} LPA` : 'Not yet verified'}, Average ${col.averagePackage ? `${col.averagePackage} LPA` : 'Not yet verified'}, Placement Percentage: ${typeof col.placementPercentage === 'number' ? `${col.placementPercentage}%` : 'Not yet verified'}\nHostel Available: ${col.hostelAvailable ? 'Yes' : 'No'}, Transport Available: ${col.transportAvailable ? 'Yes' : 'No'}\nApplication Fee: ${col.applicationFee ? `₹${col.applicationFee}` : 'Check college details'}\nOfficial Swayam Rank: ${rankInfo ? `#${rankInfo.rank} (Score: ${rankInfo.score}/100, Tier: ${rankInfo.tier})` : 'Unpublished/In Progress'}\nOffered Courses: ${col.courses.map((c) => `${c.name} (${c.duration} yrs, ${c.totalFees ? `₹${c.totalFees}` : 'Fee not yet published'})`).join('; ')}`;
 
       const doc = await this.prisma.aIKnowledgeDocument.upsert({
         where: { id: `college_sync_${col.id}` },
@@ -675,10 +715,23 @@ export class RAGEngineService {
       totalChunks++;
     }
 
-    // 2. Index Courses
+    // 2. Index Canonical Course Masters
     for (const co of courses) {
-      const docTitle = `Course: ${co.name} - ${co.college?.name || 'Partner College'}`;
-      const content = `Course Name: ${co.name}\nInstitution: ${co.college?.name || 'Partner College'} (${co.college?.city || ''}, ${co.college?.state || ''})\nDuration: ${co.duration} Years\nTuition / Total Fees: ₹${co.totalFees ? Number(co.totalFees).toLocaleString('en-IN') : 'Verified on Inquiry'}\nEligibility Requirement: ${co.eligibility || '10+2 from recognized board'}\nEntrance Exam Accepted: ${co.entranceExam || 'Direct / Merit'}`;
+      const docTitle = `Course: ${co.name} (${co.level}, ${co.category})`;
+      const offeringColleges = (co.offerings || [])
+        .map((o) => `${o.college?.name || 'College'} (${o.college?.city || ''}, ${o.college?.state || ''}, Fee: ${o.totalFees ? `₹${Number(o.totalFees).toLocaleString('en-IN')}` : 'Not published'})`)
+        .slice(0, 15)
+        .join('; ');
+      const metricsText =
+        co.annualMetrics && co.annualMetrics.length > 0
+          ? co.annualMetrics
+              .map(
+                (m) =>
+                  `${m.academicYear} [${m.scope} - Source: ${m.sourceName}]: Enrolled=${m.enrolledStudents ?? 'N/A'}, Placed=${m.studentsPlaced ?? 'N/A'}, Rate=${m.placementRate ?? 'N/A'}%, Avg Pkg=${m.averagePackage ?? 'N/A'}, Highest=${m.highestPackage ?? 'N/A'}`,
+              )
+              .join(' | ')
+          : 'Verified annual outcome statistics not yet published.';
+      const content = `Course Name: ${co.name}\nStream & Category: ${co.stream || co.category} (${co.level})\nDuration: ${co.duration} ${co.durationType}\nEligibility: ${co.eligibilitySummary || 'Check official criteria'}\nEntrance Exams: ${(co.entranceExams || []).join(', ') || 'Direct / Merit'}\nCareer Paths: ${(co.careerPaths || []).join(', ') || co.careerScope || 'See Course Intelligence page'}\nIndustries: ${(co.industries || []).join(', ') || 'Multiple sectors'}\nPublished Offering Colleges (${(co.offerings || []).length}): ${offeringColleges || 'Check catalog'}\nVerified Outcomes: ${metricsText}`;
 
       const doc = await this.prisma.aIKnowledgeDocument.upsert({
         where: { id: `course_sync_${co.id}` },

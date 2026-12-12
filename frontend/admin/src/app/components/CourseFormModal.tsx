@@ -42,6 +42,10 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
   const [form, setForm] = useState<CreateCoursePayload>({
     name: "",
     collegeId: "",
+    courseMasterId: "",
+    campus: "",
+    academicSession: "",
+    cutoffInfo: "",
     category: "OTHER",
     level: "UG",
     duration: "1",
@@ -60,13 +64,21 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
     averageSalary: undefined,
   });
 
-  // Load colleges for the college picker
+  // Load colleges and canonical course masters for pickers
   const { data: collegesRes } = useQuery({
     queryKey: ["admin_colleges", { limit: 200 }],
     queryFn: () => collegesApi.findAll({ limit: 200 }),
     enabled: isOpen,
   });
   const colleges = collegesRes?.data?.data ?? [];
+
+  const { data: mastersRes } = useQuery({
+    queryKey: ["admin_course_masters_picker"],
+    queryFn: () => coursesApi.findMasters({ limit: 200 }),
+    enabled: isOpen,
+  });
+  const masters = mastersRes?.data?.data ?? [];
+  const [dupWarning, setDupWarning] = useState<string | null>(null);
 
   // Reset form when opening
   useEffect(() => {
@@ -79,6 +91,10 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
       setForm({
         name: course.name,
         collegeId: course.collegeId,
+        courseMasterId: (course as any).courseMasterId ?? "",
+        campus: (course as any).campus ?? "",
+        academicSession: (course as any).academicSession ?? "",
+        cutoffInfo: (course as any).cutoffInfo ?? "",
         category: course.category,
         level: course.level,
         duration: course.duration,
@@ -127,6 +143,7 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
       queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
       queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
       queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
@@ -261,18 +278,104 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
                 <>
                   <div>
                     <label className="block text-xs font-medium text-[#374151] mb-1.5">
-                      Course Name <span className="text-red-500">*</span>
+                      Link Canonical Course Master (Recommended to prevent duplicates)
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={form.courseMasterId || ""}
+                        onChange={(e) => {
+                          const masterId = e.target.value;
+                          const matched = masters.find((m) => m.id === masterId);
+                          if (matched) {
+                            setDupWarning(null);
+                            setForm((prev) => ({
+                              ...prev,
+                              courseMasterId: matched.id,
+                              name: prev.name || matched.name,
+                              category: matched.category || prev.category,
+                              level: matched.level || prev.level,
+                              duration: matched.duration || prev.duration,
+                              durationType: matched.durationType || prev.durationType,
+                              mode: matched.mode || prev.mode,
+                              eligibility: prev.eligibility || matched.eligibilitySummary || "",
+                            }));
+                          } else {
+                            setForm((prev) => ({ ...prev, courseMasterId: "" }));
+                          }
+                        }}
+                        className={selectCls}
+                      >
+                        <option value="">— Auto-match by name or select existing Master Course —</option>
+                        {masters.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.level} · {m.category})
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                      Course Offering Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       name="name"
                       value={form.name}
                       onChange={handleChange}
-                      placeholder="e.g. Bachelor of Technology (Computer Science)"
+                      onBlur={async () => {
+                        if (!form.name.trim() || form.courseMasterId) return;
+                        try {
+                          const res = await coursesApi.checkDuplicate({ name: form.name, level: form.level });
+                          if (res.data.exactMatch) {
+                            setForm((p) => ({ ...p, courseMasterId: res.data.exactMatch.id }));
+                            setDupWarning(`Auto-linked to existing canonical course: "${res.data.exactMatch.name}".`);
+                          } else if (res.data.nearMatches?.length > 0) {
+                            setDupWarning(`Near matches found: ${res.data.nearMatches.map((n: any) => n.name).join(", ")}. Verify before creating a new master.`);
+                          } else {
+                            setDupWarning(null);
+                          }
+                        } catch {}
+                      }}
+                      placeholder="e.g. B.Tech Computer Science and Engineering"
                       className={inputCls("name")}
                     />
+                    {dupWarning && (
+                      <p className="text-xs text-[#4A7B5B] bg-[#E8F3EC] px-2.5 py-1.5 rounded-lg mt-1.5 font-medium">
+                        {dupWarning}
+                      </p>
+                    )}
                     {errors.name && (
                       <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                     )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                        Campus (Optional)
+                      </label>
+                      <input
+                        name="campus"
+                        value={form.campus || ""}
+                        onChange={handleChange}
+                        placeholder="e.g. Main Campus"
+                        className={inputCls()}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                        Academic Session
+                      </label>
+                      <input
+                        name="academicSession"
+                        value={form.academicSession || ""}
+                        onChange={handleChange}
+                        placeholder="e.g. 2026-27"
+                        className={inputCls()}
+                      />
+                    </div>
                   </div>
 
                   <div>
