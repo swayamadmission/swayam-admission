@@ -30,7 +30,7 @@ export class RecommendationService {
       courseWhere.totalFees = { lte: budgetMax };
     }
 
-    const collegeWhere: any = { status: 'PUBLISHED' };
+    const collegeWhere: any = { status: { not: 'ARCHIVED' } };
     if (preferredStates && preferredStates.length > 0) {
       collegeWhere.state = { in: preferredStates };
     }

@@ -197,7 +197,7 @@ export class SearchService {
             },
             include: {
               offerings: {
-                where: { status: 'PUBLISHED', college: { status: 'PUBLISHED' } },
+                where: { status: { in: ['PUBLISHED', 'ACTIVE'] }, college: { status: { not: 'ARCHIVED' } } },
                 select: {
                   collegeId: true,
                   totalFees: true,

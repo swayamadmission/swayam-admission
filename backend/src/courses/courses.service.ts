@@ -206,8 +206,8 @@ export class CoursesService {
       }),
       this.prisma.college.count({
         where: {
-          status: 'PUBLISHED',
-          courses: { some: { status: 'PUBLISHED' } },
+          status: { not: 'ARCHIVED' },
+          courses: { some: { status: { in: ['PUBLISHED', 'ACTIVE'] } } },
         },
       }),
       this.prisma.courseMaster.findFirst({

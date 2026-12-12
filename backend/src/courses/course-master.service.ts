@@ -273,9 +273,9 @@ export class CourseMasterService {
           {
             offerings: {
               some: {
-                status: CollegeStatus.PUBLISHED,
+                status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
                 college: {
-                  status: CollegeStatus.PUBLISHED,
+                  status: { not: CollegeStatus.ARCHIVED },
                   OR: [
                     { name: { contains: kw, mode: 'insensitive' } },
                     { city: { contains: kw, mode: 'insensitive' } },
@@ -315,8 +315,8 @@ export class CourseMasterService {
         include: {
           offerings: {
             where: {
-              status: CollegeStatus.PUBLISHED,
-              college: { status: CollegeStatus.PUBLISHED },
+              status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+              college: { status: { not: CollegeStatus.ARCHIVED } },
             },
             select: {
               id: true,
@@ -449,8 +449,8 @@ export class CourseMasterService {
       include: {
         offerings: {
           where: {
-            status: CollegeStatus.PUBLISHED,
-            college: { status: CollegeStatus.PUBLISHED },
+            status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+            college: { status: { not: CollegeStatus.ARCHIVED } },
           },
           include: {
             college: {
@@ -650,7 +650,10 @@ export class CourseMasterService {
       take: 6,
       include: {
         offerings: {
-          where: { status: CollegeStatus.PUBLISHED, college: { status: CollegeStatus.PUBLISHED } },
+          where: {
+            status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+            college: { status: { not: CollegeStatus.ARCHIVED } },
+          },
           select: {
             id: true,
             collegeId: true,
@@ -755,8 +758,8 @@ export class CourseMasterService {
 
     const offeringWhere: Prisma.CourseWhereInput = {
       courseMasterId: master.id,
-      status: CollegeStatus.PUBLISHED,
-      college: { status: CollegeStatus.PUBLISHED },
+      status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+      college: { status: { not: CollegeStatus.ARCHIVED } },
     };
 
     if (mode && mode !== 'ALL') offeringWhere.mode = mode as CourseMode;
@@ -772,7 +775,7 @@ export class CourseMasterService {
     }
 
     const collegeWhere: Prisma.CollegeWhereInput = {
-      status: CollegeStatus.PUBLISHED,
+      status: { not: CollegeStatus.ARCHIVED },
     };
     if (q && q.trim()) {
       const kw = q.trim();
@@ -933,7 +936,10 @@ export class CourseMasterService {
       },
       include: {
         offerings: {
-          where: { status: CollegeStatus.PUBLISHED, college: { status: CollegeStatus.PUBLISHED } },
+          where: {
+            status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+            college: { status: { not: CollegeStatus.ARCHIVED } },
+          },
           select: { id: true, collegeId: true, totalFees: true, seats: true },
         },
         annualMetrics: {
@@ -1945,7 +1951,8 @@ export class CourseMasterService {
     return {
       offerings: {
         some: {
-          status: CollegeStatus.PUBLISHED,
+          status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+          college: { status: { not: CollegeStatus.ARCHIVED } },
           totalFees: feeFilter,
         },
       },
