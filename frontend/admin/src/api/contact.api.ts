@@ -121,6 +121,21 @@ export const contactAdminApi = {
     api.post<{ success: boolean; message: string }>("/contact/admin/directory/reorder", { ids }),
 
   // Enquiries Inbox
+  createEnquiry: (data: {
+    fullName: string;
+    mobile: string;
+    message?: string;
+    subject?: string;
+    category?: string;
+    email?: string;
+    department?: string;
+    adminNotes?: string;
+  }) =>
+    api.post<{ success: boolean; referenceNo: string; enquiry: ContactEnquiryItem; message: string }>(
+      "/contact/admin/enquiries",
+      data
+    ),
+
   getEnquiries: (params?: {
     page?: number;
     limit?: number;

@@ -124,6 +124,19 @@ export default function ContactManagementPage() {
   const [enquiryToDelete, setEnquiryToDelete] = useState<ContactEnquiryItem | null>(null);
   const [copiedRef, setCopiedRef] = useState(false);
 
+  // Add / Save Enquiry Modal State
+  const [isAddEnquiryOpen, setIsAddEnquiryOpen] = useState(false);
+  const [newEnquiryForm, setNewEnquiryForm] = useState({
+    fullName: "",
+    mobile: "",
+    message: "",
+    subject: "",
+    category: "Admission Counselling",
+    email: "",
+    department: "",
+    adminNotes: "",
+  });
+
   // ─── QUERIES ───────────────────────────────────────────────────────────────
 
   // 1. Departments Query
@@ -295,6 +308,42 @@ export default function ContactManagementPage() {
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || "Failed to reorder departments");
+    },
+  });
+
+  // Create / Save Enquiry from Admin Panel
+  const createEnquiryMutation = useMutation({
+    mutationFn: (data: typeof newEnquiryForm) =>
+      contactAdminApi.createEnquiry({
+        fullName: data.fullName.trim(),
+        mobile: data.mobile.replace(/\D/g, ""),
+        message: data.message.trim() || undefined,
+        subject: data.subject.trim() || "Direct Admin Enquiry",
+        category: data.category || "Admission Counselling",
+        email: data.email.trim() || undefined,
+        department: data.department || undefined,
+        adminNotes: data.adminNotes.trim() || undefined,
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["adminContactEnquiries"] });
+      toast.success(`Enquiry saved (${res.data?.referenceNo || "Done"})`);
+      setIsAddEnquiryOpen(false);
+      setActiveTab("enquiries");
+      setEnquiryPage(1);
+      setNewEnquiryForm({
+        fullName: "",
+        mobile: "",
+        message: "",
+        subject: "",
+        category: "Admission Counselling",
+        email: "",
+        department: "",
+        adminNotes: "",
+      });
+    },
+    onError: (err: any) => {
+      const serverMsg = err?.response?.data?.message;
+      toast.error(Array.isArray(serverMsg) ? serverMsg.join(", ") : serverMsg || "Failed to save enquiry");
     },
   });
 
@@ -544,11 +593,18 @@ export default function ContactManagementPage() {
             <ExternalLink size={14} /> Preview Contact Page
           </a>
 
+          <button
+            onClick={() => setIsAddEnquiryOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+            style={{ backgroundColor: "#4A7B5B" }}
+          >
+            <Plus size={15} /> Add / Save Enquiry
+          </button>
+
           {activeTab === "departments" && (
             <button
               onClick={handleOpenAddDept}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
-              style={{ backgroundColor: "#4A7B5B" }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#4A7B5B] bg-[#E8F3EC] hover:bg-[#d5eadc] transition-colors"
             >
               <Plus size={15} /> Add Department Contact
             </button>
@@ -936,6 +992,11 @@ export default function ContactManagementPage() {
                             {item.category}
                           </span>
                           <div className="text-gray-800 font-medium truncate max-w-xs mt-0.5">{item.subject}</div>
+                          {item.message && (
+                            <div className="text-[11px] text-gray-500 line-clamp-1 max-w-xs mt-0.5">
+                              {item.message}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3.5 px-4">{getStatusBadge(item.status)}</td>
                         <td className="py-3.5 px-4">
@@ -1695,6 +1756,175 @@ export default function ContactManagementPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── MODAL: ADD / SAVE ENQUIRY FROM ADMIN PANEL ─────────────────────── */}
+      {isAddEnquiryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+              <div>
+                <h2 className="text-base font-bold text-gray-900">Save Student / Walk-in Enquiry</h2>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Swayam Admission — Record a new enquiry directly into the inbox
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddEnquiryOpen(false)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                createEnquiryMutation.mutate(newEnquiryForm);
+              }}
+              className="space-y-4 pt-4"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Student Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={newEnquiryForm.fullName}
+                    onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, fullName: e.target.value })}
+                    placeholder="Enter student name"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Mobile No. <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={10}
+                    value={newEnquiryForm.mobile}
+                    onChange={(e) =>
+                      setNewEnquiryForm({
+                        ...newEnquiryForm,
+                        mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
+                      })
+                    }
+                    placeholder="10-digit mobile number"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Message / Query <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newEnquiryForm.message}
+                  onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, message: e.target.value })}
+                  placeholder="Course interest, college preference, or enquiry details..."
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Category</label>
+                  <select
+                    value={newEnquiryForm.category}
+                    onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, category: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 bg-white focus:outline-none focus:border-[#4A7B5B]"
+                  >
+                    {ENQUIRY_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Email (Optional)</label>
+                  <input
+                    type="email"
+                    value={newEnquiryForm.email}
+                    onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, email: e.target.value })}
+                    placeholder="student@example.com"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Subject (Optional)</label>
+                  <input
+                    type="text"
+                    value={newEnquiryForm.subject}
+                    onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, subject: e.target.value })}
+                    placeholder="Direct Admin Enquiry"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Department (Optional)</label>
+                  <select
+                    value={newEnquiryForm.department}
+                    onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, department: e.target.value })}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 bg-white focus:outline-none focus:border-[#4A7B5B]"
+                  >
+                    <option value="">Auto-assign by category</option>
+                    {departmentsData.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">Internal Notes (Optional)</label>
+                <input
+                  type="text"
+                  value={newEnquiryForm.adminNotes}
+                  onChange={(e) => setNewEnquiryForm({ ...newEnquiryForm, adminNotes: e.target.value })}
+                  placeholder="Call remarks or follow-up note..."
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#4A7B5B]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddEnquiryOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createEnquiryMutation.isPending}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90 disabled:opacity-50"
+                  style={{ backgroundColor: "#4A7B5B" }}
+                >
+                  <Save size={14} /> {createEnquiryMutation.isPending ? "Saving..." : "Save Enquiry"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

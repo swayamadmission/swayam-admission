@@ -24,15 +24,17 @@ export class CreateContactEnquiryDto {
   })
   mobile: string;
 
+  @IsOptional()
+  @ValidateIf((o) => o.subject !== undefined && o.subject !== null && o.subject.trim() !== '')
   @IsString()
-  @IsNotEmpty({ message: 'Subject is required' })
   @MinLength(3, { message: 'Subject must be at least 3 characters long' })
   @MaxLength(150, { message: 'Subject cannot exceed 150 characters' })
-  subject: string;
+  subject?: string;
 
+  @IsOptional()
+  @ValidateIf((o) => o.category !== undefined && o.category !== null && o.category.trim() !== '')
   @IsString()
-  @IsNotEmpty({ message: 'Please select an enquiry category' })
-  category: string;
+  category?: string;
 
   // Optional fields:
   @IsOptional()
@@ -52,4 +54,9 @@ export class CreateContactEnquiryDto {
   @IsOptional()
   @IsString()
   department?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000, { message: 'Notes cannot exceed 1000 characters' })
+  adminNotes?: string;
 }

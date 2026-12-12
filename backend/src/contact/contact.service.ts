@@ -358,12 +358,15 @@ export class ContactService implements OnModuleInit {
       }
     }
 
+    const cleanSubject = dto.subject?.trim() || 'Quick Website Enquiry';
+    const cleanCategory = dto.category?.trim() || 'Admission Counselling';
+
     // 4. Duplicate submission check: identical mobile and subject in last 2 minutes
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
     const recentDuplicate = await this.prisma.contactEnquiry.findFirst({
       where: {
         mobile: cleanMobile,
-        subject: dto.subject.trim(),
+        subject: cleanSubject,
         createdAt: { gte: twoMinutesAgo },
       },
     });
@@ -374,7 +377,84 @@ export class ContactService implements OnModuleInit {
       );
     }
 
-    // 5. Generate unique reference number: ENQ-YYYYMMDD-XXXX
+    const enquiry = await this.createEnquiryRecord({
+      fullName: dto.fullName.trim(),
+      email: cleanEmail,
+      mobile: cleanMobile,
+      category: cleanCategory,
+      subject: cleanSubject,
+      message: dto.message?.trim() || null,
+      department: dto.department?.trim() || null,
+      ipAddress: cleanIp,
+      auditAction: 'SUBMIT_CONTACT_ENQUIRY',
+      auditDescription: (refNo) =>
+        `Public contact enquiry submitted: ${refNo} by ${dto.fullName.trim()}`,
+      notifyAdmin: true,
+    });
+
+    return {
+      success: true,
+      referenceNo: enquiry.referenceNo,
+      message:
+        'Thank you for contacting Swayam Admission! Your enquiry has been received successfully. Our team will review your query and get back to you shortly.',
+    };
+  }
+
+  async createAdminEnquiry(dto: CreateContactEnquiryDto, user?: any, ipAddress?: string) {
+    const cleanMobile = (dto.mobile || '').replace(/\D/g, '');
+    if (cleanMobile.length !== 10 || !['6', '7', '8', '9'].includes(cleanMobile[0])) {
+      throw new BadRequestException('Please provide a valid 10-digit Indian mobile number');
+    }
+
+    const rawEmail = dto.email ? dto.email.trim().toLowerCase() : null;
+    const cleanEmail = rawEmail && rawEmail.length > 0 ? rawEmail : null;
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new BadRequestException('Please provide a valid email address');
+    }
+
+    const cleanSubject = dto.subject?.trim() || 'Direct Admin Enquiry';
+    const cleanCategory = dto.category?.trim() || 'Admission Counselling';
+
+    const enquiry = await this.createEnquiryRecord({
+      fullName: dto.fullName.trim(),
+      email: cleanEmail,
+      mobile: cleanMobile,
+      category: cleanCategory,
+      subject: cleanSubject,
+      message: dto.message?.trim() || null,
+      department: dto.department?.trim() || null,
+      adminNotes: dto.adminNotes?.trim() || null,
+      ipAddress: ipAddress || 'ADMIN_PORTAL',
+      auditAction: 'CREATE_ADMIN_CONTACT_ENQUIRY',
+      auditDescription: (refNo) =>
+        `Admin ${user?.fullName || user?.email || 'staff'} saved contact enquiry: ${refNo} for ${dto.fullName.trim()}`,
+      actorUserId: user?.id || null,
+      notifyAdmin: false,
+    });
+
+    return {
+      success: true,
+      referenceNo: enquiry.referenceNo,
+      enquiry,
+      message: 'Enquiry saved successfully in Swayam Admission.',
+    };
+  }
+
+  private async createEnquiryRecord(params: {
+    fullName: string;
+    email: string | null;
+    mobile: string;
+    category: string;
+    subject: string;
+    message: string | null;
+    department: string | null;
+    adminNotes?: string | null;
+    ipAddress: string;
+    auditAction: string;
+    auditDescription: (refNo: string) => string;
+    actorUserId?: string | null;
+    notifyAdmin: boolean;
+  }) {
     const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     let referenceNo = '';
     let isUnique = false;
@@ -396,10 +476,9 @@ export class ContactService implements OnModuleInit {
       referenceNo = `ENQ-${todayStr}-${Date.now().toString().slice(-4)}`;
     }
 
-    // Auto-map category to initial assigned department
-    let assignedDept = dto.department?.trim() || null;
+    let assignedDept = params.department;
     if (!assignedDept) {
-      const catLower = (dto.category || '').toLowerCase();
+      const catLower = (params.category || '').toLowerCase();
       if (catLower.includes('admission') || catLower.includes('counselling')) {
         assignedDept = 'Admissions & Counselling';
       } else if (catLower.includes('application')) {
@@ -413,66 +492,62 @@ export class ContactService implements OnModuleInit {
       }
     }
 
-    // 6. Secure database storage
     const enquiry = await this.prisma.contactEnquiry.create({
       data: {
         referenceNo,
-        fullName: dto.fullName.trim(),
-        email: cleanEmail,
-        mobile: cleanMobile,
-        category: dto.category.trim(),
-        subject: dto.subject.trim(),
-        message: dto.message?.trim() || null,
-        ipAddress: cleanIp,
+        fullName: params.fullName,
+        email: params.email,
+        mobile: params.mobile,
+        category: params.category,
+        subject: params.subject,
+        message: params.message,
+        adminNotes: params.adminNotes || null,
+        ipAddress: params.ipAddress,
         status: 'NEW',
         assignedDepartment: assignedDept,
       },
     });
 
-    // 7. Create notification for admin/counselors
-    try {
-      await this.prisma.notification.create({
-        data: {
-          title: `New Contact Enquiry: ${enquiry.referenceNo}`,
-          message: `${dto.fullName.trim()} submitted an enquiry: "${dto.subject.trim()}" (${dto.category.trim()}). Phone: ${cleanMobile}`,
-          category: 'CONTACT_ENQUIRY',
-          actionType: 'VIEW_ENQUIRY',
-          actionUrl: `/admin/contact?enquiryId=${enquiry.id}`,
-          priority: 'HIGH',
-          metadata: {
-            enquiryId: enquiry.id,
-            referenceNo: enquiry.referenceNo,
-            mobile: cleanMobile,
-            category: dto.category.trim(),
+    if (params.notifyAdmin) {
+      try {
+        await this.prisma.notification.create({
+          data: {
+            title: `New Contact Enquiry: ${enquiry.referenceNo}`,
+            message: `${params.fullName} submitted an enquiry: "${params.subject}" (${params.category}). Phone: ${params.mobile}`,
+            category: 'CONTACT_ENQUIRY',
+            actionType: 'VIEW_ENQUIRY',
+            actionUrl: `/admin/contact?enquiryId=${enquiry.id}`,
+            priority: 'HIGH',
+            metadata: {
+              enquiryId: enquiry.id,
+              referenceNo: enquiry.referenceNo,
+              mobile: params.mobile,
+              category: params.category,
+            },
           },
-        },
-      });
-    } catch (notifErr) {
-      this.logger.warn(`Could not create notification for enquiry ${enquiry.referenceNo}: ${notifErr}`);
+        });
+      } catch (notifErr) {
+        this.logger.warn(`Could not create notification for enquiry ${enquiry.referenceNo}: ${notifErr}`);
+      }
     }
 
-    // 8. Log audit trail
     try {
       await this.prisma.auditLog.create({
         data: {
-          action: 'SUBMIT_CONTACT_ENQUIRY',
+          userId: params.actorUserId || null,
+          action: params.auditAction,
           entityId: enquiry.id,
           entityType: 'ContactEnquiry',
-          description: `Public contact enquiry submitted: ${enquiry.referenceNo} by ${dto.fullName.trim()}`,
-          ipAddress: cleanIp,
-          email: cleanEmail || undefined,
+          description: params.auditDescription(enquiry.referenceNo),
+          ipAddress: params.ipAddress,
+          email: params.email || undefined,
         },
       });
     } catch (auditErr) {
       this.logger.warn(`Could not log audit trail for enquiry ${enquiry.referenceNo}: ${auditErr}`);
     }
 
-    return {
-      success: true,
-      referenceNo: enquiry.referenceNo,
-      message:
-        'Thank you for contacting Swayam Admission! Your enquiry has been received successfully. Our team will review your query and get back to you shortly.',
-    };
+    return enquiry;
   }
 
   // ─── ADMIN DEPARTMENT CONTACTS CRUD ────────────────────────────────────────

@@ -11,6 +11,7 @@ import Navbar, { AuthContext as NavAuthContext } from "./Navbar";
 import Footer from "./Footer";
 import AuthModal from "./AuthModal";
 import FloatingAICounselor from "./FloatingAICounselor";
+import ScrollEnquiryModal from "./ScrollEnquiryModal";
 import VerificationReminderManager from "./VerificationReminderManager";
 import MobileApplySidebarButton from "./common/MobileApplySidebarButton";
 import { getSnowController } from "../../utils/snow";
@@ -96,6 +97,8 @@ export default function Root() {
           authLoading={isLoading}
           clearError={clearError}
         />
+
+        <ScrollEnquiryModal authOpen={authOpen} />
 
         <VerificationReminderManager />
         <ScrollRestoration />

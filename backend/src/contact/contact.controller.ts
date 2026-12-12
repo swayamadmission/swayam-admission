@@ -155,6 +155,17 @@ export class ContactController {
 
   // ─── ADMIN ENQUIRIES INBOX & ASSIGNMENT ─────────────────────────────────────
 
+  @Post('admin/enquiries')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'SENIOR_COUNSELOR', 'DIRECTOR', 'SUPPORT')
+  createAdminEnquiry(
+    @Body() dto: CreateContactEnquiryDto,
+    @CurrentUser() user: any,
+    @Ip() ip: string,
+  ) {
+    return this.contactService.createAdminEnquiry(dto, user, ip);
+  }
+
   @Get('admin/enquiries')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'SUPER_ADMIN', 'SENIOR_COUNSELOR', 'DIRECTOR', 'SUPPORT')

@@ -3,8 +3,8 @@ import api from "./axios";
 export interface ContactEnquirySubmission {
   fullName: string;
   mobile: string;
-  subject: string;
-  category: string;
+  subject?: string;
+  category?: string;
   email?: string;
   message?: string;
   consent?: boolean;
