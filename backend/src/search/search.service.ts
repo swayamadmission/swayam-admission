@@ -965,7 +965,7 @@ export class SearchService {
           type: 'college' as const,
           slug: c.slug || c.id,
           badge: c.ownership || 'College',
-          url: `/colleges/${c.slug || c.id}`,
+          url: `/colleges/${c.id}`,
           meta: c,
         },
         score: scoreRelevance(c.name, trimmed, (c.featured ? 10 : 0) + (c.nirfRanking ? 5 : 0)),
@@ -1304,7 +1304,7 @@ export class SearchService {
             text: c.name,
             count: 1,
             type: 'college',
-            url: `/colleges/${c.slug || c.id}`,
+            url: `/colleges/${c.id}`,
           });
         }
       });
@@ -1351,7 +1351,7 @@ export class SearchService {
         subtitle: `${c.city ? `${c.city}, ` : ''}${c.state || 'India'}${c.nirfRanking ? ` · NIRF #${c.nirfRanking}` : ''}`,
         type: 'college' as const,
         badge: c.ownership || 'College',
-        url: `/colleges/${c.slug || c.id}`,
+        url: `/colleges/${c.id}`,
         meta: c,
       })),
       courses: courses.map((co) => ({

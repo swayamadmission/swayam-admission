@@ -229,6 +229,10 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
   // Navigate to result
   const handleSelectItem = (item: SearchSuggestionItem) => {
     setIsOpen(false);
+    if (item.type === "college" && (item.id || item.meta?.id)) {
+      navigate(`/colleges/${item.id || item.meta?.id}`);
+      return;
+    }
     navigate(item.url);
   };
 

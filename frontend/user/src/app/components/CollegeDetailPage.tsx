@@ -98,7 +98,23 @@ export default function CollegeDetailPage() {
     : [];
   const { data: collegeRes, isLoading } = useQuery({
     queryKey: ["college", id],
-    queryFn: () => collegesApi.findById(id as string),
+    queryFn: async () => {
+      try {
+        return await collegesApi.findById(id as string);
+      } catch (err: any) {
+        if (err?.response?.status === 404 && id && id.includes("-")) {
+          const hint = id.split("-").slice(0, 2).join(" ");
+          const searchRes = await collegesApi.findAll({ q: hint, limit: 50 });
+          const matched = (searchRes?.data?.data || []).find(
+            (c) => c.slug?.toLowerCase() === String(id).toLowerCase()
+          );
+          if (matched?.id) {
+            return await collegesApi.findById(matched.id);
+          }
+        }
+        throw err;
+      }
+    },
     enabled: !!id,
   });
 
