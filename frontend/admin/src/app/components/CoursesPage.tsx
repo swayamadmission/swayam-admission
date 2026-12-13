@@ -119,14 +119,14 @@ export default function CoursesPage() {
     staleTime: 60_000,
   });
 
-  const { data: coursesRes, isLoading: loadingOfferings } = useQuery({
+  const { data: coursesRes, isLoading: loadingOfferings, isError: errorOfferings, refetch: refetchOfferings } = useQuery({
     queryKey: ["admin_courses", params],
     queryFn: () => coursesApi.findAllOfferings(params),
     enabled: catalogMode === "offerings",
     staleTime: 30_000,
   });
 
-  const { data: mastersRes, isLoading: loadingMasters } = useQuery({
+  const { data: mastersRes, isLoading: loadingMasters, isError: errorMasters, refetch: refetchMasters } = useQuery({
     queryKey: ["admin_course_masters", { page, limit: LIMIT, q: dSearch, category, level, status }],
     queryFn: () =>
       coursesApi.findMasters({
@@ -141,7 +141,7 @@ export default function CoursesPage() {
     staleTime: 30_000,
   });
 
-  const { data: requestsRes, isLoading: loadingRequests } = useQuery({
+  const { data: requestsRes, isLoading: loadingRequests, isError: errorRequests, refetch: refetchRequests } = useQuery({
     queryKey: ["admin_course_requests"],
     queryFn: () => coursesApi.findRequests(),
     enabled: catalogMode === "requests",
@@ -150,16 +150,29 @@ export default function CoursesPage() {
   const stats = statsRes?.data;
   const courses = coursesRes?.data?.data ?? [];
   const masters = mastersRes?.data?.data ?? [];
+  const isLegacyMastersFallback = Boolean(mastersRes?.data?.isLegacyFallback);
   const requestsList = requestsRes?.data ?? [];
   const isLoading = catalogMode === "masters" ? loadingMasters : catalogMode === "offerings" ? loadingOfferings : loadingRequests;
+  const isCurrentError = catalogMode === "masters" ? errorMasters : catalogMode === "offerings" ? errorOfferings : errorRequests;
   const total = catalogMode === "masters" ? (mastersRes?.data?.total ?? 0) : (coursesRes?.data?.total ?? 0);
   const totalPages = catalogMode === "masters" ? (mastersRes?.data?.totalPages ?? 1) : (coursesRes?.data?.totalPages ?? 1);
 
   const archiveMasterMutation = useMutation({
-    mutationFn: (id: string) => coursesApi.archiveMaster(id),
+    mutationFn: async (m: CourseMaster & { _legacyCourseIds?: string[] }) => {
+      if (isLegacyMastersFallback && Array.isArray(m._legacyCourseIds) && m._legacyCourseIds.length > 0) {
+        await Promise.all(m._legacyCourseIds.map((cid) => coursesApi.delete(cid)));
+        return { legacyArchived: true };
+      }
+      return coursesApi.archiveMaster(m.id);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
       queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.message || "Failed to archive course.");
     },
   });
 
@@ -171,6 +184,9 @@ export default function CoursesPage() {
       queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
       queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
     },
+    onError: (err: any) => {
+      alert(err?.response?.data?.message || "Failed to review course request.");
+    },
   });
 
   // ── Delete mutation ───────────────────────────────────────────────────────
@@ -178,9 +194,13 @@ export default function CoursesPage() {
     mutationFn: (id: string) => coursesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
       queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
       queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
       setMenuOpen(null);
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.message || "Failed to archive course offering.");
     },
   });
 
@@ -401,7 +421,14 @@ export default function CoursesPage() {
           </div>
 
           <button
-            onClick={() => { setSelectedMasterId(null); setIsMasterModalOpen(true); }}
+            onClick={() => {
+              if (isLegacyMastersFallback) {
+                openAdd();
+                return;
+              }
+              setSelectedMasterId(null);
+              setIsMasterModalOpen(true);
+            }}
             className="h-9 px-3.5 rounded-xl text-[#4A7B5B] bg-[#E8F3EC] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d5ebd9] transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -542,8 +569,42 @@ export default function CoursesPage() {
         </div>
       )}
 
+      {/* ── API Error Banner ─────────────────────────────────────────────────── */}
+      {!isLoading && isCurrentError && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm text-red-700 font-medium">
+            Failed to load courses from the backend API. Please verify your login session or retry.
+          </div>
+          <button
+            onClick={() => {
+              if (catalogMode === "masters") refetchMasters();
+              else if (catalogMode === "offerings") refetchOfferings();
+              else refetchRequests();
+            }}
+            className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* ── Legacy Sync Banner (if Render backend hasn't deployed CourseMaster API yet) ── */}
+      {!isLoading && catalogMode === "masters" && isLegacyMastersFallback && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800">
+          <span>
+            Showing grouped courses from the active backend endpoint. Use <strong>Edit</strong> / <strong>Archive</strong> below or switch to <strong>College Course Offerings</strong> to add/edit/delete college offerings.
+          </span>
+          <button
+            onClick={() => { setCatalogMode("offerings"); setPage(1); }}
+            className="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 shrink-0"
+          >
+            View All Offerings
+          </button>
+        </div>
+      )}
+
       {/* ── CANONICAL COURSE MASTERS VIEW ───────────────────────────────────── */}
-      {!isLoading && catalogMode === "masters" && (
+      {!isLoading && !isCurrentError && catalogMode === "masters" && (
         masters.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-2xl border border-[#F1F5F9]">
             <BookOpen className="mx-auto h-10 w-10 text-gray-300 mb-3" />
@@ -561,7 +622,7 @@ export default function CoursesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {masters.map((m, idx) => {
+                  {masters.map((m: any, idx) => {
                     const cat = catConf(m.category);
                     const st = STATUS_COLORS[m.status] ?? STATUS_COLORS.DRAFT;
                     return (
@@ -593,20 +654,30 @@ export default function CoursesPage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1.5">
                             <button
-                              onClick={() => { setSelectedMasterId(m.id); setIsMasterModalOpen(true); }}
+                              onClick={() => {
+                                if (isLegacyMastersFallback && m._legacyCourse) {
+                                  openEdit(m._legacyCourse);
+                                  return;
+                                }
+                                setSelectedMasterId(m.id);
+                                setIsMasterModalOpen(true);
+                              }}
                               className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold hover:bg-[#d5ebd9]"
                             >
-                              Edit Intelligence
+                              {isLegacyMastersFallback ? "Edit Course" : "Edit Intelligence"}
                             </button>
+                            {!isLegacyMastersFallback && (
+                              <button
+                                onClick={() => { setMergeSourceMaster(m); setMergeTargetId(""); }}
+                                title="Merge duplicate into canonical target"
+                                className="px-2 py-1 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50"
+                              >
+                                Merge
+                              </button>
+                            )}
                             <button
-                              onClick={() => { setMergeSourceMaster(m); setMergeTargetId(""); }}
-                              title="Merge duplicate into canonical target"
-                              className="px-2 py-1 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50"
-                            >
-                              Merge
-                            </button>
-                            <button
-                              onClick={() => { if (confirm(`Archive canonical master "${m.name}"?`)) archiveMasterMutation.mutate(m.id); }}
+                              onClick={() => { if (confirm(`Archive "${m.name}"?`)) archiveMasterMutation.mutate(m); }}
+                              title="Archive / Delete Course"
                               className="p-1.5 rounded-lg text-red-500 hover:bg-red-50"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -624,7 +695,7 @@ export default function CoursesPage() {
       )}
 
       {/* ── COURSE MASTER REQUESTS REVIEW VIEW ──────────────────────────────── */}
-      {!isLoading && catalogMode === "requests" && (
+      {!isLoading && !isCurrentError && catalogMode === "requests" && (
         <div className="bg-white rounded-2xl border border-[#F1F5F9] overflow-hidden shadow-xs p-4 space-y-3">
           {requestsList.length === 0 ? (
             <div className="py-12 text-center text-sm text-gray-500">No new canonical course requests pending.</div>
@@ -667,7 +738,7 @@ export default function CoursesPage() {
       )}
 
       {/* ── COLLEGE OFFERINGS VIEW (PRESERVED) ───────────────────────────────── */}
-      {!isLoading && catalogMode === "offerings" && courses.length === 0 && (
+      {!isLoading && !isCurrentError && catalogMode === "offerings" && courses.length === 0 && (
         <div className="text-center py-20 bg-white rounded-2xl border border-[#F1F5F9] shadow-sm">
           <BookOpen className="mx-auto h-12 w-12 mb-4" style={{ color: "#CBD5E1" }} />
           <h3 className="text-lg font-semibold text-[#4A7B5B] mb-1">No courses found</h3>

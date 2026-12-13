@@ -192,6 +192,7 @@ export interface CourseMasterListResponse {
   page: number;
   limit: number;
   totalPages: number;
+  isLegacyFallback?: boolean;
 }
 
 export interface CourseQueryParams {
@@ -238,17 +239,44 @@ export type CreateCoursePayload = {
 
 export type UpdateCoursePayload = Partial<CreateCoursePayload>;
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const isNotFoundError = (err: unknown) =>
+  (err as { response?: { status?: number } })?.response?.status === 404;
+
+const normalizeFallbackName = (name?: string) =>
+  (name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
 // ─── API ─────────────────────────────────────────────────────────────────────
 
 export const coursesApi = {
   getStats: () =>
     api.get<CourseDashboardStats>("/courses/stats"),
 
-  findAll: (params?: CourseQueryParams) =>
-    api.get<CourseListResponse>("/courses/offerings", { params }),
+  findAll: async (params?: CourseQueryParams) => {
+    try {
+      return await api.get<CourseListResponse>("/courses/offerings", { params });
+    } catch (err) {
+      if (isNotFoundError(err)) {
+        return api.get<CourseListResponse>("/courses", { params });
+      }
+      throw err;
+    }
+  },
 
-  findAllOfferings: (params?: CourseQueryParams) =>
-    api.get<CourseListResponse>("/courses/offerings", { params }),
+  findAllOfferings: async (params?: CourseQueryParams) => {
+    try {
+      return await api.get<CourseListResponse>("/courses/offerings", { params });
+    } catch (err) {
+      if (isNotFoundError(err)) {
+        return api.get<CourseListResponse>("/courses", { params });
+      }
+      throw err;
+    }
+  },
 
   findById: (id: string) =>
     api.get<Course>(`/courses/${id}`),
@@ -266,8 +294,94 @@ export const coursesApi = {
     api.get("/courses/export", { params, responseType: "blob" }),
 
   // ── Canonical Course Masters & Intelligence ──────────────────────────────
-  findMasters: (params?: { q?: string; category?: string; level?: string; status?: string; verificationStatus?: string; page?: number; limit?: number }) =>
-    api.get<CourseMasterListResponse>("/courses/masters", { params }),
+  findMasters: async (params?: { q?: string; category?: string; level?: string; status?: string; verificationStatus?: string; page?: number; limit?: number }) => {
+    try {
+      return await api.get<CourseMasterListResponse>("/courses/masters", { params });
+    } catch (err) {
+      if (!isNotFoundError(err)) throw err;
+
+      // Fallback when backend has not deployed CourseMaster endpoints yet:
+      // aggregate legacy /courses rows so Admin still sees and manages website courses.
+      const legacyRes = await api.get<CourseListResponse>("/courses", {
+        params: { page: 1, limit: 200 },
+      });
+      const allRows = legacyRes?.data?.data ?? [];
+      const qLower = params?.q?.trim().toLowerCase() || "";
+
+      const filtered = allRows.filter((c) => {
+        if (params?.category && c.category !== params.category) return false;
+        if (params?.level && c.level !== params.level) return false;
+        if (params?.status && c.status !== params.status) return false;
+        if (qLower) {
+          const hay = `${c.name} ${c.college?.name || ""} ${c.category}`.toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        return true;
+      });
+
+      const groups = new Map<string, { master: any; collegeIds: Set<string>; fees: number[] }>();
+      for (const c of filtered) {
+        const key = `${normalizeFallbackName(c.name)}::${c.level || "UG"}`;
+        let entry = groups.get(key);
+        if (!entry) {
+          entry = {
+            master: {
+              id: c.id,
+              name: c.name,
+              slug: c.slug,
+              normalizedName: normalizeFallbackName(c.name),
+              canonicalKey: key,
+              category: c.category || "OTHER",
+              level: c.level || "UG",
+              duration: c.duration || "3",
+              durationType: c.durationType || "YEARS",
+              mode: c.mode || "FULL_TIME",
+              featured: Boolean(c.featured),
+              status: c.status || "PUBLISHED",
+              verificationStatus: "PUBLISHED",
+              createdAt: c.createdAt,
+              updatedAt: c.updatedAt,
+              offeringCollegesCount: 0,
+              _count: { offerings: 0, applications: 0, annualMetrics: 0, dataSources: 0 },
+              _legacyCourse: c,
+              _legacyCourseIds: [] as string[],
+            },
+            collegeIds: new Set<string>(),
+            fees: [],
+          };
+          groups.set(key, entry);
+        }
+        if (c.collegeId) entry.collegeIds.add(c.collegeId);
+        if (typeof c.totalFees === "number" && c.totalFees > 0) entry.fees.push(c.totalFees);
+        entry.master._count.offerings += 1;
+        entry.master._count.applications += c._count?.applications ?? 0;
+        entry.master._legacyCourseIds.push(c.id);
+        entry.master.offeringCollegesCount = entry.collegeIds.size || entry.master._count.offerings;
+        if (entry.fees.length) {
+          entry.master.minFee = Math.min(...entry.fees);
+          entry.master.maxFee = Math.max(...entry.fees);
+        }
+      }
+
+      const groupedList = Array.from(groups.values()).map((g) => g.master);
+      const page = params?.page ?? 1;
+      const limit = params?.limit ?? 20;
+      const start = (page - 1) * limit;
+      const paged = groupedList.slice(start, start + limit);
+
+      return {
+        ...legacyRes,
+        data: {
+          data: paged,
+          total: groupedList.length,
+          page,
+          limit,
+          totalPages: Math.max(1, Math.ceil(groupedList.length / limit)),
+          isLegacyFallback: true,
+        },
+      };
+    }
+  },
 
   findMasterAdminDetail: (id: string) =>
     api.get<CourseMaster>(`/courses/masters/${id}/admin-detail`),
