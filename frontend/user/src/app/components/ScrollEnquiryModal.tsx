@@ -91,17 +91,12 @@ export default function ScrollEnquiryModal({ authOpen = false }: ScrollEnquiryMo
       setErrorMsg("Please enter a valid 10-digit Indian mobile number.");
       return;
     }
-    if (cleanMessage.length < 3) {
-      setErrorMsg("Please enter your admission query or message.");
-      return;
-    }
-
     setSubmitting(true);
     try {
       const res = await contactApi.submitEnquiry({
         fullName: cleanName,
         mobile: cleanMobile,
-        message: cleanMessage,
+        message: cleanMessage || undefined,
         subject: "Quick Website Enquiry",
         category: "Admission Counselling",
         consent: true,
@@ -251,16 +246,15 @@ export default function ScrollEnquiryModal({ authOpen = false }: ScrollEnquiryMo
                 </div>
               </div>
 
-              {/* Box 3: Message */}
+              {/* Box 3: Message (Optional) */}
               <div>
                 <label className="block text-xs font-semibold text-[#1E293B] mb-1">
-                  Message <span className="text-red-500">*</span>
+                  Message <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
                 <div className="relative">
                   <MessageSquare className="w-4 h-4 text-[#4A7B5B] absolute left-3.5 top-3 pointer-events-none" />
                   <textarea
                     rows={3}
-                    required
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Course, college, city, or admission query..."
