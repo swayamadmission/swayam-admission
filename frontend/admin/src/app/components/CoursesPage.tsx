@@ -84,6 +84,7 @@ export default function CoursesPage() {
   const [mode, setMode] = useState("");
   const [status, setStatus] = useState("");
   const [featured, setFeatured] = useState("");
+  const [selectedMasterFilter, setSelectedMasterFilter] = useState<{ id?: string; name: string } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
   // Modals
@@ -106,6 +107,7 @@ export default function CoursesPage() {
     page,
     limit: LIMIT,
     ...(dSearch && { q: dSearch }),
+    ...(selectedMasterFilter?.id && { courseMasterId: selectedMasterFilter.id }),
     ...(category && { category }),
     ...(level && { level }),
     ...(mode && { mode }),
@@ -233,10 +235,11 @@ export default function CoursesPage() {
   const resetFilters = () => {
     setCategory(""); setLevel(""); setMode("");
     setStatus(""); setFeatured(""); setSearch("");
+    setSelectedMasterFilter(null);
     setPage(1);
   };
 
-  const hasActiveFilters = !!(category || level || mode || status || featured || dSearch);
+  const hasActiveFilters = !!(category || level || mode || status || featured || dSearch || selectedMasterFilter);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -329,7 +332,11 @@ export default function CoursesPage() {
         ].map((m) => (
           <button
             key={m.id}
-            onClick={() => { setCatalogMode(m.id as any); setPage(1); }}
+            onClick={() => {
+              setCatalogMode(m.id as any);
+              if (m.id !== "offerings") setSelectedMasterFilter(null);
+              setPage(1);
+            }}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               catalogMode === m.id
                 ? "bg-[#4A7B5B] text-white shadow-xs"
@@ -367,7 +374,21 @@ export default function CoursesPage() {
           >
             <Filter className="w-4 h-4" />
             Filters
-            {hasActiveFilters && (
+            {selectedMasterFilter && catalogMode === "offerings" && (
+            <span className="h-9 px-3 rounded-xl bg-[#E8F3EC] border border-[#4A7B5B]/30 text-xs font-semibold text-[#2D5A3D] inline-flex items-center gap-1.5">
+              Course: {selectedMasterFilter.name}
+              <button
+                type="button"
+                onClick={() => { setSelectedMasterFilter(null); setPage(1); }}
+                className="text-[#4A7B5B] hover:text-red-600 font-bold ml-1"
+                aria-label="Clear course filter"
+              >
+                ×
+              </button>
+            </span>
+          )}
+
+          {hasActiveFilters && (
               <span
                 className="w-4 h-4 rounded-full text-xs flex items-center justify-center text-white"
                 style={{ background: "#4A7B5B", fontSize: "10px" }}
@@ -376,6 +397,20 @@ export default function CoursesPage() {
               </span>
             )}
           </button>
+
+          {selectedMasterFilter && catalogMode === "offerings" && (
+            <span className="h-9 px-3 rounded-xl bg-[#E8F3EC] border border-[#4A7B5B]/30 text-xs font-semibold text-[#2D5A3D] inline-flex items-center gap-1.5">
+              Course: {selectedMasterFilter.name}
+              <button
+                type="button"
+                onClick={() => { setSelectedMasterFilter(null); setPage(1); }}
+                className="text-[#4A7B5B] hover:text-red-600 font-bold ml-1"
+                aria-label="Clear course filter"
+              >
+                ×
+              </button>
+            </span>
+          )}
 
           {hasActiveFilters && (
             <button
@@ -641,9 +676,23 @@ export default function CoursesPage() {
                         </td>
                         <td className="px-4 py-3 text-xs text-[#475569]">{LEVEL_LABELS[m.level] ?? m.level}</td>
                         <td className="px-4 py-3">
-                          <span className="px-2.5 py-1 rounded-full bg-[#E8F3EC] text-[#2D5A3D] text-xs font-bold">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isLegacyMastersFallback) {
+                                setSelectedMasterFilter(null);
+                                setSearch(m.name);
+                              } else {
+                                setSelectedMasterFilter({ id: m.id, name: m.name });
+                              }
+                              setCatalogMode("offerings");
+                              setPage(1);
+                            }}
+                            title="View all colleges offering this course"
+                            className="px-2.5 py-1 rounded-full bg-[#E8F3EC] text-[#2D5A3D] text-xs font-bold hover:bg-[#d5ebd9] transition-colors cursor-pointer"
+                          >
                             {m.offeringCollegesCount ?? m._count?.offerings ?? 0} Colleges
-                          </span>
+                          </button>
                         </td>
                         <td className="px-4 py-3 text-xs text-[#475569]">
                           {m._count?.annualMetrics ?? 0} metrics · {m._count?.dataSources ?? 0} sources

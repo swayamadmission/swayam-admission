@@ -955,7 +955,7 @@ export default function CourseDetailPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <Link
-                        to={`/colleges/${rec.college.slug || rec.college.id}`}
+                        to={`/colleges/${rec.college.id || rec.college.slug}`}
                         className="text-sm font-bold text-[#4A7B5B] hover:underline"
                       >
                         {rec.college.name}
@@ -982,7 +982,7 @@ export default function CourseDetailPage() {
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
-                      to={`/colleges/${rec.college.slug || rec.college.id}`}
+                      to={`/colleges/${rec.college.id || rec.college.slug}`}
                       className="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-[#4A7B5B] text-xs font-semibold"
                     >
                       View College

@@ -421,7 +421,7 @@ export default function CourseCollegesPage() {
                       </div>
 
                       <Link
-                        to={`/colleges/${col.slug || col.id}`}
+                        to={`/colleges/${col.id || col.slug}`}
                         className="text-base font-bold text-[#4A7B5B] hover:underline block truncate"
                       >
                         {col.name}
@@ -504,7 +504,7 @@ export default function CourseCollegesPage() {
                   {/* Right Action Column */}
                   <div className="flex flex-row lg:flex-col flex-wrap gap-2 shrink-0 lg:w-48">
                     <Link
-                      to={`/colleges/${col.slug || col.id}`}
+                      to={`/colleges/${col.id || col.slug}`}
                       className="flex-1 lg:w-full text-center py-2 px-3 rounded-xl bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold hover:bg-[#d6eada] transition"
                     >
                       View College

@@ -74,7 +74,7 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
 
   const { data: mastersRes } = useQuery({
     queryKey: ["admin_course_masters_picker"],
-    queryFn: () => coursesApi.findMasters({ limit: 200 }),
+    queryFn: () => coursesApi.findMasters({ limit: 500 }),
     enabled: isOpen,
   });
   const masters = mastersRes?.data?.data ?? [];
@@ -290,7 +290,7 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
                             setDupWarning(null);
                             setForm((prev) => ({
                               ...prev,
-                              courseMasterId: matched.id,
+                              courseMasterId: matched._isLegacyFallback ? "" : matched.id,
                               name: prev.name || matched.name,
                               category: matched.category || prev.category,
                               level: matched.level || prev.level,

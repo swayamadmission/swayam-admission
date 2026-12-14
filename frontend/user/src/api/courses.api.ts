@@ -310,10 +310,326 @@ export interface CourseQueryParams {
   sortOrder?: string;
 }
 
+const isHttp404 = (err: unknown) =>
+  (err as { response?: { status?: number } })?.response?.status === 404;
+
+const buildFallbackSlug = (name: string) =>
+  (name || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)+/g, "") || "course";
+
+const normalizeFallbackKey = (name?: string, level?: string) => {
+  const cleanName = (name || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/\b(cse)\b/g, "computer science and engineering")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return `${cleanName}::${(level || "UG").toUpperCase()}`;
+};
+
+const parseFeeInRupeesFromCourse = (c: any): number | null => {
+  const f = typeof c.totalFees === "number" ? c.totalFees : Number(c.totalFees);
+  return Number.isFinite(f) && f > 0 ? f : null;
+};
+
+const matchesCategoryFilter = (c: any, category: string): boolean => {
+  const cat = category.trim().toUpperCase();
+  if (!cat || cat === "ALL") return true;
+  const cCat = String(c.category || "").toUpperCase();
+  const cLevel = String(c.level || "").toUpperCase();
+  const cName = String(c.name || "").toLowerCase();
+  if (cat === "HOSPITALITY") {
+    return (
+      cCat === "HOTEL_MANAGEMENT" ||
+      cName.includes("hotel") ||
+      cName.includes("hospitality")
+    );
+  }
+  if (cat === "POLYTECHNIC") {
+    return (
+      cLevel === "DIPLOMA" ||
+      cName.includes("diploma") ||
+      cName.includes("polytechnic")
+    );
+  }
+  if (cat === "ENGINEERING") {
+    return (
+      cCat === "ENGINEERING" ||
+      cCat === "COMPUTER_APPLICATIONS" ||
+      /\bb\.?\s*tech\b|\bm\.?\s*tech\b|\bb\.?\s*e\.?\b|\bbca\b|\bmca\b/i.test(cName)
+    );
+  }
+  return cCat === cat;
+};
+
+const matchesFeeRangeFilter = (fees: number[], feeRange: string): boolean => {
+  const fr = feeRange.toLowerCase();
+  if (!fr || fr === "all fees") return true;
+  if (fees.length === 0) return false;
+  if (fr.includes("under")) return fees.some((f) => f < 100000);
+  if (fr.includes("1l") && fr.includes("3l")) return fees.some((f) => f >= 100000 && f <= 300000);
+  if (fr.includes("3l") && fr.includes("5l")) return fees.some((f) => f > 300000 && f <= 500000);
+  if (fr.includes("above")) return fees.some((f) => f > 500000);
+  return true;
+};
+
+const matchesDurationFilter = (durationStr: string, durationType: string | undefined, filterDur: string): boolean => {
+  const fd = filterDur.toLowerCase();
+  if (!fd || fd === "all duration") return true;
+  const m = String(durationStr || "").match(/(\d+(?:\.\d+)?)/);
+  const num = m ? parseFloat(m[1]) : 0;
+  const years = String(durationType || "").toUpperCase() === "MONTHS" ? num / 12 : num;
+  if (fd.startsWith("1")) return years > 0 && years <= 1.5;
+  if (fd.startsWith("2")) return years > 1.5 && years <= 2.5;
+  if (fd.startsWith("3")) return years > 2.5 && years <= 3.5;
+  if (fd.startsWith("4")) return years > 3.5;
+  return true;
+};
+
+let legacyCoursesCache: { ts: number; data: any[] } | null = null;
+let legacyCollegesCache: { ts: number; map: Map<string, any> } | null = null;
+
+async function fetchLegacyAllCourses(): Promise<any[]> {
+  if (legacyCoursesCache && Date.now() - legacyCoursesCache.ts < 60_000) {
+    return legacyCoursesCache.data;
+  }
+  const res = await api.get<CourseListResponse>("/courses", { params: { page: 1, limit: 500 } });
+  const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+  legacyCoursesCache = { ts: Date.now(), data: rows };
+  return rows;
+}
+
+async function fetchLegacyCollegesMap(): Promise<Map<string, any>> {
+  if (legacyCollegesCache && Date.now() - legacyCollegesCache.ts < 60_000) {
+    return legacyCollegesCache.map;
+  }
+  const map = new Map<string, any>();
+  try {
+    const res = await api.get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 500 } });
+    for (const col of res.data?.data || []) {
+      if (col?.id) map.set(col.id, col);
+    }
+  } catch {
+    // Non-fatal: fallback to embedded college fields on each offering
+  }
+  legacyCollegesCache = { ts: Date.now(), map };
+  return map;
+}
+
+function buildCanonicalGroupsFromLegacy(rawRows: any[], includeDrafts = false) {
+  const activeRows = rawRows.filter((c) => {
+    const st = String(c.status || "").toUpperCase();
+    if (st === "ARCHIVED") return false;
+    if (!includeDrafts && st === "DRAFT") return false;
+    return true;
+  });
+
+  const groupsMap = new Map<
+    string,
+    {
+      master: Course;
+      offerings: any[];
+      collegeIds: Set<string>;
+      fees: number[];
+      states: Set<string>;
+      collegesPreview: Array<{ id: string; name: string; slug?: string; city: string; state: string; logo?: string }>;
+    }
+  >();
+
+  for (const c of activeRows) {
+    const key = normalizeFallbackKey(c.name, c.level);
+    let grp = groupsMap.get(key);
+    if (!grp) {
+      grp = {
+        master: {
+          id: c.id,
+          courseMasterId: c.courseMasterId || c.id,
+          name: c.name,
+          slug: buildFallbackSlug(c.name),
+          code: c.code,
+          category: c.category || "OTHER",
+          level: c.level || "UG",
+          stream: c.stream,
+          specialization: c.specialization,
+          degreeType: c.degreeType,
+          duration: c.duration || "3",
+          durationType: c.durationType || "YEARS",
+          mode: c.mode || "FULL_TIME",
+          shortDescription: c.description,
+          overview: c.description,
+          entranceExams: c.entranceExam ? [c.entranceExam] : [],
+          eligibilitySummary: c.eligibility,
+          eligibility: c.eligibility,
+          eligibleLevels: c.eligibleLevels || [],
+          eligibleStreams: c.eligibleStreams || [],
+          eligibilities: c.eligibilities || [],
+          allowOtherBranch: c.allowOtherBranch ?? true,
+          branches: c.branches || [],
+          careerOverview: c.careerScope,
+          careerScope: c.careerScope,
+          careerOpportunities: c.careerScope,
+          status: "PUBLISHED",
+          featured: Boolean(c.featured),
+          offeringCount: 0,
+          campusOfferingCount: 0,
+          statesCount: 0,
+          statesPreview: [],
+          collegesPreview: [],
+        },
+        offerings: [],
+        collegeIds: new Set<string>(),
+        fees: [],
+        states: new Set<string>(),
+        collegesPreview: [],
+      };
+      groupsMap.set(key, grp);
+    }
+
+    grp.offerings.push(c);
+    grp.master.campusOfferingCount = grp.offerings.length;
+    if (c.featured) grp.master.featured = true;
+    if (!grp.master.eligibility && c.eligibility) {
+      grp.master.eligibility = c.eligibility;
+      grp.master.eligibilitySummary = c.eligibility;
+    }
+    if (!grp.master.careerScope && c.careerScope) {
+      grp.master.careerScope = c.careerScope;
+      grp.master.careerOverview = c.careerScope;
+    }
+    if (c.entranceExam && !grp.master.entranceExams?.includes(c.entranceExam)) {
+      grp.master.entranceExams = [...(grp.master.entranceExams || []), c.entranceExam];
+    }
+
+    const fee = parseFeeInRupeesFromCourse(c);
+    if (fee !== null) grp.fees.push(fee);
+
+    if (c.college?.id && !grp.collegeIds.has(c.college.id)) {
+      grp.collegeIds.add(c.college.id);
+      if (c.college.state) grp.states.add(c.college.state);
+      grp.collegesPreview.push({
+        id: c.college.id,
+        name: c.college.name,
+        slug: c.college.slug,
+        city: c.college.city || "",
+        state: c.college.state || "",
+        logo: c.college.logo,
+      });
+    }
+  }
+
+  return Array.from(groupsMap.values()).map((g) => {
+    g.master.offeringCount = g.collegeIds.size || g.offerings.length;
+    g.master.minFee = g.fees.length ? Math.min(...g.fees) : null;
+    g.master.maxFee = g.fees.length ? Math.max(...g.fees) : null;
+    g.master.statesPreview = Array.from(grpStates(g.states));
+    g.master.statesCount = g.states.size;
+    g.master.collegesPreview = g.collegesPreview.slice(0, 6);
+    return g;
+  });
+}
+
+function grpStates(s: Set<string>) {
+  return Array.from(s).filter(Boolean);
+}
+
 export const coursesApi = {
   findAll: async (params?: CourseQueryParams): Promise<CourseListResponse> => {
     const res = await api.get<CourseListResponse>("/courses", { params });
-    return res.data;
+    const payload = res.data;
+    const rows = payload?.data || [];
+
+    // When backend serves raw college offerings instead of deduplicated CourseMasters
+    // (identified by presence of `collegeId` and absence of `offeringCount`),
+    // deduplicate canonically so the public catalog always displays one card per course.
+    const isLegacyResponse =
+      !params?.collegeId &&
+      rows.length > 0 &&
+      ("collegeId" in rows[0]) &&
+      typeof rows[0].offeringCount !== "number";
+
+    if (!isLegacyResponse) {
+      return payload;
+    }
+
+    const allLegacy = await fetchLegacyAllCourses();
+    const groups = buildCanonicalGroupsFromLegacy(allLegacy);
+
+    const filtered = groups.filter((g) => {
+      const m = g.master;
+      if (params?.featured !== undefined && Boolean(m.featured) !== Boolean(params.featured)) {
+        return false;
+      }
+      if (params?.level && params.level !== "ALL" && m.level !== params.level) {
+        return false;
+      }
+      if (params?.mode && params.mode !== "ALL" && m.mode !== params.mode) {
+        return false;
+      }
+      if (params?.category && !matchesCategoryFilter(m, params.category)) {
+        return false;
+      }
+      if (params?.feeRange && !matchesFeeRangeFilter(g.fees, params.feeRange)) {
+        return false;
+      }
+      if (params?.duration && !matchesDurationFilter(m.duration, m.durationType, params.duration)) {
+        return false;
+      }
+      if (params?.educationLevel) {
+        const hasLvl =
+          (m.eligibleLevels || []).includes(params.educationLevel) ||
+          (m.eligibilities || []).some((e) => e.educationLevel === params.educationLevel);
+        if (!hasLvl) return false;
+      }
+      if (params?.stream) {
+        const stLower = params.stream.toLowerCase();
+        const hasStream =
+          m.stream?.toLowerCase() === stLower ||
+          (m.eligibleStreams || []).some((s) => s.toLowerCase() === stLower) ||
+          (m.eligibilities || []).some((e) => (e.stream || "").toLowerCase() === stLower);
+        if (!hasStream) return false;
+      }
+      if (params?.q && params.q.trim()) {
+        const kw = params.q.trim().toLowerCase();
+        const hitMaster =
+          m.name.toLowerCase().includes(kw) ||
+          (m.shortDescription || "").toLowerCase().includes(kw) ||
+          (m.eligibility || "").toLowerCase().includes(kw) ||
+          (m.careerScope || "").toLowerCase().includes(kw);
+        const hitCollege = g.collegesPreview.some(
+          (col) =>
+            col.name.toLowerCase().includes(kw) ||
+            col.city.toLowerCase().includes(kw) ||
+            col.state.toLowerCase().includes(kw),
+        );
+        if (!hitMaster && !hitCollege) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (a.master.featured !== b.master.featured) {
+        return a.master.featured ? -1 : 1;
+      }
+      const diff = (b.master.offeringCount || 0) - (a.master.offeringCount || 0);
+      return diff !== 0 ? diff : a.master.name.localeCompare(b.master.name);
+    });
+
+    const page = Math.max(1, params?.page || 1);
+    const limit = Math.max(1, params?.limit || 20);
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const paged = filtered.slice((page - 1) * limit, page * limit).map((g) => g.master);
+
+    return {
+      data: paged,
+      total,
+      page,
+      limit,
+      totalPages,
+    };
   },
 
   findById: async (id: string): Promise<Course> => {
@@ -325,11 +641,121 @@ export const coursesApi = {
     idOrSlug: string,
     prefs?: { state?: string; city?: string; budgetMax?: number; ownership?: string },
   ): Promise<CourseMasterDetail> => {
-    const res = await api.get<CourseMasterDetail>(
-      `/courses/masters/${encodeURIComponent(idOrSlug)}`,
-      { params: prefs },
-    );
-    return res.data;
+    try {
+      const res = await api.get<CourseMasterDetail>(
+        `/courses/masters/${encodeURIComponent(idOrSlug)}`,
+        { params: prefs },
+      );
+      return res.data;
+    } catch (err) {
+      if (!isHttp404(err)) throw err;
+
+      const [allLegacy, collegesMap] = await Promise.all([
+        fetchLegacyAllCourses(),
+        fetchLegacyCollegesMap(),
+      ]);
+      const groups = buildCanonicalGroupsFromLegacy(allLegacy);
+      const targetGroup = groups.find(
+        (g) =>
+          g.master.slug === idOrSlug ||
+          g.master.id === idOrSlug ||
+          g.offerings.some((o) => o.id === idOrSlug || o.slug === idOrSlug),
+      );
+      if (!targetGroup) throw err;
+
+      const collegesById = new Map<string, RecommendedCollegeOffering>();
+      for (const off of targetGroup.offerings) {
+        const colBase = off.college;
+        if (!colBase?.id) continue;
+        const fullCol = { ...colBase, ...(collegesMap.get(colBase.id) || {}) };
+        if (prefs?.state && fullCol.state?.toLowerCase() !== prefs.state.toLowerCase()) continue;
+        if (prefs?.city && fullCol.city?.toLowerCase() !== prefs.city.toLowerCase()) continue;
+        if (
+          prefs?.ownership &&
+          fullCol.ownership?.toUpperCase() !== prefs.ownership.toUpperCase() &&
+          fullCol.type?.toUpperCase() !== prefs.ownership.toUpperCase()
+        ) {
+          continue;
+        }
+        const fee = parseFeeInRupeesFromCourse(off);
+        if (prefs?.budgetMax && (!fee || fee > prefs.budgetMax)) continue;
+
+        if (!collegesById.has(fullCol.id)) {
+          const reasons: string[] = [];
+          if (prefs?.state && fullCol.state?.toLowerCase() === prefs.state.toLowerCase()) {
+            reasons.push(`Matches preferred state (${fullCol.state})`);
+          }
+          if (fullCol.nirfRanking) reasons.push(`NIRF Ranked (#${fullCol.nirfRanking})`);
+          else if (fullCol.naacGrade) reasons.push(`NAAC ${fullCol.naacGrade} accredited`);
+          collegesById.set(fullCol.id, {
+            collegeId: fullCol.id,
+            offeringCourseId: off.id,
+            college: {
+              id: fullCol.id,
+              name: fullCol.name,
+              slug: fullCol.slug || fullCol.id,
+              city: fullCol.city || "",
+              state: fullCol.state || "",
+              logo: fullCol.logo,
+              type: fullCol.type,
+              ownership: fullCol.ownership,
+              rating: fullCol.rating,
+              nirfRanking: fullCol.nirfRanking,
+              naacGrade: fullCol.naacGrade,
+              accreditation: fullCol.accreditation,
+              approvals: fullCol.approvals,
+              hostelAvailable: fullCol.hostelAvailable,
+              placementPercentage: fullCol.placementPercentage,
+              averagePackage: fullCol.averagePackage,
+              highestPackage: fullCol.highestPackage,
+            },
+            annualFees: off.semesterFees ?? fee,
+            totalFees: fee,
+            seats: off.seats ?? null,
+            eligibility: off.eligibility ?? null,
+            entranceExam: off.entranceExam ?? null,
+            duration: off.duration,
+            mode: off.mode,
+            campuses: [],
+            score: (fullCol.rating || 4) * 10,
+            reasons,
+          });
+        }
+      }
+
+      const m = targetGroup.master;
+      const relatedCourses = groups
+        .filter((g) => g.master.slug !== m.slug && g.master.category === m.category)
+        .slice(0, 6)
+        .map((g) => g.master);
+
+      return {
+        ...m,
+        syllabus: targetGroup.offerings[0]?.syllabus || [],
+        coreSubjects: targetGroup.offerings[0]?.syllabus || [],
+        recommendedColleges: Array.from(collegesById.values()).slice(0, 8),
+        relatedCourses,
+        annualMetrics: [],
+        dataSources: [],
+        faqs: [
+          {
+            question: `How many colleges on Swayam Admission offer ${m.name}?`,
+            answer: `${m.offeringCount || 1} published colleges currently list ${m.name} across ${m.statesCount || 1} state(s). Click Find Colleges to compare fees, eligibility, and admission options.`,
+          },
+          {
+            question: `What is the typical eligibility for ${m.name}?`,
+            answer: m.eligibilitySummary || "Eligibility varies slightly by college and regulatory council.",
+          },
+        ],
+        intelligenceAvailability: {
+          hasCareerData: Boolean(m.careerOverview || m.careerScope),
+          hasCurriculumData: (targetGroup.offerings[0]?.syllabus || []).length > 0,
+          hasVerifiedEnrollmentMetrics: false,
+          hasVerifiedPlacementMetrics: false,
+          hasVerifiedSalaryMetrics: false,
+        },
+      };
+    }
   },
 
   findCollegesForMaster: async (
@@ -350,18 +776,171 @@ export const coursesApi = {
       limit?: number;
     },
   ): Promise<FindCollegesForCourseResponse> => {
-    const res = await api.get<FindCollegesForCourseResponse>(
-      `/courses/masters/${encodeURIComponent(idOrSlug)}/colleges`,
-      { params },
-    );
-    return res.data;
+    try {
+      const res = await api.get<FindCollegesForCourseResponse>(
+        `/courses/masters/${encodeURIComponent(idOrSlug)}/colleges`,
+        { params },
+      );
+      return res.data;
+    } catch (err) {
+      if (!isHttp404(err)) throw err;
+
+      const [allLegacy, collegesMap] = await Promise.all([
+        fetchLegacyAllCourses(),
+        fetchLegacyCollegesMap(),
+      ]);
+      const groups = buildCanonicalGroupsFromLegacy(allLegacy);
+      const targetGroup = groups.find(
+        (g) =>
+          g.master.slug === idOrSlug ||
+          g.master.id === idOrSlug ||
+          g.offerings.some((o) => o.id === idOrSlug || o.slug === idOrSlug),
+      );
+      if (!targetGroup) throw err;
+
+      const groupedColleges = new Map<string, FindCollegesForCourseResponse["data"][number]>();
+      for (const off of targetGroup.offerings) {
+        const colBase = off.college;
+        if (!colBase?.id) continue;
+        const fullCol = { ...colBase, ...(collegesMap.get(colBase.id) || {}) };
+
+        if (params?.state && fullCol.state?.toLowerCase() !== params.state.toLowerCase()) continue;
+        if (params?.city && fullCol.city?.toLowerCase() !== params.city.toLowerCase()) continue;
+        if (params?.type && fullCol.type?.toUpperCase() !== params.type.toUpperCase()) continue;
+        if (
+          params?.ownership &&
+          fullCol.ownership?.toUpperCase() !== params.ownership.toUpperCase()
+        ) {
+          continue;
+        }
+        if (params?.mode && params.mode !== "ALL" && off.mode !== params.mode) continue;
+        if (params?.hasSeats && !(typeof off.seats === "number" && off.seats > 0)) continue;
+        const fee = parseFeeInRupeesFromCourse(off);
+        if (params?.feeMin !== undefined && (fee === null || fee < params.feeMin)) continue;
+        if (params?.feeMax !== undefined && (fee === null || fee > params.feeMax)) continue;
+        if (
+          params?.entranceExam &&
+          !(off.entranceExam || "").toLowerCase().includes(params.entranceExam.toLowerCase())
+        ) {
+          continue;
+        }
+        if (params?.q && params.q.trim()) {
+          const kw = params.q.trim().toLowerCase();
+          const hit =
+            fullCol.name?.toLowerCase().includes(kw) ||
+            fullCol.city?.toLowerCase().includes(kw) ||
+            fullCol.state?.toLowerCase().includes(kw);
+          if (!hit) continue;
+        }
+
+        const existing = groupedColleges.get(fullCol.id);
+        if (!existing) {
+          groupedColleges.set(fullCol.id, {
+            college: {
+              id: fullCol.id,
+              name: fullCol.name,
+              slug: fullCol.slug || fullCol.id,
+              city: fullCol.city || "",
+              state: fullCol.state || "",
+              logo: fullCol.logo,
+              type: fullCol.type,
+              ownership: fullCol.ownership,
+              rating: fullCol.rating,
+              nirfRanking: fullCol.nirfRanking,
+              naacGrade: fullCol.naacGrade,
+              accreditation: fullCol.accreditation,
+              approvals: fullCol.approvals,
+              hostelAvailable: fullCol.hostelAvailable,
+              placementPercentage: fullCol.placementPercentage,
+              averagePackage: fullCol.averagePackage,
+              highestPackage: fullCol.highestPackage,
+              admissionProcess: fullCol.admissionProcess,
+            },
+            primaryCourseId: off.id,
+            courseName: off.name,
+            courseMasterId: targetGroup.master.id,
+            totalFees: fee,
+            semesterFees: off.semesterFees ?? null,
+            duration: off.duration || targetGroup.master.duration,
+            durationType: off.durationType || targetGroup.master.durationType || "YEARS",
+            mode: off.mode || "FULL_TIME",
+            seats: off.seats ?? null,
+            eligibility: off.eligibility || null,
+            entranceExam: off.entranceExam || null,
+            cutoffInfo: off.cutoffInfo || null,
+            campuses: off.campus ? [off.campus] : [],
+            variantsCount: 1,
+          });
+        } else {
+          existing.variantsCount += 1;
+          if (fee !== null && (!existing.totalFees || fee < existing.totalFees)) {
+            existing.totalFees = fee;
+          }
+          if (typeof off.seats === "number") {
+            existing.seats = (existing.seats || 0) + off.seats;
+          }
+        }
+      }
+
+      const list = Array.from(groupedColleges.values());
+      const sortBy = params?.sortBy || "rating";
+      list.sort((a, b) => {
+        if (sortBy === "feeAsc") {
+          return (a.totalFees ?? Number.MAX_SAFE_INTEGER) - (b.totalFees ?? Number.MAX_SAFE_INTEGER);
+        }
+        if (sortBy === "feeDesc") {
+          return (b.totalFees ?? -1) - (a.totalFees ?? -1);
+        }
+        if (sortBy === "name") {
+          return a.college.name.localeCompare(b.college.name);
+        }
+        if (sortBy === "ranking") {
+          return (a.college.nirfRanking ?? 99999) - (b.college.nirfRanking ?? 99999);
+        }
+        return (b.college.rating ?? 0) - (a.college.rating ?? 0);
+      });
+
+      const page = Math.max(1, params?.page || 1);
+      const limit = Math.max(1, params?.limit || 20);
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / limit));
+      const paged = list.slice((page - 1) * limit, page * limit);
+
+      return {
+        courseMaster: {
+          id: targetGroup.master.id,
+          name: targetGroup.master.name,
+          slug: targetGroup.master.slug,
+          level: targetGroup.master.level,
+          category: targetGroup.master.category,
+          duration: targetGroup.master.duration,
+          durationType: targetGroup.master.durationType || "YEARS",
+          entranceExams: targetGroup.master.entranceExams || [],
+          eligibilitySummary: targetGroup.master.eligibilitySummary,
+        },
+        data: paged,
+        total,
+        page,
+        limit,
+        totalPages,
+      };
+    }
   },
 
   compareMasters: async (ids: string[]): Promise<Course[]> => {
-    const res = await api.get<Course[]>("/courses/masters/compare", {
-      params: { ids: ids.join(",") },
-    });
-    return res.data;
+    try {
+      const res = await api.get<Course[]>("/courses/masters/compare", {
+        params: { ids: ids.join(",") },
+      });
+      return res.data;
+    } catch (err) {
+      if (!isHttp404(err)) throw err;
+      const allLegacy = await fetchLegacyAllCourses();
+      const groups = buildCanonicalGroupsFromLegacy(allLegacy);
+      return groups
+        .filter((g) => ids.includes(g.master.id) || ids.includes(g.master.slug))
+        .map((g) => g.master);
+    }
   },
 
   getBranches: async (courseId: string): Promise<CourseBranchResponse> => {

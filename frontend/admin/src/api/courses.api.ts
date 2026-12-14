@@ -170,6 +170,7 @@ export interface CourseMaster {
   annualMetrics?: any[];
   dataSources?: any[];
   recommendedColleges?: any[];
+  _isLegacyFallback?: boolean;
   _count?: {
     offerings?: number;
     applications?: number;
@@ -247,6 +248,8 @@ const isNotFoundError = (err: unknown) =>
 const normalizeFallbackName = (name?: string) =>
   (name || "")
     .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/\b(cse)\b/g, "computer science and engineering")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
@@ -303,15 +306,19 @@ export const coursesApi = {
       // Fallback when backend has not deployed CourseMaster endpoints yet:
       // aggregate legacy /courses rows so Admin still sees and manages website courses.
       const legacyRes = await api.get<CourseListResponse>("/courses", {
-        params: { page: 1, limit: 200 },
+        params: { page: 1, limit: 500 },
       });
       const allRows = legacyRes?.data?.data ?? [];
       const qLower = params?.q?.trim().toLowerCase() || "";
 
       const filtered = allRows.filter((c) => {
+        if (params?.status) {
+          if (c.status !== params.status) return false;
+        } else if (c.status === "ARCHIVED") {
+          return false;
+        }
         if (params?.category && c.category !== params.category) return false;
         if (params?.level && c.level !== params.level) return false;
-        if (params?.status && c.status !== params.status) return false;
         if (qLower) {
           const hay = `${c.name} ${c.college?.name || ""} ${c.category}`.toLowerCase();
           if (!hay.includes(qLower)) return false;
@@ -343,6 +350,7 @@ export const coursesApi = {
               updatedAt: c.updatedAt,
               offeringCollegesCount: 0,
               _count: { offerings: 0, applications: 0, annualMetrics: 0, dataSources: 0 },
+              _isLegacyFallback: true,
               _legacyCourse: c,
               _legacyCourseIds: [] as string[],
             },
