@@ -524,7 +524,7 @@ function buildCanonicalGroupsFromLegacy(rawRows: any[], includeDrafts = false) {
     g.master.offeringCount = g.collegeIds.size || g.offerings.length;
     g.master.minFee = g.fees.length ? Math.min(...g.fees) : null;
     g.master.maxFee = g.fees.length ? Math.max(...g.fees) : null;
-    g.master.statesPreview = Array.from(grpStates(g.states));
+    g.master.statesPreview = grpStates(g.states);
     g.master.statesCount = g.states.size;
     g.master.collegesPreview = g.collegesPreview.slice(0, 6);
     return g;
@@ -533,6 +533,38 @@ function buildCanonicalGroupsFromLegacy(rawRows: any[], includeDrafts = false) {
 
 function grpStates(s: Set<string>) {
   return Array.from(s).filter(Boolean);
+}
+
+function resolveCanonicalGroupFromLegacy(allLegacy: any[], idOrSlug: string) {
+  const publishedGroups = buildCanonicalGroupsFromLegacy(allLegacy, false);
+  const direct = publishedGroups.find(
+    (g) =>
+      g.master.slug === idOrSlug ||
+      g.master.id === idOrSlug ||
+      g.offerings.some((o) => o.id === idOrSlug || o.slug === idOrSlug),
+  );
+  if (direct) return { targetGroup: direct, allGroups: publishedGroups };
+
+  // Also resolve if idOrSlug belonged to a DRAFT/legacy offering that maps to a published canonical course
+  const rawMatch = allLegacy.find((o) => o.id === idOrSlug || o.slug === idOrSlug);
+  if (rawMatch) {
+    const key = normalizeFallbackKey(rawMatch.name, rawMatch.level);
+    const matchedPublished = publishedGroups.find(
+      (g) => normalizeFallbackKey(g.master.name, g.master.level) === key,
+    );
+    if (matchedPublished) {
+      return { targetGroup: matchedPublished, allGroups: publishedGroups };
+    }
+    const allGroups = buildCanonicalGroupsFromLegacy(allLegacy, true);
+    const draftGroup = allGroups.find(
+      (g) => normalizeFallbackKey(g.master.name, g.master.level) === key,
+    );
+    if (draftGroup) {
+      return { targetGroup: draftGroup, allGroups: publishedGroups };
+    }
+  }
+
+  return { targetGroup: undefined, allGroups: publishedGroups };
 }
 
 export const coursesApi = {
@@ -654,13 +686,7 @@ export const coursesApi = {
         fetchLegacyAllCourses(),
         fetchLegacyCollegesMap(),
       ]);
-      const groups = buildCanonicalGroupsFromLegacy(allLegacy);
-      const targetGroup = groups.find(
-        (g) =>
-          g.master.slug === idOrSlug ||
-          g.master.id === idOrSlug ||
-          g.offerings.some((o) => o.id === idOrSlug || o.slug === idOrSlug),
-      );
+      const { targetGroup, allGroups: groups } = resolveCanonicalGroupFromLegacy(allLegacy, idOrSlug);
       if (!targetGroup) throw err;
 
       const collegesById = new Map<string, RecommendedCollegeOffering>();
@@ -789,13 +815,7 @@ export const coursesApi = {
         fetchLegacyAllCourses(),
         fetchLegacyCollegesMap(),
       ]);
-      const groups = buildCanonicalGroupsFromLegacy(allLegacy);
-      const targetGroup = groups.find(
-        (g) =>
-          g.master.slug === idOrSlug ||
-          g.master.id === idOrSlug ||
-          g.offerings.some((o) => o.id === idOrSlug || o.slug === idOrSlug),
-      );
+      const { targetGroup } = resolveCanonicalGroupFromLegacy(allLegacy, idOrSlug);
       if (!targetGroup) throw err;
 
       const groupedColleges = new Map<string, FindCollegesForCourseResponse["data"][number]>();
