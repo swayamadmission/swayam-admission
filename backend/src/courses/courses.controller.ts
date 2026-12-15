@@ -12,10 +12,15 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CoursesService } from './courses.service';
 import { CourseMasterService } from './course-master.service';
+import { CoursesBulkService } from './courses-bulk.service';
 import {
   CreateCourseDto,
   UpdateCourseDto,
@@ -45,6 +50,7 @@ export class CoursesController {
   constructor(
     private readonly coursesService: CoursesService,
     private readonly courseMasterService: CourseMasterService,
+    private readonly coursesBulkService: CoursesBulkService,
   ) {}
 
   // ── Dashboard Stats ───────────────────────────────────────────────────────
@@ -119,6 +125,65 @@ export class CoursesController {
       `attachment; filename="courses_${Date.now()}.csv"`,
     );
     res.send(csv);
+  }
+
+  // ── Bulk Upload Courses (.xlsx / .csv) ───────────────────────────────────
+  @Get('bulk/template')
+  @ApiOperation({ summary: 'Download official bulk course import template (.xlsx or .csv)' })
+  async downloadBulkTemplate(
+    @Query('format') format: 'xlsx' | 'csv' = 'xlsx',
+    @Res() res: Response,
+  ) {
+    const safeFormat = format === 'csv' ? 'csv' : 'xlsx';
+    const template = await this.coursesBulkService.generateTemplate(safeFormat);
+    res.setHeader('Content-Type', template.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${template.filename}"`,
+    );
+    return res.send(template.buffer);
+  }
+
+  @Post('bulk/validate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Validate bulk course .xlsx/.csv file and preview canonical matches' })
+  async validateBulkUpload(
+    @UploadedFile() file?: Express.Multer.File,
+    @Body('rows') jsonRows?: any[],
+  ) {
+    if (!file && (!Array.isArray(jsonRows) || jsonRows.length === 0)) {
+      throw new BadRequestException(
+        'Please upload an Excel (.xlsx) or CSV file to validate.',
+      );
+    }
+    const result = await this.coursesBulkService.validateUpload(
+      file || jsonRows!,
+    );
+    return { success: true, data: result };
+  }
+
+  @Post('bulk/import')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Execute bulk course import linking offerings to canonical CourseMasters' })
+  async executeBulkImport(
+    @Body()
+    dto: {
+      rows: any[];
+      updateStrategy?: 'UPDATE_EXISTING' | 'SKIP_EXISTING';
+    },
+    @Request() req: { user: { id: string } },
+  ) {
+    const result = await this.coursesBulkService.executeImport(
+      dto.rows,
+      dto.updateStrategy || 'UPDATE_EXISTING',
+      req.user.id,
+    );
+    return { success: true, data: result };
   }
 
   // ── List ──────────────────────────────────────────────────────────────────

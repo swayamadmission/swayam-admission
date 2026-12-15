@@ -3,7 +3,7 @@ import {
   Search, Plus, Download, LayoutGrid, Table2,
   BookOpen, GraduationCap, IndianRupee, Star, Users,
   MoreHorizontal, Edit, Trash2, Eye, ChevronLeft, ChevronRight,
-  ChevronDown, Filter, Layers, GitMerge, CheckCircle2, XCircle, Building2,
+  ChevronDown, Filter, Layers, GitMerge, CheckCircle2, XCircle, Building2, Upload,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { coursesApi, type Course, type CourseMaster, type CourseQueryParams } from "../../api/courses.api";
@@ -11,6 +11,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import CourseFormModal from "./CourseFormModal";
 import CourseDetailDrawer from "./CourseDetailDrawer";
 import CourseMasterModal from "./CourseMasterModal";
+import BulkCourseUploadModal from "./BulkCourseUploadModal";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -90,6 +91,7 @@ export default function CoursesPage() {
   // Modals
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isMasterModalOpen, setIsMasterModalOpen] = useState(false);
+  const [isBulkCourseOpen, setIsBulkCourseOpen] = useState(false);
   const [selectedMasterId, setSelectedMasterId] = useState<string | null>(null);
   const [mergeSourceMaster, setMergeSourceMaster] = useState<CourseMaster | null>(null);
   const [mergeTargetId, setMergeTargetId] = useState("");
@@ -422,7 +424,15 @@ export default function CoursesPage() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
+          <button
+            onClick={() => setIsBulkCourseOpen(true)}
+            className="h-9 px-3.5 rounded-xl border border-[#4A7B5B]/30 bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d5ebd9] transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Bulk Upload Courses (.xlsx)
+          </button>
+
           <button
             onClick={handleExport}
             className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#475569] text-sm font-medium flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors"
@@ -1170,6 +1180,18 @@ export default function CoursesPage() {
         onClose={() => setIsDrawerOpen(false)}
         courseId={selectedCourseId}
         onEdit={openEdit}
+      />
+
+      <BulkCourseUploadModal
+        isOpen={isBulkCourseOpen}
+        onClose={() => setIsBulkCourseOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
+        }}
       />
     </div>
   );

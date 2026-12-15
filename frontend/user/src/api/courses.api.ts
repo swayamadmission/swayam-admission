@@ -393,7 +393,7 @@ let legacyCoursesCache: { ts: number; data: any[] } | null = null;
 let legacyCollegesCache: { ts: number; map: Map<string, any> } | null = null;
 
 async function fetchLegacyAllCourses(): Promise<any[]> {
-  if (legacyCoursesCache && Date.now() - legacyCoursesCache.ts < 60_000) {
+  if (legacyCoursesCache && Date.now() - legacyCoursesCache.ts < 15_000) {
     return legacyCoursesCache.data;
   }
   const res = await api.get<CourseListResponse>("/courses", { params: { page: 1, limit: 500 } });

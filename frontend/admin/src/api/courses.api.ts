@@ -1,6 +1,60 @@
 import api from "./axios";
+import * as XLSX from "xlsx";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+export interface BulkCoursePreviewRow {
+  rowIndex: number;
+  action: "CREATE" | "UPDATE" | "INVALID";
+  collegeInput: string;
+  collegeId?: string;
+  collegeName?: string;
+  courseName: string;
+  canonicalMasterName: string;
+  existingMasterId?: string;
+  isNewMaster: boolean;
+  category: string;
+  level: string;
+  duration: string;
+  durationType: string;
+  mode: string;
+  totalFees?: number | null;
+  seats?: number | null;
+  status: string;
+  errors: string[];
+  sanitizedData?: any;
+}
+
+export interface BulkCourseValidationResponse {
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  rowsToCreate: number;
+  rowsToUpdate: number;
+  uniqueMastersCount: number;
+  errors: Array<{ row: number; field: string; message: string }>;
+  previewRows: BulkCoursePreviewRow[];
+}
+
+export interface BulkCourseImportResponse {
+  totalProcessed: number;
+  successfullyCreated: number;
+  successfullyUpdated: number;
+  skipped: number;
+  failed: number;
+  uniqueMastersLinked: number;
+  items: Array<{
+    row: number;
+    collegeName: string;
+    courseName: string;
+    canonicalCourseName: string;
+    status: "CREATED" | "UPDATED" | "SKIPPED" | "FAILED";
+    courseId?: string;
+    courseMasterId?: string;
+    message?: string;
+  }>;
+  reportCsv: string;
+}
 
 export interface CourseCollege {
   id: string;
@@ -438,4 +492,412 @@ export const coursesApi = {
 
   createPartnerRequest: (data: any) =>
     api.post("/courses/partner/requests", data),
+
+  // ── Bulk Course Upload (.xlsx / .csv) ─────────────────────────────────────
+  downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx") => {
+    try {
+      const res = await api.get("/courses/bulk/template", {
+        params: { format },
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], {
+        type:
+          format === "xlsx"
+            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            : "text/csv",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `swayam_courses_bulk_template.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      return;
+    } catch (err) {
+      if (!isNotFoundError(err)) throw err;
+    }
+
+    // Client-side fallback when backend has not deployed /courses/bulk/template yet
+    const cols = [
+      ["College Name or ID *", "Government Medical College, Bharatpur", "Delhi Technological University"],
+      ["Course Name *", "MBBS", "B.Tech Computer Science and Engineering"],
+      ["Course Master ID (Optional)", "", ""],
+      ["Category (ENGINEERING/MANAGEMENT/MEDICAL/LAW/ARTS/SCIENCE/COMMERCE/PHARMACY/NURSING/OTHER)", "MEDICAL", "ENGINEERING"],
+      ["Level (UG/PG/DIPLOMA/CERTIFICATE/PHD/INTEGRATED)", "UG", "UG"],
+      ["Degree Type", "MBBS", "B.Tech"],
+      ["Stream", "Medical & Health Sciences", "Computer Science & Engineering"],
+      ["Specialization", "General Medicine", "Computer Science"],
+      ["Duration *", "5.5", "4"],
+      ["Duration Type (YEARS/MONTHS/SEMESTERS)", "YEARS", "YEARS"],
+      ["Mode (FULL_TIME/PART_TIME/DISTANCE/ONLINE/HYBRID)", "FULL_TIME", "FULL_TIME"],
+      ["Campus (Optional)", "Main Campus", "Main Campus"],
+      ["Academic Session", "2026-27", "2026-27"],
+      ["Program Code", "MED-101", "CSE-401"],
+      ["Total / Annual Fees (INR)", "120000", "236000"],
+      ["Semester Fees (INR)", "60000", "118000"],
+      ["Application Fee (INR)", "1500", "1500"],
+      ["Seats / Intake", "150", "480"],
+      ["Eligibility Criteria", "10+2 PCB with 50% marks + NEET-UG", "10+2 PCM with 60% marks + JEE Main"],
+      ["Entrance Exam", "NEET-UG", "JEE Main"],
+      ["Cutoff Info", "620+ NEET Score", "JAC Delhi Cutoff"],
+      ["Admission Dates / Window", "June - August 2026", "May - July 2026"],
+      ["Course Description", "Undergraduate medical degree with 1 year internship.", "4-year undergraduate engineering degree."],
+      ["Core Subjects / Syllabus (Comma Separated)", "Anatomy, Physiology, Biochemistry, Pathology", "Data Structures, Algorithms, OS, DBMS"],
+      ["Career Scope / Opportunities", "Medical Officer, General Physician, Specialist", "Software Engineer, ML Engineer, Cloud Architect"],
+      ["Average Salary (LPA)", "10.5", "15.2"],
+      ["Scholarship Info", "Merit & Govt Scholarship Eligible", "Merit & Tuition Fee Waiver"],
+      ["Placement / Outcome Summary", "100% Internship & Residency", "92% Placement Rate"],
+      ["Outcome Evidence URL", "", ""],
+      ["Eligible Education Levels (Comma Separated)", "12th", "12th, Diploma"],
+      ["Eligible Streams (Comma Separated)", "Science - PCB", "Science - PCM"],
+      ["Status (PUBLISHED/DRAFT/ARCHIVED)", "PUBLISHED", "PUBLISHED"],
+      ["Featured (TRUE/FALSE)", "FALSE", "TRUE"],
+    ];
+
+    const headers = cols.map((c) => c[0]);
+    const row1 = cols.map((c) => c[1]);
+    const row2 = cols.map((c) => c[2]);
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([headers, row1, row2]);
+    XLSX.utils.book_append_sheet(wb, ws, "Courses Import");
+
+    try {
+      const colRes = await api.get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 200 } });
+      const collegesList = colRes.data?.data ?? [];
+      const refData = [
+        ["COLLEGES REFERENCE (Use exact College Name or ID)"],
+        ["College ID", "College Name", "City", "State"],
+        ...collegesList.map((c: any) => [c.id, c.name, c.city, c.state]),
+      ];
+      const refWs = XLSX.utils.aoa_to_sheet(refData);
+      XLSX.utils.book_append_sheet(wb, refWs, "Colleges Reference");
+    } catch {}
+
+    if (format === "csv") {
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "swayam_courses_bulk_template.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      return;
+    }
+
+    XLSX.writeFile(wb, "swayam_courses_bulk_template.xlsx");
+  },
+
+  validateBulkUpload: async (file: File) => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      return await api.post<{ success: boolean; data: BulkCourseValidationResponse }>(
+        "/courses/bulk/validate",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+    } catch (err) {
+      if (!isNotFoundError(err)) throw err;
+    }
+
+    // Client-side fallback validation when backend endpoint isn't deployed yet
+    const buffer = await file.arrayBuffer();
+    const wb = XLSX.read(buffer, { type: "array" });
+    const sheetName = wb.SheetNames[0];
+    const sheet = wb.Sheets[sheetName];
+    const matrix = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1 });
+    if (!matrix || matrix.length < 2) {
+      throw new Error("Spreadsheet must include a header row and at least one course row.");
+    }
+
+    const normHeader = (h: string) => {
+      const cl = String(h || "").toLowerCase().replace(/\*|\(.*?\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      if (["college", "college name", "college id", "college name or id", "institution"].includes(cl)) return "college";
+      if (["course name", "name", "course", "program name"].includes(cl)) return "name";
+      if (["course master id", "master id"].includes(cl)) return "courseMasterId";
+      if (["category", "stream category"].includes(cl)) return "category";
+      if (["level", "course level"].includes(cl)) return "level";
+      if (["duration"].includes(cl)) return "duration";
+      if (["duration type", "duration unit"].includes(cl)) return "durationType";
+      if (["mode", "study mode"].includes(cl)) return "mode";
+      if (["campus"].includes(cl)) return "campus";
+      if (["academic session", "session"].includes(cl)) return "academicSession";
+      if (["total fees", "total annual fees", "annual fees", "fees", "fee"].includes(cl)) return "totalFees";
+      if (["semester fees", "semester fee"].includes(cl)) return "semesterFees";
+      if (["seats", "seats intake", "intake"].includes(cl)) return "seats";
+      if (["eligibility", "eligibility criteria"].includes(cl)) return "eligibility";
+      if (["entrance exam", "exam", "exams"].includes(cl)) return "entranceExam";
+      if (["cutoff info", "cutoff"].includes(cl)) return "cutoffInfo";
+      if (["course description", "description"].includes(cl)) return "description";
+      if (["syllabus", "core subjects syllabus", "core subjects"].includes(cl)) return "syllabus";
+      if (["career scope", "career scope opportunities", "career opportunities"].includes(cl)) return "careerScope";
+      if (["average salary", "avg salary"].includes(cl)) return "averageSalary";
+      if (["status"].includes(cl)) return "status";
+      if (["featured"].includes(cl)) return "featured";
+      return cl.replace(/\s+/g, "");
+    };
+
+    const headers = matrix[0].map(normHeader);
+    const [collegesRes, coursesRes] = await Promise.all([
+      api.get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 500 } }),
+      api.get<CourseListResponse>("/courses", { params: { page: 1, limit: 500 } }),
+    ]);
+
+    const colleges = collegesRes.data?.data ?? [];
+    const existingCourses = coursesRes.data?.data ?? [];
+
+    const colById = new Map(colleges.map((c: any) => [c.id, c]));
+    const colBySlug = new Map(colleges.map((c: any) => [String(c.slug || "").toLowerCase(), c]));
+    const colByName = new Map(colleges.map((c: any) => [String(c.name || "").trim().toLowerCase(), c]));
+
+    const previewRows: BulkCoursePreviewRow[] = [];
+    const errorsList: Array<{ row: number; field: string; message: string }> = [];
+    const uniqueKeys = new Set<string>();
+
+    for (let i = 1; i < matrix.length; i++) {
+      const cells = matrix[i];
+      if (!cells || cells.every((c) => c === undefined || c === null || String(c).trim() === "")) continue;
+      const obj: Record<string, any> = {};
+      headers.forEach((k, idx) => { if (k) obj[k] = cells[idx]; });
+
+      const rowIndex = i + 1;
+      const errs: string[] = [];
+      const collegeInput = String(obj.college ?? "").trim();
+      const courseName = String(obj.name ?? "").trim();
+
+      if (!collegeInput) {
+        errs.push("College Name or ID is required");
+        errorsList.push({ row: rowIndex, field: "college", message: "Required" });
+      }
+      if (!courseName || courseName.length < 2) {
+        errs.push("Course Name is required");
+        errorsList.push({ row: rowIndex, field: "name", message: "Required" });
+      }
+
+      const resolvedCollege =
+        colById.get(collegeInput) ||
+        colBySlug.get(collegeInput.toLowerCase()) ||
+        colByName.get(collegeInput.toLowerCase());
+      if (collegeInput && !resolvedCollege) {
+        errs.push(`College "${collegeInput}" not found`);
+        errorsList.push({ row: rowIndex, field: "college", message: `Not found: ${collegeInput}` });
+      }
+
+      const parseNum = (v: any) => {
+        if (v === undefined || v === null || String(v).trim() === "") return undefined;
+        const n = Number(String(v).replace(/[₹,\s]/g, ""));
+        return Number.isFinite(n) ? n : NaN;
+      };
+      const totalFees = parseNum(obj.totalFees);
+      const semesterFees = parseNum(obj.semesterFees);
+      const seats = parseNum(obj.seats);
+      const averageSalary = parseNum(obj.averageSalary);
+      if (Number.isNaN(totalFees)) errs.push("Invalid Total Fees");
+      if (Number.isNaN(semesterFees)) errs.push("Invalid Semester Fees");
+      if (Number.isNaN(seats)) errs.push("Invalid Seats");
+      if (Number.isNaN(averageSalary)) errs.push("Invalid Average Salary");
+
+      const category = String(obj.category || "OTHER").trim().toUpperCase().replace(/[\s-]+/g, "_");
+      const level = String(obj.level || "UG").trim().toUpperCase();
+      const duration = String(obj.duration || "3").trim();
+      const durationType = String(obj.durationType || "YEARS").trim().toUpperCase();
+      const mode = String(obj.mode || "FULL_TIME").trim().toUpperCase().replace(/[\s-]+/g, "_");
+      const status = String(obj.status || "PUBLISHED").trim().toUpperCase();
+      const normKey = `${normalizeFallbackName(courseName)}::${level}`;
+      uniqueKeys.add(normKey);
+
+      const existing = resolvedCollege
+        ? existingCourses.find(
+            (ec: any) =>
+              ec.collegeId === resolvedCollege.id &&
+              normalizeFallbackName(ec.name) === normalizeFallbackName(courseName),
+          )
+        : undefined;
+
+      const action: "CREATE" | "UPDATE" | "INVALID" =
+        errs.length > 0 ? "INVALID" : existing ? "UPDATE" : "CREATE";
+
+      previewRows.push({
+        rowIndex,
+        action,
+        collegeInput,
+        collegeId: resolvedCollege?.id,
+        collegeName: resolvedCollege?.name,
+        courseName,
+        canonicalMasterName: courseName,
+        existingMasterId: existing ? undefined : undefined,
+        isNewMaster: !existingCourses.some((ec) => normalizeFallbackName(ec.name) === normalizeFallbackName(courseName)),
+        category,
+        level,
+        duration,
+        durationType,
+        mode,
+        totalFees: Number.isNaN(totalFees) ? null : totalFees ?? null,
+        seats: Number.isNaN(seats) ? null : seats ?? null,
+        status,
+        errors: errs,
+        sanitizedData:
+          errs.length === 0 && resolvedCollege
+            ? {
+                rowIndex,
+                collegeId: resolvedCollege.id,
+                collegeName: resolvedCollege.name,
+                existingCourseId: existing?.id,
+                name: courseName,
+                category,
+                level,
+                duration,
+                durationType,
+                mode,
+                campus: obj.campus ? String(obj.campus).trim() : undefined,
+                academicSession: obj.academicSession ? String(obj.academicSession).trim() : undefined,
+                cutoffInfo: obj.cutoffInfo ? String(obj.cutoffInfo).trim() : undefined,
+                totalFees: Number.isNaN(totalFees) ? undefined : totalFees,
+                semesterFees: Number.isNaN(semesterFees) ? undefined : semesterFees,
+                seats: Number.isNaN(seats) || seats === undefined ? undefined : Math.round(seats),
+                eligibility: obj.eligibility ? String(obj.eligibility).trim() : undefined,
+                entranceExam: obj.entranceExam ? String(obj.entranceExam).trim() : undefined,
+                description: obj.description ? String(obj.description).trim() : undefined,
+                syllabus: String(obj.syllabus || "").split(",").map((s) => s.trim()).filter(Boolean),
+                careerScope: obj.careerScope ? String(obj.careerScope).trim() : undefined,
+                averageSalary: Number.isNaN(averageSalary) ? undefined : averageSalary,
+                status,
+                featured: ["TRUE", "YES", "1"].includes(String(obj.featured || "").trim().toUpperCase()),
+              }
+            : undefined,
+      });
+    }
+
+    return {
+      data: {
+        success: true,
+        data: {
+          totalRows: previewRows.length,
+          validRows: previewRows.filter((p) => p.action !== "INVALID").length,
+          invalidRows: previewRows.filter((p) => p.action === "INVALID").length,
+          rowsToCreate: previewRows.filter((p) => p.action === "CREATE").length,
+          rowsToUpdate: previewRows.filter((p) => p.action === "UPDATE").length,
+          uniqueMastersCount: uniqueKeys.size,
+          errors: errorsList,
+          previewRows,
+        },
+      },
+    } as any;
+  },
+
+  executeBulkImport: async (
+    rows: any[],
+    updateStrategy: "UPDATE_EXISTING" | "SKIP_EXISTING" = "UPDATE_EXISTING",
+  ) => {
+    try {
+      return await api.post<{ success: boolean; data: BulkCourseImportResponse }>(
+        "/courses/bulk/import",
+        { rows, updateStrategy },
+      );
+    } catch (err) {
+      if (!isNotFoundError(err)) throw err;
+    }
+
+    // Fallback sequential creation/update when /courses/bulk/import isn't live yet
+    const items: BulkCourseImportResponse["items"] = [];
+    const mastersSeen = new Set<string>();
+    let successfullyCreated = 0;
+    let successfullyUpdated = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNum = row.rowIndex || i + 2;
+      try {
+        mastersSeen.add(normalizeFallbackName(row.name));
+        if (row.existingCourseId) {
+          if (updateStrategy === "SKIP_EXISTING") {
+            skipped++;
+            items.push({
+              row: rowNum,
+              collegeName: row.collegeName || row.collegeId,
+              courseName: row.name,
+              canonicalCourseName: row.name,
+              status: "SKIPPED",
+              courseId: row.existingCourseId,
+              message: "Skipped existing course",
+            });
+          } else {
+            const { rowIndex: _r, collegeName: _cn, existingCourseId, ...payload } = row;
+            const res = await api.patch<Course>(`/courses/${existingCourseId}`, payload);
+            successfullyUpdated++;
+            items.push({
+              row: rowNum,
+              collegeName: row.collegeName || row.collegeId,
+              courseName: row.name,
+              canonicalCourseName: row.name,
+              status: "UPDATED",
+              courseId: res.data?.id || existingCourseId,
+              message: "Updated existing college course",
+            });
+          }
+        } else {
+          const { rowIndex: _r, collegeName: _cn, existingCourseId: _ex, ...payload } = row;
+          const res = await api.post<Course>("/courses", payload);
+          successfullyCreated++;
+          items.push({
+            row: rowNum,
+            collegeName: row.collegeName || row.collegeId,
+            courseName: row.name,
+            canonicalCourseName: row.name,
+            status: "CREATED",
+            courseId: res.data?.id,
+            message: "Created college course offering",
+          });
+        }
+      } catch (e: any) {
+        failed++;
+        items.push({
+          row: rowNum,
+          collegeName: row.collegeName || row.collegeId || "Unknown",
+          courseName: row.name || "Unknown",
+          canonicalCourseName: row.name || "Unknown",
+          status: "FAILED",
+          message: e?.response?.data?.message || e?.message || "Import error",
+        });
+      }
+    }
+
+    const reportCsv = [
+      "Row,College,Course,Canonical Master,Status,Message",
+      ...items.map((it) =>
+        [
+          it.row,
+          `"${(it.collegeName || "").replace(/"/g, '""')}"`,
+          `"${(it.courseName || "").replace(/"/g, '""')}"`,
+          `"${(it.canonicalCourseName || "").replace(/"/g, '""')}"`,
+          it.status,
+          `"${(it.message || "").replace(/"/g, '""')}"`,
+        ].join(","),
+      ),
+    ].join("\n");
+
+    return {
+      data: {
+        success: true,
+        data: {
+          totalProcessed: rows.length,
+          successfullyCreated,
+          successfullyUpdated,
+          skipped,
+          failed,
+          uniqueMastersLinked: mastersSeen.size,
+          items,
+          reportCsv,
+        },
+      },
+    } as any;
+  },
 };

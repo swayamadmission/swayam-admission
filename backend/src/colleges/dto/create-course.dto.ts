@@ -14,6 +14,10 @@ export class CreateCourseDto {
   @IsString()
   name: string;
 
+  @IsOptional()
+  @IsString()
+  courseMasterId?: string;
+
   @IsNotEmpty()
   @IsString()
   duration: string;

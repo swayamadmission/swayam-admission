@@ -7,6 +7,7 @@ import { useDebounce } from "../../hooks/useDebounce";
 import CollegeFormModal from "./CollegeFormModal";
 import CollegeDetailDrawer from "./CollegeDetailDrawer";
 import BulkCollegeUploadModal from "./BulkCollegeUploadModal";
+import BulkCourseUploadModal from "./BulkCourseUploadModal";
 import { AdminCardGridSkeleton, AdminTableSkeleton } from "./common/AdminSkeletons";
 import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
 
@@ -32,6 +33,7 @@ export default function CollegesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [isBulkCoursesOpen, setIsBulkCoursesOpen] = useState(false);
   const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
 
   const queryClient = useQueryClient();
@@ -231,6 +233,12 @@ export default function CollegesPage() {
             className="h-9 px-3.5 rounded-xl border border-[#4A7B5B]/30 bg-[#E8F3EC] text-[#4A7B5B] text-sm font-semibold flex items-center gap-1.5 hover:bg-[#d8ebd2] transition-colors shadow-xs"
           >
             <Upload className="w-4 h-4" /> Bulk Upload Colleges
+          </button>
+          <button
+            onClick={() => setIsBulkCoursesOpen(true)}
+            className="h-9 px-3.5 rounded-xl border border-[#4A7B5B]/30 bg-white text-[#4A7B5B] text-sm font-semibold flex items-center gap-1.5 hover:bg-[#E8F3EC] transition-colors shadow-xs"
+          >
+            <Upload className="w-4 h-4" /> Bulk Upload Courses (.xlsx)
           </button>
           <button onClick={handleExport} className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#475569] text-sm font-medium flex items-center gap-1.5 hover:bg-[#F8FAFC]">
             <Download className="w-4 h-4" /> Export
@@ -537,6 +545,20 @@ export default function CollegesPage() {
         onClose={() => setIsBulkOpen(false)}
         onSuccess={() => {
           queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
+        }}
+      />
+
+      <BulkCourseUploadModal
+        isOpen={isBulkCoursesOpen}
+        onClose={() => setIsBulkCoursesOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_courses_stats"] });
           queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
         }}
       />

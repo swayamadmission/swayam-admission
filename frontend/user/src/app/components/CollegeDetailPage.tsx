@@ -914,7 +914,12 @@ export default function CollegeDetailPage() {
                             return (
                               <tr key={c.id || c.name} className="hover:bg-[#F8FAFC]">
                                 <td className="py-3 px-4">
-                                  <div className="font-bold text-[#4A7B5B]">{c.name}</div>
+                                  <Link
+                                    to={`/courses/${c.slug || c.id}`}
+                                    className="font-bold text-[#4A7B5B] hover:underline"
+                                  >
+                                    {c.name}
+                                  </Link>
                                   {c.specialization && <div className="text-[11px] text-gray-500">{c.specialization}</div>}
                                 </td>
                                 <td className="py-3 px-4 text-gray-700">{c.duration || "4 Years"}</td>
@@ -954,7 +959,12 @@ export default function CollegeDetailPage() {
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="font-bold text-base text-[#4A7B5B]">{c.name}</h4>
+                                    <Link
+                                      to={`/courses/${c.slug || c.id}`}
+                                      className="font-bold text-base text-[#4A7B5B] hover:underline"
+                                    >
+                                      {c.name}
+                                    </Link>
                                     {c.level && (
                                       <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded">{c.level}</span>
                                     )}
@@ -990,12 +1000,20 @@ export default function CollegeDetailPage() {
                               <div className="sm:text-right shrink-0">
                                 <div className="text-base font-bold text-[#4A7B5B]">{displayFees}</div>
                                 <div className="text-[11px] text-gray-400 mb-2">Total Program Fee</div>
-                                <Link
-                                  to={`/apply-now?collegeId=${apiCollege.id}`}
-                                  className="inline-flex items-center gap-1 px-4 py-1.5 bg-[#4A7B5B] text-white rounded-lg text-xs font-semibold hover:bg-[#3d6b4d] transition-colors"
-                                >
-                                  Apply Now
-                                </Link>
+                                <div className="flex sm:justify-end gap-2">
+                                  <Link
+                                    to={`/courses/${c.slug || c.id}/colleges`}
+                                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#E8F3EC] text-[#4A7B5B] rounded-lg text-xs font-semibold hover:bg-[#d5eadc] transition-colors"
+                                  >
+                                    Find Colleges
+                                  </Link>
+                                  <Link
+                                    to={`/apply-now?collegeId=${apiCollege.id}&courseId=${c.id || ""}`}
+                                    className="inline-flex items-center gap-1 px-4 py-1.5 bg-[#4A7B5B] text-white rounded-lg text-xs font-semibold hover:bg-[#3d6b4d] transition-colors"
+                                  >
+                                    Apply Now
+                                  </Link>
+                                </div>
                               </div>
                             </div>
                           </div>

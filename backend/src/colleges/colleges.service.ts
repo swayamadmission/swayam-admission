@@ -549,18 +549,42 @@ export class CollegesService {
       };
     }
 
-    if (dto.courses && dto.courses.length > 0) {
-      data.courses = {
-        create: dto.courses
-          .filter((c) => c?.name?.trim())
-          .map((c, idx) => ({
-            ...this.normalizeCoursePayload(c),
-            slug: this.buildCourseSlug(c.name, data.slug?.slice(-6) || 'new', idx),
-          })),
-      };
-    }
-
-    const college = await this.prisma.college.create({ data });
+    const pendingCourses = (dto.courses || []).filter((c) => c?.name?.trim());
+    const college = await this.prisma.$transaction(async (tx) => {
+      const createdCollege = await tx.college.create({ data });
+      for (let idx = 0; idx < pendingCourses.length; idx++) {
+        const c = pendingCourses[idx];
+        const payload = this.normalizeCoursePayload(c);
+        const inferredCat = inferCourseCategory(c.name, (payload as any).category);
+        const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+          tx,
+          {
+            name: c.name,
+            courseMasterId: c.courseMasterId,
+            category: inferredCat,
+            level: (payload as any).level,
+            duration: (payload as any).duration,
+            eligibility: (payload as any).eligibility,
+            careerScope: (payload as any).careerScope,
+            publishMaster: createdCollege.status === 'PUBLISHED',
+          },
+        );
+        await tx.course.create({
+          data: {
+            ...(payload as any),
+            collegeId: createdCollege.id,
+            courseMasterId: master.id,
+            category: inferredCat,
+            slug: this.buildCourseSlug(
+              c.name,
+              createdCollege.slug?.slice(-6) || createdCollege.id.slice(-6),
+              idx,
+            ),
+          } as any,
+        });
+      }
+      return createdCollege;
+    });
 
     await this.auditService.logAction({
       userId: adminId,
@@ -772,22 +796,47 @@ export class CollegesService {
   async updateCourse(courseId: string, dto: CreateCourseDto) {
     const existing = await this.prisma.course.findUnique({
       where: { id: courseId },
+      include: { college: { select: { status: true } } },
     });
     if (!existing) {
       throw new NotFoundException(`Course with id ${courseId} not found`);
     }
 
+    const effectiveName = dto.name || existing.name;
+    const inferredCat = inferCourseCategory(
+      effectiveName,
+      dto.category ?? existing.category,
+    );
+    const effectiveStatus = dto.status ?? existing.status;
+
+    const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
+      this.prisma,
+      {
+        name: effectiveName,
+        courseMasterId: dto.courseMasterId,
+        category: inferredCat,
+        level: dto.level ?? existing.level,
+        duration: dto.duration ?? existing.duration,
+        eligibility: dto.eligibility ?? existing.eligibility ?? undefined,
+        careerScope: dto.careerScope ?? existing.careerScope ?? undefined,
+        publishMaster:
+          effectiveStatus === 'PUBLISHED' ||
+          existing.college?.status === 'PUBLISHED',
+      },
+    );
+
     return this.prisma.course.update({
       where: { id: courseId },
       data: {
         name: dto.name,
+        courseMasterId: master.id,
         duration: dto.duration,
         seats: dto.seats,
         totalFees: dto.totalFees !== undefined ? dto.totalFees : dto.fees,
         semesterFees: dto.semesterFees,
         applicationFee: dto.applicationFee,
         level: dto.level,
-        category: dto.category,
+        category: inferredCat,
         specialization: dto.specialization,
         eligibility: dto.eligibility,
         scholarshipInfo: dto.scholarshipInfo,
