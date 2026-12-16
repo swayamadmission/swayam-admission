@@ -104,7 +104,9 @@ export class CollegesController {
   @Post('bulk/validate')
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @Permissions('college.create')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }),
+  )
   async validateBulkUpload(
     @UploadedFile() file?: Express.Multer.File,
     @Body('rows') jsonRows?: any[],

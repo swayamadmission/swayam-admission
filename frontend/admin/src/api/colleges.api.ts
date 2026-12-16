@@ -496,13 +496,18 @@ export const collegesApi = {
       formData.append('file', fileOrRows);
       return api.post<{ success: boolean; data: BulkValidationResponse }>('/colleges/bulk/validate', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000,
       });
     }
-    return api.post<{ success: boolean; data: BulkValidationResponse }>('/colleges/bulk/validate', { rows: fileOrRows });
+    return api.post<{ success: boolean; data: BulkValidationResponse }>('/colleges/bulk/validate', { rows: fileOrRows }, {
+      timeout: 120000,
+    });
   },
 
   executeBulkImport: (rows: any[], updateStrategy: 'UPDATE_EXISTING' | 'SKIP_EXISTING' = 'UPDATE_EXISTING') =>
-    api.post<{ success: boolean; data: BulkImportResponse }>('/colleges/bulk/import', { rows, updateStrategy }),
+    api.post<{ success: boolean; data: BulkImportResponse }>('/colleges/bulk/import', { rows, updateStrategy }, {
+      timeout: 120000,
+    }),
 
   // Courses
   addCourse: (collegeId: string, data: any) =>

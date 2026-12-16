@@ -147,7 +147,9 @@ export class CoursesController {
   @Post('bulk/validate')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }),
+  )
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Validate bulk course .xlsx/.csv file and preview canonical matches' })
   async validateBulkUpload(

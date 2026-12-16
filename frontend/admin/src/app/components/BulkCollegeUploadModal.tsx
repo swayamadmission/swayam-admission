@@ -36,6 +36,7 @@ export default function BulkCollegeUploadModal({
   const [validationResult, setValidationResult] = useState<BulkValidationResponse | null>(null);
   const [importResult, setImportResult] = useState<BulkImportResponse | null>(null);
   const [updateStrategy, setUpdateStrategy] = useState<"UPDATE_EXISTING" | "SKIP_EXISTING">("UPDATE_EXISTING");
+  const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,6 +49,7 @@ export default function BulkCollegeUploadModal({
     setImportResult(null);
     setIsValidating(false);
     setIsImporting(false);
+    setImportProgress(null);
   };
 
   const handleClose = () => {
@@ -114,12 +116,50 @@ export default function BulkCollegeUploadModal({
         return;
       }
 
-      const res = await collegesApi.executeBulkImport(validRowsToImport, updateStrategy);
-      if (res.data?.data) {
-        setImportResult(res.data.data);
-        setStep("RESULT");
-        onSuccess();
+      // Upload in small 20-row batches so 1500+ colleges never hit Express body limits or timeouts
+      const BATCH_SIZE = 20;
+      const total = validRowsToImport.length;
+      setImportProgress({ processed: 0, total });
+
+      const aggregated: BulkImportResponse = {
+        totalProcessed: 0,
+        successfullyCreated: 0,
+        successfullyUpdated: 0,
+        skipped: 0,
+        failed: 0,
+        duplicateRecords: 0,
+        items: [],
+        reportCsv: "",
+      };
+      const csvRows: string[] = [];
+
+      for (let i = 0; i < total; i += BATCH_SIZE) {
+        const chunk = validRowsToImport.slice(i, i + BATCH_SIZE);
+        const res = await collegesApi.executeBulkImport(chunk, updateStrategy);
+        const batch = res.data?.data;
+        if (batch) {
+          aggregated.totalProcessed += batch.totalProcessed ?? chunk.length;
+          aggregated.successfullyCreated += batch.successfullyCreated ?? 0;
+          aggregated.successfullyUpdated += batch.successfullyUpdated ?? 0;
+          aggregated.skipped += batch.skipped ?? 0;
+          aggregated.failed += batch.failed ?? 0;
+          aggregated.duplicateRecords += batch.duplicateRecords ?? 0;
+          if (Array.isArray(batch.items)) {
+            aggregated.items.push(...batch.items);
+          }
+          if (batch.reportCsv) {
+            const lines = batch.reportCsv.split(/\r?\n/).filter(Boolean);
+            if (csvRows.length === 0) csvRows.push(...lines);
+            else csvRows.push(...lines.slice(1));
+          }
+        }
+        setImportProgress({ processed: Math.min(i + chunk.length, total), total });
       }
+
+      aggregated.reportCsv = csvRows.join("\n");
+      setImportResult(aggregated);
+      setStep("RESULT");
+      onSuccess();
     } catch (err: any) {
       alert(
         "Import failed: " +
@@ -127,6 +167,7 @@ export default function BulkCollegeUploadModal({
       );
     } finally {
       setIsImporting(false);
+      setImportProgress(null);
     }
   };
 
@@ -624,7 +665,10 @@ export default function BulkCollegeUploadModal({
                 >
                   {isImporting ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin" /> Importing Colleges...
+                      <RefreshCw className="w-4 h-4 animate-spin" />{" "}
+                      {importProgress
+                        ? `Importing ${importProgress.processed} / ${importProgress.total} Colleges...`
+                        : "Importing Colleges..."}
                     </>
                   ) : (
                     <>

@@ -37,6 +37,7 @@ export default function BulkCourseUploadModal({
   const [validationResult, setValidationResult] = useState<BulkCourseValidationResponse | null>(null);
   const [importResult, setImportResult] = useState<BulkCourseImportResponse | null>(null);
   const [updateStrategy, setUpdateStrategy] = useState<"UPDATE_EXISTING" | "SKIP_EXISTING">("UPDATE_EXISTING");
+  const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -49,6 +50,7 @@ export default function BulkCourseUploadModal({
     setImportResult(null);
     setIsValidating(false);
     setIsImporting(false);
+    setImportProgress(null);
   };
 
   const handleClose = () => {
@@ -113,12 +115,55 @@ export default function BulkCourseUploadModal({
         return;
       }
 
-      const res = await coursesApi.executeBulkImport(validRowsToImport, updateStrategy);
-      if (res.data?.data) {
-        setImportResult(res.data.data);
-        setStep("RESULT");
-        onSuccess();
+      const BATCH_SIZE = 25;
+      const total = validRowsToImport.length;
+      setImportProgress({ processed: 0, total });
+
+      const aggregated: BulkCourseImportResponse = {
+        totalProcessed: 0,
+        successfullyCreated: 0,
+        successfullyUpdated: 0,
+        skipped: 0,
+        failed: 0,
+        uniqueMastersLinked: 0,
+        items: [],
+        reportCsv: "",
+      };
+      const csvRows: string[] = [];
+      const masterSet = new Set<string>();
+
+      for (let i = 0; i < total; i += BATCH_SIZE) {
+        const chunk = validRowsToImport.slice(i, i + BATCH_SIZE);
+        const res = await coursesApi.executeBulkImport(chunk, updateStrategy);
+        const batch = res.data?.data;
+        if (batch) {
+          aggregated.totalProcessed += batch.totalProcessed ?? chunk.length;
+          aggregated.successfullyCreated += batch.successfullyCreated ?? 0;
+          aggregated.successfullyUpdated += batch.successfullyUpdated ?? 0;
+          aggregated.skipped += batch.skipped ?? 0;
+          aggregated.failed += batch.failed ?? 0;
+          if (Array.isArray(batch.items)) {
+            aggregated.items.push(...batch.items);
+            for (const it of batch.items) {
+              if (it.courseMasterId || it.canonicalCourseName) {
+                masterSet.add(it.courseMasterId || it.canonicalCourseName);
+              }
+            }
+          }
+          if (batch.reportCsv) {
+            const lines = batch.reportCsv.split(/\r?\n/).filter(Boolean);
+            if (csvRows.length === 0) csvRows.push(...lines);
+            else csvRows.push(...lines.slice(1));
+          }
+        }
+        setImportProgress({ processed: Math.min(i + chunk.length, total), total });
       }
+
+      aggregated.uniqueMastersLinked = masterSet.size;
+      aggregated.reportCsv = csvRows.join("\n");
+      setImportResult(aggregated);
+      setStep("RESULT");
+      onSuccess();
     } catch (err: any) {
       alert(
         "Import failed: " +
@@ -126,6 +171,7 @@ export default function BulkCourseUploadModal({
       );
     } finally {
       setIsImporting(false);
+      setImportProgress(null);
     }
   };
 
@@ -497,7 +543,10 @@ export default function BulkCourseUploadModal({
               >
                 {isImporting ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Importing Courses...
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />{" "}
+                    {importProgress
+                      ? `Importing ${importProgress.processed} / ${importProgress.total} Courses...`
+                      : "Importing Courses..."}
                   </>
                 ) : (
                   <>

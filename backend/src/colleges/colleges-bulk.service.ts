@@ -79,6 +79,12 @@ const TEMPLATE_COLUMNS = [
     example: 'Delhi Technological University',
   },
   { key: 'city', label: 'City *', required: true, example: 'New Delhi' },
+  {
+    key: 'district',
+    label: 'District (Optional)',
+    required: false,
+    example: 'New Delhi',
+  },
   { key: 'state', label: 'State *', required: true, example: 'Delhi' },
   {
     key: 'establishedYear',
@@ -637,13 +643,22 @@ export class CollegesBulkService {
       } else if (
         cleanKey === 'city' ||
         cleanKey === 'city name' ||
-        cleanKey === 'district' ||
         cleanKey === 'town' ||
         alphaKey === 'city' ||
-        alphaKey === 'cityname' ||
-        alphaKey === 'district'
+        alphaKey === 'cityname'
       ) {
         normalized.city = cleanVal;
+      } else if (
+        cleanKey === 'district' ||
+        cleanKey === 'district name' ||
+        cleanKey === 'district optional' ||
+        cleanKey === 'dist' ||
+        cleanKey === 'zila' ||
+        alphaKey === 'district' ||
+        alphaKey === 'districtname' ||
+        alphaKey === 'districtoptional'
+      ) {
+        normalized.district = cleanVal;
       } else if (
         cleanKey === 'state' ||
         cleanKey === 'state name' ||
@@ -827,6 +842,11 @@ export class CollegesBulkService {
       }
     }
 
+    // If spreadsheet only provides District and leaves City blank, use District as City fallback
+    if (!normalized.city && normalized.district) {
+      normalized.city = normalized.district;
+    }
+
     return normalized;
   }
 
@@ -921,6 +941,7 @@ export class CollegesBulkService {
       slug: existingMatch ? existingMatch.slug : slug,
       existingId: existingMatch ? existingMatch.id : undefined,
       city,
+      district: row.district ? String(row.district).trim() : undefined,
       state,
       stateId: stateId || (existingMatch?.stateId ? existingMatch.stateId : undefined),
       districtId: districtId || (existingMatch?.districtId ? existingMatch.districtId : undefined),
@@ -1035,6 +1056,7 @@ export class CollegesBulkService {
 
     sampleRow2['College Name *'] = 'BITS Pilani - Birla Institute of Technology & Science';
     sampleRow2['City *'] = 'Pilani';
+    sampleRow2['District (Optional)'] = 'Jhunjhunu';
     sampleRow2['State *'] = 'Rajasthan';
     sampleRow2['Established Year'] = '1964';
     sampleRow2['Ownership (GOVERNMENT/PRIVATE/TRUST/PUBLIC_PRIVATE)'] = 'PRIVATE';
@@ -1331,6 +1353,73 @@ export class CollegesBulkService {
   /**
    * Matches raw city string against registered District master records in database.
    */
+  /**
+   * Normalizes regional Indian directional spellings and district punctuation
+   * so variants like "Pashchim Champaran" match "West Champaran (Bettiah)".
+   */
+  private normalizeDistrictText(value: string): string {
+    return value
+      .toLowerCase()
+      .replace(/[()[\]{}\/,._-]+/g, ' ')
+      .replace(/\b(district|dist)\b/g, ' ')
+      .replace(/\b(pashchim|paschim|pashchimi|paschimi)\b/g, 'west')
+      .replace(/\b(purbi|poorvi|purba|poorv|purva)\b/g, 'east')
+      .replace(/\b(uttar|uttara)\b/g, 'north')
+      .replace(/\b(dakshin|dakshina)\b/g, 'south')
+      .replace(/\bmadhya\b/g, 'central')
+      .replace(/\bpanchmahal\b/g, 'panch mahals')
+      .replace(/\bbengaluru\b|\bbangalore\b/g, 'bengaluru')
+      .replace(/\bgurugram\b|\bgurgaon\b/g, 'gurugram')
+      .replace(/\bpondicherry\b|\bpuducherry\b/g, 'puducherry')
+      .replace(/\ballahabad\b|\bprayagraj\b/g, 'prayagraj')
+      .replace(/\bfaizabad\b|\bayodhya\b/g, 'ayodhya')
+      .replace(/\bhoshangabad\b|\bnarmadapuram\b/g, 'narmadapuram')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Extracts normalized comparison keys for a registered district record,
+   * including both main name and parenthetical headquarters/city names.
+   */
+  private extractDistrictVariants(name: string): string[] {
+    const variants = new Set<string>();
+    const addVariant = (raw: string) => {
+      const normalized = this.normalizeDistrictText(raw);
+      if (normalized) variants.add(normalized);
+    };
+
+    addVariant(name);
+    const parenMatches = name.match(/\(([^)]+)\)/g) || [];
+    for (const block of parenMatches) {
+      const inner = block.slice(1, -1);
+      inner.split(/[/,;]+/).forEach((part) => addVariant(part));
+    }
+    const mainWithoutParens = name.replace(/\([^)]*\)/g, ' ');
+    addVariant(mainWithoutParens);
+
+    return Array.from(variants);
+  }
+
+  private levenshteinDistance(a: string, b: string): number {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    const curr = new Array<number>(b.length + 1);
+
+    for (let i = 1; i <= a.length; i++) {
+      curr[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    }
+    return prev[b.length];
+  }
+
   matchDistrict(
     rawCity: string,
     matchedState: { id: string; name: string; code: string } | null,
@@ -1348,13 +1437,15 @@ export class CollegesBulkService {
       code: string | null;
       stateId: string;
     };
+    otherStateMatched?: boolean;
     message?: string;
   } {
     if (!rawCity || !rawCity.trim()) {
       return { matched: false, message: 'City is required.' };
     }
     const clean = rawCity.trim().toLowerCase();
-    const alpha = clean.replace(/[^a-z0-9]/g, '');
+    const normalizedInput = this.normalizeDistrictText(rawCity);
+    const alpha = normalizedInput.replace(/[^a-z0-9]/g, '') || clean.replace(/[^a-z0-9]/g, '');
 
     const CITY_DISTRICT_ALIASES: Record<string, string> = {
       pilani: 'jhunjhunu',
@@ -1388,6 +1479,18 @@ export class CollegesBulkService {
       mysore: 'mysuru',
       mysuru: 'mysuru',
       mangalore: 'dakshina kannada',
+      mangaluru: 'dakshina kannada',
+      belgaum: 'belagavi',
+      gulbarga: 'kalaburagi',
+      hubli: 'dharwad',
+      dharwad: 'dharwad',
+      jamshedpur: 'east singhbhum',
+      purbisinghbhum: 'east singhbhum',
+      pashchimsinghbhum: 'west singhbhum',
+      paschimsinghbhum: 'west singhbhum',
+      dhanbad: 'dhanbad',
+      bokaro: 'bokaro',
+      deoghar: 'deoghar',
       pune: 'pune',
       jaipur: 'jaipur',
       patna: 'patna',
@@ -1396,61 +1499,101 @@ export class CollegesBulkService {
       ahmedabad: 'ahmedabad',
       lucknow: 'lucknow',
       chandigarh: 'chandigarh',
+      mohali: 'sas nagar',
+      sasnagar: 'sas nagar',
+      sahibzadaajitsinghnagar: 'sas nagar',
+      ropar: 'rupnagar',
+      phagwara: 'kapurthala',
+      siliguri: 'darjeeling',
+      durgapur: 'paschim bardhaman',
+      asansol: 'paschim bardhaman',
+      howrah: 'howrah',
+      haora: 'howrah',
+      coochbehar: 'koch bihar',
+      kochbihar: 'koch bihar',
+      burdwan: 'purba bardhaman',
+      midnapore: 'paschim medinipur',
     };
 
     const candidateDistricts = matchedState
       ? districts.filter((d) => d.stateId === matchedState.id)
       : districts;
 
-    // 1. Exact name match in state
+    // 1. Exact raw name match in state
     const exactMatch = candidateDistricts.find(
       (d) => d.name.trim().toLowerCase() === clean,
     );
     if (exactMatch) return { matched: true, district: exactMatch };
 
-    // 2. Alphanumeric match in state
-    const alphaMatch = candidateDistricts.find(
-      (d) => d.name.toLowerCase().replace(/[^a-z0-9]/g, '') === alpha,
-    );
-    if (alphaMatch) return { matched: true, district: alphaMatch };
+    // 2. Normalized & parenthetical-variant exact match (handles "Pashchim Champaran" / "Bettiah" -> "West Champaran (Bettiah)")
+    const variantMatch = candidateDistricts.find((d) => {
+      const variants = this.extractDistrictVariants(d.name);
+      return variants.some(
+        (v) => v === normalizedInput || v.replace(/[^a-z0-9]/g, '') === alpha,
+      );
+    });
+    if (variantMatch) return { matched: true, district: variantMatch };
 
     // 3. Alias match in state
     const alias = CITY_DISTRICT_ALIASES[alpha];
     if (alias) {
-      const aliasMatch = candidateDistricts.find(
-        (d) =>
-          d.name.trim().toLowerCase() === alias ||
-          d.name.toLowerCase().replace(/[^a-z0-9]/g, '') ===
-            alias.replace(/[^a-z0-9]/g, ''),
+      const aliasAlpha = this.normalizeDistrictText(alias).replace(/[^a-z0-9]/g, '');
+      const aliasMatch = candidateDistricts.find((d) =>
+        this.extractDistrictVariants(d.name).some(
+          (v) => v === alias || v.replace(/[^a-z0-9]/g, '') === aliasAlpha,
+        ),
       );
       if (aliasMatch) return { matched: true, district: aliasMatch };
     }
 
-    // 4. StartsWith / Includes match in state
-    const prefixMatch = candidateDistricts.find(
-      (d) =>
-        d.name.toLowerCase().startsWith(clean) ||
-        clean.startsWith(d.name.toLowerCase()),
-    );
-    if (prefixMatch) return { matched: true, district: prefixMatch };
+    // 4. StartsWith match in state (minimum 4 chars to avoid spurious short matches)
+    if (normalizedInput.length >= 4) {
+      const prefixMatch = candidateDistricts.find((d) =>
+        this.extractDistrictVariants(d.name).some(
+          (v) => v.startsWith(normalizedInput) || normalizedInput.startsWith(v),
+        ),
+      );
+      if (prefixMatch) return { matched: true, district: prefixMatch };
+    }
 
-    // If not found in matched state, check if city exists in other states
+    // 5. Bounded fuzzy typo match ONLY within matchedState
+    if (matchedState && normalizedInput.length >= 5) {
+      let bestMatch: (typeof candidateDistricts)[0] | null = null;
+      let bestDist = Infinity;
+      const maxDist = normalizedInput.length >= 8 ? 2 : 1;
+
+      for (const d of candidateDistricts) {
+        for (const variant of this.extractDistrictVariants(d.name)) {
+          if (Math.abs(variant.length - normalizedInput.length) > maxDist) continue;
+          const dist = this.levenshteinDistance(normalizedInput, variant);
+          if (dist <= maxDist && dist < bestDist) {
+            bestDist = dist;
+            bestMatch = d;
+          }
+        }
+      }
+      if (bestMatch) return { matched: true, district: bestMatch };
+    }
+
+    // If not found in matched state, check if location matches a district in another state
     if (matchedState) {
-      const globalMatch = districts.find(
-        (d) =>
-          d.name.trim().toLowerCase() === clean ||
-          d.name.toLowerCase().replace(/[^a-z0-9]/g, '') === alpha,
+      const globalMatch = districts.find((d) =>
+        this.extractDistrictVariants(d.name).some(
+          (v) => v === normalizedInput || v.replace(/[^a-z0-9]/g, '') === alpha,
+        ),
       );
       if (globalMatch) {
         return {
           matched: false,
-          message: `City not found: "${rawCity}" is not a registered District/City in ${matchedState.name}.`,
+          otherStateMatched: true,
+          message: `District/City "${rawCity}" belongs to another state, not ${matchedState.name}.`,
         };
       }
     }
 
     return {
       matched: false,
+      otherStateMatched: false,
       message: `City not found: "${rawCity}" does not match any registered District/City.`,
     };
   }
@@ -1622,6 +1765,8 @@ export class CollegesBulkService {
         }
       }
 
+      const districtInput = (row.district || '').toString().trim();
+
       if (!city) {
         errors.push({
           row: rowIndex,
@@ -1631,24 +1776,51 @@ export class CollegesBulkService {
         });
         rowErrors.push('Missing city');
       } else {
-        const districtMatch = this.matchDistrict(city, matchedState, dbDistricts);
-        if (!districtMatch.matched) {
+        // Prefer explicit District column if present; otherwise resolve District from City
+        const explicitDistrictMatch = districtInput
+          ? this.matchDistrict(districtInput, matchedState, dbDistricts)
+          : null;
+        const cityDistrictMatch =
+          !explicitDistrictMatch?.matched
+            ? this.matchDistrict(city, matchedState, dbDistricts)
+            : null;
+        const effectiveMatch = explicitDistrictMatch?.matched
+          ? explicitDistrictMatch
+          : cityDistrictMatch?.matched
+            ? cityDistrictMatch
+            : explicitDistrictMatch || cityDistrictMatch;
+
+        if (effectiveMatch?.matched && effectiveMatch.district) {
+          matchedDistrict = effectiveMatch.district;
+          if (!matchedState && matchedDistrict) {
+            matchedState =
+              dbStates.find((s) => s.id === matchedDistrict!.stateId) || null;
+          }
+        } else if (explicitDistrictMatch?.otherStateMatched && matchedState) {
+          errors.push({
+            row: rowIndex,
+            collegeName,
+            field: 'district',
+            message:
+              explicitDistrictMatch.message ||
+              `District "${districtInput}" is not registered under ${matchedState.name}.`,
+          });
+          rowErrors.push('District state mismatch');
+        } else if (!matchedState && cityDistrictMatch && !cityDistrictMatch.matched) {
+          // State is missing/unrecognized and city couldn't infer a District
           errors.push({
             row: rowIndex,
             collegeName,
             field: 'city',
             message:
-              districtMatch.message ||
+              cityDistrictMatch.message ||
               `City not found: "${city}" does not match any registered District/City.`,
           });
           rowErrors.push('City not found');
-        } else {
-          matchedDistrict = districtMatch.district || null;
-          if (!matchedState && matchedDistrict) {
-            matchedState =
-              dbStates.find((s) => s.id === matchedDistrict!.stateId) || null;
-          }
         }
+        // Note: When matchedState IS valid and city is a non-headquarters town/city
+        // (e.g., Raxaul / Bihta / Siliguri) with no District master match, keep city
+        // intact and leave matchedDistrict = null (College.districtId is optional).
       }
 
       // Numerical range validations
@@ -1988,12 +2160,17 @@ export class CollegesBulkService {
             row.stateId = matchedSt.id;
             row.state = matchedSt.name;
           }
-          const distResult = this.matchDistrict(row.city, matchedSt, dbDistricts);
-          if (distResult.matched && distResult.district) {
-            row.districtId = distResult.district.id;
+          const distTarget = row.district
+            ? this.matchDistrict(row.district, matchedSt, dbDistricts)
+            : { matched: false as const };
+          const fallbackTarget = !distTarget.matched
+            ? this.matchDistrict(row.city, matchedSt, dbDistricts)
+            : distTarget;
+          if (fallbackTarget.matched && fallbackTarget.district) {
+            row.districtId = fallbackTarget.district.id;
             if (!row.stateId) {
-              row.stateId = distResult.district.stateId;
-              const parentState = dbStates.find((s) => s.id === distResult.district!.stateId);
+              row.stateId = fallbackTarget.district.stateId;
+              const parentState = dbStates.find((s) => s.id === fallbackTarget.district!.stateId);
               if (parentState) row.state = parentState.name;
             }
           }

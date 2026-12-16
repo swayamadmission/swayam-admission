@@ -600,7 +600,7 @@ export const coursesApi = {
       return await api.post<{ success: boolean; data: BulkCourseValidationResponse }>(
         "/courses/bulk/validate",
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 },
       );
     } catch (err) {
       if (!isNotFoundError(err)) throw err;
@@ -799,6 +799,7 @@ export const coursesApi = {
       return await api.post<{ success: boolean; data: BulkCourseImportResponse }>(
         "/courses/bulk/import",
         { rows, updateStrategy },
+        { timeout: 120000 },
       );
     } catch (err) {
       if (!isNotFoundError(err)) throw err;
