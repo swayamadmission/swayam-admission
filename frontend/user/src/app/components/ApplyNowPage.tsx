@@ -18,6 +18,7 @@ import {
   MessageCircle,
   AlertCircle,
   RefreshCw,
+  Search,
   Sparkles,
   Gift,
 } from "lucide-react";
@@ -26,7 +27,7 @@ import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { applicationsApi } from "../../api/applications.api";
 import { geographyApi, StateItem, DistrictItem } from "../../api/geography.api";
 import { coursesApi, Course, CourseBranch } from "../../api/courses.api";
-import { collegesApi, College } from "../../api/colleges.api";
+import { collegesApi, College, CollegeOption } from "../../api/colleges.api";
 import {
   EDUCATION_LEVELS,
   EDUCATION_LEVEL_LABELS,
@@ -56,6 +57,7 @@ export default function ApplyNowPage() {
   const { settings } = usePublicSettings();
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [collegeSearch, setCollegeSearch] = useState("");
 
   const whatsappNum = settings.whatsappNumber || settings.whatsappPhone || "6284308664";
   const cleanWhatsapp = whatsappNum.replace(/\D/g, "");
@@ -300,7 +302,7 @@ export default function ApplyNowPage() {
     effectiveCourseName,
   );
 
-  // ── 4. Fetch Colleges (Optional selection in Step 3) ─────────────────────────
+  // ── 4. Fetch ALL Website Colleges (Optional selection in Step 3) ────────────
   const {
     data: collegesData,
     isLoading: isCollegesLoading,
@@ -308,15 +310,30 @@ export default function ApplyNowPage() {
     refetch: refetchColleges,
   } = useQuery({
     queryKey: ["public_colleges_lead_form"],
-    queryFn: () => collegesApi.findAll({ limit: 60 }),
-    staleTime: 1000 * 60 * 15,
+    queryFn: () => collegesApi.getOptions(),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true,
   });
 
-  const colleges: College[] = Array.isArray(collegesData?.data)
-    ? (collegesData?.data as College[])
-    : Array.isArray(collegesData)
-    ? (collegesData as unknown as College[])
-    : [];
+  const colleges: CollegeOption[] = Array.isArray(collegesData)
+    ? collegesData
+    : Array.isArray((collegesData as any)?.data?.data)
+      ? ((collegesData as any).data.data as CollegeOption[])
+      : Array.isArray((collegesData as any)?.data)
+        ? ((collegesData as any).data as CollegeOption[])
+        : [];
+
+  const filteredColleges = (() => {
+    const q = collegeSearch.trim().toLowerCase();
+    if (!q) return colleges;
+    return colleges.filter(
+      (c) =>
+        c.id === form.collegeId ||
+        c.name.toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q) ||
+        c.state.toLowerCase().includes(q),
+    );
+  })();
 
   // Auto-adjust Stream when Education Level is 10th
   useEffect(() => {
@@ -549,7 +566,7 @@ export default function ApplyNowPage() {
         preferredCollegeText: "",
       }));
     } else {
-      const selectedCol = colleges.find((c: College) => c.id === selectedCollegeId);
+      const selectedCol = colleges.find((c) => c.id === selectedCollegeId);
       setForm((prev) => ({
         ...prev,
         isCustomCollege: false,
@@ -1438,23 +1455,46 @@ export default function ApplyNowPage() {
                   />
                 </div>
 
-                {/* Database-Driven College Selection */}
+                {/* Database-Driven College Selection (All Website Colleges + Optional) */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className={labelCls + " mb-0"}>
                       Preferred College{" "}
                       <span className="text-gray-400 font-normal">(optional)</span>
                     </label>
-                    {isCollegesError && (
-                      <button
-                        type="button"
-                        onClick={() => refetchColleges()}
-                        className="text-[11px] text-[#4A7B5B] flex items-center gap-1 font-semibold hover:underline"
-                      >
-                        <RefreshCw size={10} /> Retry
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {!isCollegesLoading && colleges.length > 0 && (
+                        <span className="text-[11px] text-[#4A7B5B] font-medium">
+                          {colleges.length} colleges available
+                        </span>
+                      )}
+                      {isCollegesError && (
+                        <button
+                          type="button"
+                          onClick={() => refetchColleges()}
+                          className="text-[11px] text-[#4A7B5B] flex items-center gap-1 font-semibold hover:underline"
+                        >
+                          <RefreshCw size={10} /> Retry
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {!isCollegesLoading && colleges.length > 10 && !form.isCustomCollege && (
+                    <div className="relative mb-2">
+                      <Search
+                        size={14}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Search college by name, city, or state (optional)..."
+                        value={collegeSearch}
+                        onChange={(e) => setCollegeSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-[#4A7B5B] text-slate-700"
+                      />
+                    </div>
+                  )}
 
                   <div className="relative">
                     <Building2
@@ -1469,12 +1509,16 @@ export default function ApplyNowPage() {
                     >
                       <option value="">
                         {isCollegesLoading
-                          ? "Loading verified colleges..."
+                          ? "Loading website colleges..."
                           : isCollegesError
                           ? "Unable to load colleges (Click Retry)"
-                          : "Select from verified colleges (or choose unlisted)"}
+                          : colleges.length === 0
+                          ? "No college preference (Optional — or enter unlisted)"
+                          : collegeSearch.trim() && filteredColleges.length === 0
+                          ? `No college matching "${collegeSearch.trim()}" (Clear search or enter unlisted)`
+                          : `Select preferred college (${filteredColleges.length} options — Optional)`}
                       </option>
-                      {colleges.map((col: College) => (
+                      {filteredColleges.map((col) => (
                         <option key={col.id} value={col.id}>
                           {col.name} — {col.city}, {col.state}
                         </option>

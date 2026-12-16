@@ -79,6 +79,14 @@ export class CollegesController {
     });
   }
 
+  @Get('options')
+  getCollegeOptions(
+    @Query('q') q?: string,
+    @Query('state') state?: string,
+  ) {
+    return this.collegesService.getCollegeOptions({ q, state });
+  }
+
   @Get('compare')
   compareColleges(@Query('ids') ids: string) {
     if (!ids) {

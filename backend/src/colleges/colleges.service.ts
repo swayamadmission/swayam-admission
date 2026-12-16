@@ -218,6 +218,38 @@ export class CollegesService {
     return { data, total, page, limit };
   }
 
+  /**
+   * Lightweight list of all non-archived colleges for dropdown pickers (Apply Now, lead forms, etc.).
+   */
+  async getCollegeOptions(filters?: { q?: string; state?: string }) {
+    const whereClause: Prisma.CollegeWhereInput = {
+      status: { not: 'ARCHIVED' },
+    };
+    if (filters?.state) {
+      whereClause.state = { equals: filters.state, mode: 'insensitive' };
+    }
+    if (filters?.q && filters.q.trim()) {
+      const kw = filters.q.trim();
+      whereClause.OR = [
+        { name: { contains: kw, mode: 'insensitive' } },
+        { city: { contains: kw, mode: 'insensitive' } },
+        { state: { contains: kw, mode: 'insensitive' } },
+      ];
+    }
+    const data = await this.prisma.college.findMany({
+      where: whereClause,
+      orderBy: [{ name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        city: true,
+        state: true,
+      },
+    });
+    return { data, total: data.length };
+  }
+
   async getCollegeById(idOrSlug: string) {
     const cleanKey = (idOrSlug || '').trim();
     const college = await this.prisma.college.findFirst({

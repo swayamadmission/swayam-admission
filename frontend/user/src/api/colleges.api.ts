@@ -225,9 +225,35 @@ export interface CollegeQueryParams {
   courseMasterId?: string;
 }
 
+export interface CollegeOption {
+  id: string;
+  name: string;
+  slug: string;
+  city: string;
+  state: string;
+}
+
 export const collegesApi = {
   findAll: (params?: CollegeQueryParams) => 
     api.get<{ data: College[]; total: number }>("/colleges", { params }),
+
+  getOptions: async (params?: { q?: string; state?: string }): Promise<CollegeOption[]> => {
+    try {
+      const res = await api.get<{ data: CollegeOption[]; total: number } | CollegeOption[]>(
+        "/colleges/options",
+        { params },
+      );
+      if (Array.isArray(res.data)) return res.data;
+      if (Array.isArray(res.data?.data)) return res.data.data;
+    } catch {
+      // Fallback for older API deployments without /colleges/options
+    }
+    const fallbackRes = await api.get<{ data: College[]; total: number }>("/colleges", {
+      params: { limit: 2000, ...(params || {}) },
+    });
+    const list = fallbackRes?.data?.data;
+    return Array.isArray(list) ? list : [];
+  },
 
   findById: (id: string) => 
     api.get<College>(`/colleges/${id}`),
