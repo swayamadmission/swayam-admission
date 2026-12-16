@@ -5,6 +5,8 @@ import { CreateCourseDto, UpdateCourseDto } from './course.dto';
 import { CourseMasterService } from './course-master.service';
 import {
   getEligibleCategoriesForStream,
+  getPdfDepartmentsForCourse,
+  getStreamFilterAliases,
   getTargetCourseLevelsForEducation,
   inferCourseCategory,
 } from './course-canonical.util';
@@ -63,14 +65,15 @@ export class CoursesService {
       return ['General / All Subjects', 'Matriculation', 'Not Applicable'];
     }
 
-    if (lvl === '12th') {
+    if (lvl.includes('12') || lvl === 'twelfth' || lvl === '10+2') {
       return [
-        'Science - PCM',
-        'Science - PCB',
-        'Science - PCMB',
-        'Commerce',
+        'Science PCM',
+        'Science PCB',
+        'Science PCMB',
+        'Commerce with Maths',
+        'Commerce without Maths',
         'Arts / Humanities',
-        'Vocational',
+        'Vocational / Agriculture',
         'Other',
       ];
     }
@@ -123,31 +126,34 @@ export class CoursesService {
 
     if (lvl === 'undergraduate') {
       return [
-        'Engineering & Technology (B.Tech / BE)',
-        'Computer Applications (BCA / B.Sc IT)',
-        'Business Administration (BBA)',
-        'Commerce (B.Com)',
+        'B.Tech / B.E.',
+        'BCA / B.Sc CS / IT',
+        'B.Com / BBA / BMS / Economics',
+        'BA / Humanities / Social Sciences',
+        'MBBS / BDS / AYUSH / Nursing / Allied Health',
+        'B.Pharm',
+        'B.Des / BFA / Media',
+        'Hotel Management / Hospitality',
         'Science (B.Sc)',
-        'Arts & Humanities (BA)',
-        'Pharmacy (B.Pharm)',
-        'Law (LLB / BA LLB)',
-        'Nursing & Healthcare',
-        'Other Undergraduate',
+        'Law (LL.B)',
+        'Other',
       ];
     }
 
-    if (lvl === 'postgraduate') {
+    if (lvl === 'postgraduate' || lvl === 'doctorate') {
       return [
-        'Engineering (M.Tech)',
-        'Management (MBA / PGDM)',
-        'Computer Applications (MCA)',
-        'Commerce (M.Com)',
-        'Science (M.Sc)',
-        'Arts (MA)',
-        'Pharmacy (M.Pharm)',
-        'Law (LLM)',
-        'Doctoral / Ph.D',
-        'Other Postgraduate',
+        'Engineering & Technology',
+        'Management',
+        'Computer Applications',
+        'Commerce, Accounting & Finance',
+        'Science',
+        'Arts, Humanities & Social Sciences',
+        'Pharmacy',
+        'Medical & Allied Health',
+        'Law',
+        'Design & Media',
+        'Education & Teaching',
+        'Other',
       ];
     }
 
@@ -412,6 +418,7 @@ export class CoursesService {
     }
 
     if (stream && stream !== 'Not Applicable' && stream !== 'Other' && stream !== 'ALL_STREAMS') {
+      const streamAliases = getStreamFilterAliases(stream);
       const eligibleCategories = getEligibleCategoriesForStream(stream, educationLevel);
       const streamCondition: Prisma.CourseWhereInput = {
         OR: [
@@ -431,7 +438,7 @@ export class CoursesService {
           },
           {
             eligibleStreams: {
-              has: stream,
+              hasSome: streamAliases,
             },
           },
           ...(eligibleCategories && eligibleCategories.length > 0
@@ -1003,19 +1010,136 @@ export class CoursesService {
   // BRANCH / SPECIALIZATION MANAGEMENT
   // ─────────────────────────────────────────────────────────────────────────
 
+  private mergeWithCatalogSpecializations(
+    courseId: string,
+    dbBranches: any[],
+    courseMeta: {
+      name?: string | null;
+      category?: string | null;
+      level?: string | null;
+      specializations?: string[] | null;
+    },
+  ) {
+    const merged = [...dbBranches];
+    const seen = new Set(
+      dbBranches.map((b) =>
+        String(b.name || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, ''),
+      ),
+    );
+
+    const catalogNames = [
+      ...(Array.isArray(courseMeta.specializations) ? courseMeta.specializations : []),
+      ...getPdfDepartmentsForCourse(
+        courseMeta.name,
+        courseMeta.category,
+        courseMeta.level,
+      ),
+    ];
+
+    let orderIdx = dbBranches.length;
+    for (const rawName of catalogNames) {
+      const cleanName = String(rawName || '').trim();
+      if (!cleanName) continue;
+      const key = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+
+      const slug =
+        cleanName
+          .toLowerCase()
+          .replace(/&/g, ' and ')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)+/g, '') || `spec-${orderIdx}`;
+
+      merged.push({
+        id: `catalog::${slug}`,
+        courseId,
+        name: cleanName,
+        code: null,
+        slug,
+        type: 'SPECIALIZATION',
+        eligibility: null,
+        status: 'ACTIVE',
+        order: orderIdx++,
+      });
+    }
+
+    return merged;
+  }
+
   async getBranchesForCourse(courseId: string, status?: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, name: true, status: true, allowOtherBranch: true },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        level: true,
+        status: true,
+        allowOtherBranch: true,
+        courseMasterId: true,
+      },
     });
     if (!course) {
-      // Allow canonical CourseMaster IDs cleanly without 404 when loading branches in ApplyNowPage
-      const master = await this.prisma.courseMaster.findUnique({
-        where: { id: courseId },
-        select: { id: true },
+      // Support canonical CourseMaster IDs / slugs directly in ApplyNowPage & course pickers
+      const master = await this.prisma.courseMaster.findFirst({
+        where: { OR: [{ id: courseId }, { slug: courseId }] },
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          level: true,
+          specialization: true,
+        },
       });
       if (master) {
-        return { data: [], total: 0, allowOtherBranch: true };
+        const offeringBranches = await this.prisma.courseBranch.findMany({
+          where: {
+            course: { courseMasterId: master.id, status: { not: 'ARCHIVED' } },
+            ...(status ? { status } : { status: 'ACTIVE' }),
+          },
+          orderBy: [{ order: 'asc' }, { name: 'asc' }],
+          select: {
+            id: true,
+            courseId: true,
+            name: true,
+            code: true,
+            slug: true,
+            type: true,
+            eligibility: true,
+            status: true,
+            order: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+
+        // Deduplicate DB offering branches by normalized name
+        const uniqueDb: typeof offeringBranches = [];
+        const dbSeen = new Set<string>();
+        for (const b of offeringBranches) {
+          const k = b.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!dbSeen.has(k)) {
+            dbSeen.add(k);
+            uniqueDb.push(b);
+          }
+        }
+
+        const merged = this.mergeWithCatalogSpecializations(master.id, uniqueDb, {
+          name: master.name,
+          category: master.category,
+          level: master.level,
+          specializations: master.specialization
+            ? master.specialization.split(/[,;]+/).map((s) => s.trim()).filter(Boolean)
+            : [],
+        });
+        return {
+          data: merged,
+          total: merged.length,
+          allowOtherBranch: true,
+        };
       }
       throw new NotFoundException(`Course not found with ID ${courseId}`);
     }
@@ -1043,9 +1167,25 @@ export class CoursesService {
       },
     });
 
+    const masterMeta = course.courseMasterId
+      ? await this.prisma.courseMaster.findUnique({
+          where: { id: course.courseMasterId },
+          select: { specialization: true },
+        })
+      : null;
+
+    const merged = this.mergeWithCatalogSpecializations(courseId, branches, {
+      name: course.name,
+      category: course.category,
+      level: course.level,
+      specializations: masterMeta?.specialization
+        ? masterMeta.specialization.split(/[,;]+/).map((s) => s.trim()).filter(Boolean)
+        : [],
+    });
+
     return {
-      data: branches,
-      total: branches.length,
+      data: merged,
+      total: merged.length,
       allowOtherBranch: course.allowOtherBranch,
     };
   }

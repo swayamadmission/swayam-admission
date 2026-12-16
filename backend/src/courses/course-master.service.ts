@@ -24,6 +24,7 @@ import {
   buildCourseSlug,
   findDuplicateCourseCandidates,
   getEligibleCategoriesForStream,
+  getStreamFilterAliases,
   getTargetCourseLevelsForEducation,
   inferDefaultEligibilityTags,
   CourseMasterMatchCandidate,
@@ -264,14 +265,16 @@ export class CourseMasterService {
     if (
       stream &&
       stream !== 'Not Applicable' &&
+      stream !== 'Other' &&
       stream !== 'ALL_STREAMS'
     ) {
+      const streamAliases = getStreamFilterAliases(stream);
       const eligibleCategories = getEligibleCategoriesForStream(stream, educationLevel);
       if (eligibleCategories && eligibleCategories.length > 0) {
         andConditions.push({
           OR: [
             { stream: { equals: stream, mode: 'insensitive' } },
-            { eligibleStreams: { has: stream } },
+            { eligibleStreams: { hasSome: streamAliases } },
             { category: { in: eligibleCategories } },
           ],
         });

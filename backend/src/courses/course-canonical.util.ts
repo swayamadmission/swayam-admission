@@ -572,13 +572,37 @@ export function getTargetCourseLevelsForEducation(
       CourseLevel.INTEGRATED,
     ];
   }
-  if (lvl.includes('postgrad') || lvl === 'pg' || lvl.includes('master')) {
+  if (lvl.includes('postgrad') || lvl === 'pg' || lvl.includes('master') || lvl.includes('doctor')) {
     return [CourseLevel.PHD, CourseLevel.PG, CourseLevel.CERTIFICATE];
   }
   if (lvl.includes('undergrad') || lvl === 'ug' || lvl.includes('graduat')) {
     return [CourseLevel.PG, CourseLevel.CERTIFICATE];
   }
   return null;
+}
+
+export function getStreamFilterAliases(stream?: string | null): string[] {
+  if (!stream) return [];
+  const raw = stream.trim();
+  const st = raw.toLowerCase();
+  const set = new Set<string>([raw]);
+
+  if (st.includes('pcmb')) {
+    ['Science PCMB', 'Science - PCMB', 'Science'].forEach((s) => set.add(s));
+  } else if (st.includes('pcm')) {
+    ['Science PCM', 'Science - PCM'].forEach((s) => set.add(s));
+  } else if (st.includes('pcb')) {
+    ['Science PCB', 'Science - PCB'].forEach((s) => set.add(s));
+  } else if (st === 'commerce with maths') {
+    ['Commerce with Maths', 'Commerce'].forEach((s) => set.add(s));
+  } else if (st === 'commerce without maths') {
+    ['Commerce without Maths'].forEach((s) => set.add(s));
+  } else if (st.includes('art') || st.includes('humanit')) {
+    ['Arts / Humanities', 'Humanity / Arts', 'Arts'].forEach((s) => set.add(s));
+  } else if (st.includes('vocational') || st.includes('agriculture')) {
+    ['Vocational / Agriculture', 'Vocational'].forEach((s) => set.add(s));
+  }
+  return Array.from(set);
 }
 
 export function getEligibleCategoriesForStream(
@@ -594,12 +618,12 @@ export function getEligibleCategoriesForStream(
     st === 'other' ||
     st === 'not applicable' ||
     st === 'general' ||
-    st === 'general / all subjects' ||
-    st === 'vocational'
+    st === 'general / all subjects'
   ) {
     return null;
   }
 
+  // PDF Section 4: Science PCB (Biology) -> Medical, Nursing, Pharmacy, Agri, Sciences, Cross-stream UG (excludes B.Tech)
   if (st.includes('pcb') && !st.includes('pcmb')) {
     return [
       CourseCategory.MEDICAL,
@@ -607,6 +631,7 @@ export function getEligibleCategoriesForStream(
       CourseCategory.NURSING,
       CourseCategory.AGRICULTURE,
       CourseCategory.SCIENCE,
+      CourseCategory.COMPUTER_APPLICATIONS,
       CourseCategory.MANAGEMENT,
       CourseCategory.LAW,
       CourseCategory.HOTEL_MANAGEMENT,
@@ -617,11 +642,14 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
+  // PDF Section 4: Science PCM (Maths) -> Engineering, B.Arch, BCA, Sciences, Pharmacy, Agri, Cross-stream UG (excludes MBBS/Nursing)
   if (st.includes('pcm') && !st.includes('pcmb')) {
     return [
       CourseCategory.ENGINEERING,
       CourseCategory.COMPUTER_APPLICATIONS,
       CourseCategory.SCIENCE,
+      CourseCategory.PHARMACY,
+      CourseCategory.AGRICULTURE,
       CourseCategory.MANAGEMENT,
       CourseCategory.LAW,
       CourseCategory.COMMERCE,
@@ -632,7 +660,18 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
+  // PDF Section 4: Science PCMB or generic Science -> Broadest PCM + PCB access
   if (st === 'science' || st.includes('pcmb') || st.includes('science (')) {
+    if (st.includes('b.sc')) {
+      return [
+        CourseCategory.SCIENCE,
+        CourseCategory.COMPUTER_APPLICATIONS,
+        CourseCategory.AGRICULTURE,
+        CourseCategory.MANAGEMENT,
+        CourseCategory.EDUCATION,
+        CourseCategory.LAW,
+      ];
+    }
     return [
       CourseCategory.ENGINEERING,
       CourseCategory.MEDICAL,
@@ -651,7 +690,25 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
-  if (st.includes('commerce')) {
+  // PDF Section 4: Commerce with Maths vs Commerce without Maths
+  if (st.includes('commerce without maths')) {
+    return [
+      CourseCategory.COMMERCE,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.LAW,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.DESIGN,
+      CourseCategory.EDUCATION,
+      CourseCategory.ARTS,
+    ];
+  }
+
+  if (
+    st.includes('commerce') ||
+    st.includes('b.com') ||
+    st.includes('bba') ||
+    st.includes('bms')
+  ) {
     return [
       CourseCategory.COMMERCE,
       CourseCategory.MANAGEMENT,
@@ -664,7 +721,8 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
-  if (st.includes('art') || st.includes('humanit')) {
+  // PDF Section 4 & 6: Arts / Humanities & BA PG pathway
+  if (st.includes('art') || st.includes('humanit') || st.startsWith('ba')) {
     return [
       CourseCategory.ARTS,
       CourseCategory.LAW,
@@ -672,11 +730,33 @@ export function getEligibleCategoriesForStream(
       CourseCategory.HOTEL_MANAGEMENT,
       CourseCategory.DESIGN,
       CourseCategory.EDUCATION,
+      CourseCategory.COMMERCE,
       CourseCategory.COMPUTER_APPLICATIONS,
     ];
   }
 
-  if (st.includes('engineering') || st.includes('polytechnic')) {
+  // Vocational / Agriculture
+  if (st.includes('vocational') || st.includes('agriculture')) {
+    return [
+      CourseCategory.AGRICULTURE,
+      CourseCategory.DESIGN,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.ARTS,
+      CourseCategory.COMMERCE,
+      CourseCategory.COMPUTER_APPLICATIONS,
+      CourseCategory.EDUCATION,
+      CourseCategory.OTHER,
+    ];
+  }
+
+  // PDF Section 6 & Diploma: B.Tech / B.E. or Engineering / Polytechnic
+  if (
+    st.includes('engineering') ||
+    st.includes('polytechnic') ||
+    st.includes('b.tech') ||
+    st.includes('b.e.')
+  ) {
     const lvlLower = (educationLevel || '').toLowerCase();
     const isGrad = lvlLower.includes('undergrad') || lvlLower.includes('postgrad');
     return isGrad
@@ -695,7 +775,14 @@ export function getEligibleCategoriesForStream(
         ];
   }
 
-  if (st.includes('medical') || st.includes('paramedical') || st.includes('nursing')) {
+  if (
+    st.includes('medical') ||
+    st.includes('paramedical') ||
+    st.includes('nursing') ||
+    st.includes('mbbs') ||
+    st.includes('bds') ||
+    st.includes('ayush')
+  ) {
     return [
       CourseCategory.MEDICAL,
       CourseCategory.PHARMACY,
@@ -705,7 +792,7 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
-  if (st.includes('pharmacy')) {
+  if (st.includes('pharmacy') || st.includes('b.pharm')) {
     return [
       CourseCategory.PHARMACY,
       CourseCategory.MEDICAL,
@@ -723,7 +810,12 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
-  if (st.includes('computer') || st.includes('it')) {
+  if (
+    st.includes('computer') ||
+    st.includes('bca') ||
+    st.includes('b.sc cs') ||
+    st.includes(' it')
+  ) {
     return [
       CourseCategory.COMPUTER_APPLICATIONS,
       CourseCategory.ENGINEERING,
@@ -732,7 +824,7 @@ export function getEligibleCategoriesForStream(
     ];
   }
 
-  if (st.includes('law')) {
+  if (st.includes('law') || st.includes('ll.b') || st.includes('llb')) {
     return [CourseCategory.LAW, CourseCategory.MANAGEMENT, CourseCategory.ARTS];
   }
 
@@ -740,11 +832,379 @@ export function getEligibleCategoriesForStream(
     return [CourseCategory.HOTEL_MANAGEMENT, CourseCategory.MANAGEMENT];
   }
 
-  if (st.includes('design') || st.includes('fashion')) {
+  if (
+    st.includes('design') ||
+    st.includes('fashion') ||
+    st.includes('b.des') ||
+    st.includes('bfa') ||
+    st.includes('media')
+  ) {
     return [CourseCategory.DESIGN, CourseCategory.ARTS, CourseCategory.MANAGEMENT];
   }
 
+  if (st.includes('education') || st.includes('teaching')) {
+    return [CourseCategory.EDUCATION, CourseCategory.ARTS, CourseCategory.SCIENCE];
+  }
+
   return null;
+}
+
+/**
+ * PDF Sections 3, 5, 6 & 9: Authoritative course -> department / specialization catalog.
+ */
+export function getPdfDepartmentsForCourse(
+  courseName?: string | null,
+  category?: string | null,
+  level?: string | null,
+): string[] {
+  const n = (courseName || '').toLowerCase();
+  const cat = (category || '').toUpperCase();
+  const lvl = (level || '').toUpperCase();
+
+  // PG Engineering (M.Tech / M.E.)
+  if (
+    /\bm\.?\s*tech\b|\bm\.?\s*e\b|master of technology|master of engineering/.test(n) ||
+    (cat === 'ENGINEERING' && lvl === 'PG')
+  ) {
+    return [
+      'Computer Science & Engineering (CSE)',
+      'Artificial Intelligence & Machine Learning (AI/ML)',
+      'Data Science',
+      'Cyber Security',
+      'VLSI Design & Embedded Systems',
+      'Power Systems',
+      'Structural Engineering',
+      'Manufacturing Engineering',
+      'Robotics & Automation',
+      'Product / Project Management',
+      'Civil Engineering',
+      'Mechanical Engineering',
+      'Electronics & Communication (ECE)',
+    ];
+  }
+
+  // Diploma / Polytechnic
+  if (lvl === 'DIPLOMA' && (cat === 'ENGINEERING' || n.includes('polytechnic') || n.includes('engineering'))) {
+    return [
+      'Computer Science & Engineering (CSE)',
+      'Civil Engineering',
+      'Mechanical Engineering',
+      'Electrical Engineering',
+      'Electronics & Communication (ECE)',
+      'Information Technology (IT)',
+      'Automobile Engineering',
+      'Chemical Engineering',
+      'Agricultural Engineering',
+    ];
+  }
+
+  // UG Engineering & Technology (B.Tech / B.E.)
+  if (
+    /\bb\.?\s*tech\b|\bb\.?\s*e\.?\b|bachelor of technology|bachelor of engineering/.test(n) ||
+    cat === 'ENGINEERING'
+  ) {
+    return [
+      'Computer Science & Engineering (CSE)',
+      'Information Technology (IT)',
+      'Artificial Intelligence & Machine Learning (AI/ML)',
+      'Data Science',
+      'Cyber Security',
+      'Computer Science & Business Systems',
+      'Electronics & Communication (ECE)',
+      'Electrical Engineering',
+      'Mechanical Engineering',
+      'Civil Engineering',
+      'Chemical Engineering',
+      'Automobile Engineering',
+      'Aerospace / Aeronautical Engineering',
+      'Biotechnology Engineering',
+      'Biomedical Engineering',
+      'Food Technology',
+      'Agricultural Engineering',
+      'Dairy Technology',
+      'Environmental Engineering',
+      'Mining / Metallurgical / Production Engineering',
+    ];
+  }
+
+  // Computer Applications (MCA / BCA / M.Sc CS / B.Sc CS / IT)
+  if (/\bmca\b|\bm\.?\s*sc\.?\s*(cs|it|computer|data)/.test(n) || (cat === 'COMPUTER_APPLICATIONS' && lvl === 'PG')) {
+    return [
+      'Software Engineering',
+      'Artificial Intelligence & Machine Learning (AI/ML)',
+      'Cloud Computing',
+      'Cyber Security',
+      'Data Analytics & Data Science',
+      'Computer Networks',
+      'Information Systems',
+    ];
+  }
+  if (/\bbca\b/.test(n) || cat === 'COMPUTER_APPLICATIONS') {
+    return [
+      'General',
+      'Software Development',
+      'Cloud Computing',
+      'Cyber Security',
+      'Data Analytics',
+      'AI & Machine Learning',
+      'Web & Mobile Application Development',
+      'Networking',
+      'Database Management & Systems',
+      'Game Development',
+      'UI / UX and Human-Computer Interaction',
+    ];
+  }
+
+  // Physiotherapy / Occupational Therapy (PDF Page 9)
+  if (/\bbpt\b|\bmpt\b|\bbot\b|physiotherapy|occupational therapy/.test(n)) {
+    return [
+      'Musculoskeletal Physiotherapy',
+      'Neurology Physiotherapy',
+      'Cardiopulmonary Physiotherapy',
+      'Sports Physiotherapy',
+      'Community Physiotherapy',
+      'Occupational Therapy',
+    ];
+  }
+
+  // Nursing (PDF Page 8)
+  if (n.includes('nursing') || cat === 'NURSING') {
+    return [
+      'Medical-Surgical Nursing',
+      'Community Health Nursing',
+      'Child Health (Paediatric) Nursing',
+      'Mental Health (Psychiatric) Nursing',
+      'Obstetrics & Gynaecological Nursing',
+    ];
+  }
+
+  // Pharmacy (PDF Page 4 & 8 & 10)
+  if (n.includes('pharm') || cat === 'PHARMACY') {
+    return [
+      'Pharmaceutics',
+      'Pharmaceutical Chemistry',
+      'Pharmacology',
+      'Pharmacognosy',
+      'Pharmaceutical Analysis',
+      'Quality Assurance',
+      'Regulatory Affairs',
+      'Pharmacy Practice',
+      'Industrial Pharmacy',
+    ];
+  }
+
+  // Medical & Allied Health (PDF Page 4)
+  if (cat === 'MEDICAL' || /\bmbbs\b|\bbds\b|\bbams\b|\bbhms\b|\bbums\b|\bbsms\b|paramedical|mlt/.test(n)) {
+    return [
+      'MBBS – Medicine & Surgery',
+      'BDS – Dental Surgery',
+      'BAMS – Ayurveda',
+      'BHMS – Homoeopathy',
+      'BUMS – Unani Medicine',
+      'BSMS – Siddha Medicine',
+      'Medical Laboratory Technology (MLT)',
+      'Radiology / Medical Imaging Technology',
+      'Operation Theatre Technology',
+      'Anaesthesia Technology',
+      'Optometry',
+      'Dialysis Technology',
+      'Cardiac Care Technology',
+      'Respiratory Therapy',
+      'Emergency & Trauma Care',
+      'Nutrition & Dietetics',
+      'Audiology & Speech-Language Pathology',
+    ];
+  }
+
+  // Agriculture & Veterinary (PDF Page 5)
+  if (cat === 'AGRICULTURE' || n.includes('agricult') || n.includes('veterinary') || n.includes('horticult')) {
+    return [
+      'Agriculture',
+      'Horticulture',
+      'Forestry',
+      'Fisheries Science',
+      'Community Science',
+      'Food Nutrition & Dietetics',
+      'Sericulture',
+      'Natural Farming',
+      'Agribusiness Management',
+      'Dairy Technology',
+      'Food Technology',
+      'Veterinary Science & Animal Husbandry',
+    ];
+  }
+
+  // Commerce (B.Com / M.Com)
+  if (cat === 'COMMERCE' || /\bb\.?\s*com\b|\bm\.?\s*com\b/.test(n)) {
+    return [
+      'General',
+      'Accounting & Finance',
+      'Banking & Insurance',
+      'Taxation',
+      'Auditing',
+      'Financial Markets',
+      'Economics',
+      'Business Analytics',
+      'International Business',
+      'E-Commerce',
+      'FinTech',
+      'Corporate Accounting',
+      'Investment / Wealth Management',
+      'CA / CS / CMA Pathway',
+    ];
+  }
+
+  // Management (BBA / BMS / BBM / MBA / PGDM)
+  if (cat === 'MANAGEMENT' || /\bbba\b|\bbms\b|\bbbm\b|\bmba\b|\bpgdm\b/.test(n)) {
+    return [
+      'General Management',
+      'Marketing',
+      'Finance',
+      'Human Resource Management (HR)',
+      'International Business',
+      'Business Analytics',
+      'Operations & Supply Chain',
+      'Entrepreneurship',
+      'Retail Management',
+      'Digital Marketing',
+      'Logistics & Supply Chain',
+      'Healthcare / Hospital Management',
+      'Event Management',
+      'Sports Management',
+      'Aviation Management',
+    ];
+  }
+
+  // Law (Integrated Law / LL.B / LL.M)
+  if (cat === 'LAW' || /\bll\.?\s*b\b|\bll\.?\s*m\b|law\b/.test(n)) {
+    if (/\bll\.?\s*m\b/.test(n)) {
+      return [
+        'Corporate Law',
+        'Criminal Law',
+        'Constitutional Law',
+        'International Law',
+        'Intellectual Property Rights (IPR)',
+        'Taxation Law',
+        'Human Rights',
+      ];
+    }
+    return [
+      'BA LL.B',
+      'BBA LL.B',
+      'B.Com LL.B',
+      'B.Sc LL.B',
+      'BLS LL.B',
+      'LL.B (3-Year Graduate Entry)',
+    ];
+  }
+
+  // Hotel & Hospitality (PDF Page 6 & 8 & 10)
+  if (cat === 'HOTEL_MANAGEMENT' || /\bbhm\b|\bbhmct\b|hospitality|hotel|culinary|tourism/.test(n)) {
+    return [
+      'Food Production / Culinary Arts',
+      'Food & Beverage Service',
+      'Front Office',
+      'Housekeeping',
+      'Hospitality Operations',
+      'Hospitality Management',
+      'Travel & Tourism',
+      'Event & Convention Management',
+      'Bakery & Confectionery',
+      'Cruise / Airline Hospitality',
+    ];
+  }
+
+  // Design, Fine Arts & Creative Media (PDF Page 6 & 8 & 10)
+  if (cat === 'DESIGN' || /\bb\.?\s*des\b|\bm\.?\s*des\b|\bbfa\b|\bmfa\b|design/.test(n)) {
+    return [
+      'Communication / Graphic Design',
+      'Product / Industrial Design',
+      'Fashion Design',
+      'Textile Design',
+      'Interior / Spatial Design',
+      'UI / UX Design',
+      'Animation',
+      'Game Design',
+      'Film & Video',
+      'Photography',
+      'Illustration',
+      'Ceramic / Jewellery Design',
+      'Applied Arts',
+      'Lifestyle Accessory Design',
+    ];
+  }
+
+  // Education & Teaching (PDF Page 7)
+  if (cat === 'EDUCATION' || /\bb\.?\s*ed\b|\bd\.?\s*el\.?\s*ed\b|education|teaching/.test(n)) {
+    return [
+      '4-Year Integrated Teacher Education (ITEP)',
+      'Elementary Education (D.El.Ed)',
+      'Special Education',
+      'Physical Education',
+      'Early Childhood Care & Education',
+      'B.Ed (After Graduation)',
+    ];
+  }
+
+  // Journalism, Media & Communication (PDF Page 6)
+  if (/\bbjmc\b|\bbmm\b|journalism|mass comm|media/.test(n)) {
+    return [
+      'Print Journalism',
+      'Broadcast Journalism',
+      'Digital Media',
+      'Advertising',
+      'Public Relations',
+      'Film & Television',
+      'Radio',
+      'Content & Social Media',
+      'Media Production',
+      'Corporate Communication',
+    ];
+  }
+
+  // Pure Sciences (B.Sc / M.Sc)
+  if (cat === 'SCIENCE' || /\bb\.?\s*sc\b|\bm\.?\s*sc\b/.test(n)) {
+    return [
+      'Physics',
+      'Chemistry',
+      'Mathematics',
+      'Statistics',
+      'Computer Science',
+      'Information Technology (IT)',
+      'Biology',
+      'Botany',
+      'Zoology',
+      'Microbiology',
+      'Biotechnology',
+      'Environmental Science',
+      'Agriculture',
+      'Horticulture',
+    ];
+  }
+
+  // Arts, Humanities & Social Sciences (BA / MA / BSW / MSW)
+  if (cat === 'ARTS' || /\bb\.?\s*a\.?\b|\bm\.?\s*a\.?\b|\bbsw\b|\bmsw\b|humanit|arts/.test(n)) {
+    return [
+      'English',
+      'Hindi / Regional Languages',
+      'History',
+      'Political Science',
+      'Sociology',
+      'Psychology',
+      'Economics',
+      'Geography',
+      'Philosophy',
+      'Public Administration',
+      'Anthropology',
+      'Social Work',
+      'International Relations',
+      'Development Studies',
+      'Journalism & Mass Communication',
+      'Languages',
+    ];
+  }
+
+  return [];
 }
 
 export function inferDefaultEligibilityTags(

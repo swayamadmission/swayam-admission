@@ -29,10 +29,14 @@ import { coursesApi, Course, CourseBranch } from "../../api/courses.api";
 import { collegesApi, College } from "../../api/colleges.api";
 import {
   EDUCATION_LEVELS,
+  EDUCATION_LEVEL_LABELS,
   STREAMS,
   BUDGET_OPTIONS,
   getDynamicPassingYears,
   getStreamsForEducationLevel,
+  getCatalogCoursesForLevelAndStream,
+  getPdfSpecializationsForCourse,
+  getStreamCourseEligibilityNote,
 } from "../../constants/academic.constants";
 import { referralApi } from "../../api/referral.api";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
@@ -186,6 +190,45 @@ export default function ApplyNowPage() {
 
   const courses = coursesData?.data || [];
 
+  // Combine live published DB courses with PDF Section 4/6 eligible course families (deduplicated)
+  const dbAlphaNames = new Set(
+    courses.map((c) => c.name.toLowerCase().replace(/[^a-z0-9]/g, "")),
+  );
+  const catalogCourses: Course[] = getCatalogCoursesForLevelAndStream(
+    form.educationLevel,
+    form.stream,
+  )
+    .filter((cat) => {
+      const catAlpha = cat.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (dbAlphaNames.has(catAlpha)) return false;
+      // Avoid duplicate only if DB has the exact single-word equivalent (e.g., MBBS, BCA)
+      return !courses.some((db) => {
+        const dbLower = db.name.trim().toLowerCase();
+        const catLower = cat.name.trim().toLowerCase();
+        return dbLower === catLower || (dbLower.split(/\s+/).length === 1 && catLower.startsWith(dbLower));
+      });
+    })
+    .map((cat) => {
+      const slug =
+        cat.name
+          .toLowerCase()
+          .replace(/&/g, " and ")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)+/g, "") || "course";
+      return {
+        id: `catalog-course::${slug}`,
+        name: cat.name,
+        slug,
+        category: cat.category,
+        level: cat.level,
+        duration: cat.level === "PG" ? "2 Years" : "3-4 Years",
+        allowOtherBranch: true,
+        status: "PUBLISHED",
+      } as Course;
+    });
+
+  const availableCourses: Course[] = [...courses, ...catalogCourses];
+
   // ── 3b. Fetch Dependent Branches / Specializations for Selected Course ──────
   const {
     data: branchResponse,
@@ -195,18 +238,67 @@ export default function ApplyNowPage() {
   } = useQuery({
     queryKey: ["public_branches_for_course", form.courseId],
     queryFn: () => coursesApi.getBranches(form.courseId),
-    enabled: !!form.courseId && form.courseId !== "OTHER",
+    enabled:
+      !!form.courseId &&
+      form.courseId !== "OTHER" &&
+      !form.courseId.startsWith("catalog-course::"),
     staleTime: 1000 * 60 * 15,
   });
 
-  const branches = branchResponse?.data || [];
-  const selectedCourseObj = courses.find(
+  const dbBranches = branchResponse?.data || [];
+  const selectedCourseObj = availableCourses.find(
     (c) => c.id === form.courseId || c.courseMasterId === form.courseId,
   );
+  const effectiveCourseName =
+    form.courseId === "OTHER"
+      ? form.customCourseText
+      : selectedCourseObj?.name || form.course;
+
+  // Merge DB CourseBranch options with PDF Section 3/5/6 departments & specializations
+  const branches: CourseBranch[] = (() => {
+    const merged: CourseBranch[] = [...dbBranches];
+    const seen = new Set(
+      dbBranches.map((b) => b.name.toLowerCase().replace(/[^a-z0-9]/g, "")),
+    );
+    const pdfSpecs = getPdfSpecializationsForCourse(
+      effectiveCourseName,
+      selectedCourseObj?.category,
+      selectedCourseObj?.level || form.educationLevel,
+    );
+    pdfSpecs.forEach((specName, idx) => {
+      const key = specName.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      const slug =
+        specName
+          .toLowerCase()
+          .replace(/&/g, " and ")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)+/g, "") || `spec-${idx}`;
+      merged.push({
+        id: `catalog::${slug}`,
+        courseId: form.courseId || "OTHER",
+        name: specName,
+        code: null,
+        slug,
+        type: "SPECIALIZATION",
+        eligibility: null,
+        status: "ACTIVE",
+        order: dbBranches.length + idx,
+      });
+    });
+    return merged;
+  })();
+
   const allowOtherBranch =
     branchResponse?.allowOtherBranch ??
     selectedCourseObj?.allowOtherBranch ??
     true;
+  const courseEligibilityNote = getStreamCourseEligibilityNote(
+    form.educationLevel,
+    form.stream,
+    effectiveCourseName,
+  );
 
   // ── 4. Fetch Colleges (Optional selection in Step 3) ─────────────────────────
   const {
@@ -235,8 +327,8 @@ export default function ApplyNowPage() {
 
   // Revalidate selected course if education level or stream changes
   useEffect(() => {
-    if (form.courseId && form.courseId !== "OTHER" && courses.length > 0) {
-      const matched = courses.find(
+    if (form.courseId && form.courseId !== "OTHER" && availableCourses.length > 0) {
+      const matched = availableCourses.find(
         (c) => c.id === form.courseId || c.courseMasterId === form.courseId,
       );
       if (matched) {
@@ -259,7 +351,7 @@ export default function ApplyNowPage() {
         }));
       }
     }
-  }, [courses, form.courseId, form.course]);
+  }, [availableCourses.length, form.educationLevel, form.stream, form.courseId, form.course]);
 
   // Revalidate selected branch if available branches change
   useEffect(() => {
@@ -384,7 +476,7 @@ export default function ApplyNowPage() {
         customBranchText: "",
       }));
     } else {
-      const selectedCourse = courses.find((c: Course) => c.id === selectedCourseId);
+      const selectedCourse = availableCourses.find((c: Course) => c.id === selectedCourseId);
       setForm((prev) => ({
         ...prev,
         courseId: selectedCourseId,
@@ -542,19 +634,26 @@ export default function ApplyNowPage() {
     setIsSubmitting(true);
     try {
       const isOtherCourse = form.courseId === "OTHER";
-      const finalCourseId = isOtherCourse ? undefined : (form.courseId || undefined);
+      const isCatalogCourse = form.courseId.startsWith("catalog-course::");
+      const finalCourseId = isOtherCourse || isCatalogCourse ? undefined : (form.courseId || undefined);
       const finalCourseName = isOtherCourse
         ? form.customCourseText.trim()
         : form.course || undefined;
 
       const isOtherBranch = form.branchId === "OTHER";
-      const finalBranchId = isOtherBranch ? undefined : (form.branchId || undefined);
+      const isCatalogBranch = form.branchId.startsWith("catalog::");
+      const finalBranchId =
+        isOtherBranch || isCatalogBranch || isCatalogCourse
+          ? undefined
+          : (form.branchId || undefined);
       const finalBranchName = isOtherBranch
         ? form.customBranchText.trim()
         : (form.branch || undefined);
       const finalCustomBranchText = isOtherBranch
         ? form.customBranchText.trim()
-        : undefined;
+        : (isCatalogBranch || isCatalogCourse) && form.branch
+          ? form.branch.trim()
+          : undefined;
 
       // 1. Submit Structured Lead to CRM
       await leadsApi.create({
@@ -595,7 +694,12 @@ export default function ApplyNowPage() {
           collegeId: form.collegeId || undefined,
           collegeName: form.college || form.preferredCollegeText || undefined,
           courseId: finalCourseId,
-          courseMasterId: searchParams.get("courseMasterId") || finalCourseId,
+          courseMasterId:
+            finalCourseId &&
+            (finalCourseId === searchParams.get("courseMasterId") ||
+              finalCourseId === selectedCourseObj?.courseMasterId)
+              ? finalCourseId
+              : selectedCourseObj?.courseMasterId || finalCourseId,
           courseName: finalCourseName,
           branchName: finalBranchName,
           branchId: finalBranchId,
@@ -879,7 +983,7 @@ export default function ApplyNowPage() {
                         <option value="">Select Level</option>
                         {EDUCATION_LEVELS.map((lvl) => (
                           <option key={lvl} value={lvl}>
-                            {lvl}
+                            {EDUCATION_LEVEL_LABELS[lvl] || lvl}
                           </option>
                         ))}
                       </select>
@@ -1111,25 +1215,43 @@ export default function ApplyNowPage() {
                       <option value="">
                         {isCoursesLoading
                           ? "Loading courses..."
-                          : isCoursesError
+                          : isCoursesError && availableCourses.length === 0
                           ? "Unable to load courses (Click Retry)"
-                          : courses.length === 0
+                          : availableCourses.length === 0
                           ? "No courses found for selected eligibility"
-                          : "Select your desired Course / Program"}
+                          : "Select your desired Course (e.g. B.Tech / B.E., MBBS, BBA, B.Com)"}
                       </option>
-                      {courses.map((crs: Course) => (
-                        <option key={crs.id} value={crs.id}>
-                          {crs.name} {crs.level ? `(${crs.level})` : ""}
-                        </option>
-                      ))}
+                      {courses.length > 0 && (
+                        <optgroup label="Available Courses on Platform">
+                          {courses.map((crs: Course) => (
+                            <option key={crs.id} value={crs.id}>
+                              {crs.name} {crs.level ? `(${crs.level})` : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {catalogCourses.length > 0 && (
+                        <optgroup label="Eligible Course Families (Stream Guide)">
+                          {catalogCourses.map((crs: Course) => (
+                            <option key={crs.id} value={crs.id}>
+                              {crs.name} {crs.level ? `(${crs.level})` : ""}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                       <option value="OTHER">Other (Specify below)</option>
                     </select>
                   </div>
-                  {!isCoursesLoading && !isCoursesError && courses.length > 0 && form.educationLevel && (
+                  {!isCoursesLoading && availableCourses.length > 0 && form.educationLevel && (
                     <p className="text-[11px] text-[#4A7B5B] font-medium mt-1.5">
-                      Showing {courses.length} eligible course{courses.length === 1 ? "" : "s"} for{" "}
-                      {form.educationLevel}
+                      Showing {availableCourses.length} eligible course{availableCourses.length === 1 ? "" : "s"} for{" "}
+                      {EDUCATION_LEVEL_LABELS[form.educationLevel] || form.educationLevel}
                       {form.stream && form.stream !== "Not Applicable" ? ` (${form.stream})` : ""}
+                    </p>
+                  )}
+                  {courseEligibilityNote && (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg px-2.5 py-1.5 mt-1.5">
+                      {courseEligibilityNote}
                     </p>
                   )}
                   {errors.courseId && (
@@ -1165,12 +1287,13 @@ export default function ApplyNowPage() {
                   )}
                 </div>
 
-                {/* Database-Driven Branch / Specialization Dropdown (Only when course has branches) */}
-                {form.courseId && form.courseId !== "OTHER" && branches.length > 0 && (
+                {/* Department / Specialization Dropdown (Appears for selected course + custom course match) */}
+                {form.courseId &&
+                  (form.courseId !== "OTHER" || form.customCourseText.trim().length >= 2) && (
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className={labelCls + " mb-0"}>
-                        Branch / Specialization{" "}
+                        Specialization / Department{" "}
                         <span className="text-gray-400 font-normal">(Optional)</span>
                       </label>
                       {isBranchesError && (
@@ -1199,11 +1322,9 @@ export default function ApplyNowPage() {
                         <option value="">
                           {isBranchesLoading
                             ? "Loading specializations..."
-                            : isBranchesError
-                            ? "Unable to load specializations"
                             : branches.length === 0
-                            ? "No specialization required for this program (General)"
-                            : "Select Branch / Specialization (Optional)"}
+                            ? "Select Other or continue with General"
+                            : `Select Specialization / Department (${branches.length} options, e.g. CSE, Civil)`}
                         </option>
                         {branches.map((br: CourseBranch) => (
                           <option key={br.id} value={br.id}>
@@ -1215,9 +1336,9 @@ export default function ApplyNowPage() {
                         )}
                       </select>
                     </div>
-                    {!isBranchesLoading && branches.length === 0 && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        No specialization required for this program. You can continue with general enrollment.
+                    {!isBranchesLoading && branches.length > 0 && (
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Showing {branches.length} department / specialization option{branches.length === 1 ? "" : "s"} for {effectiveCourseName || "selected course"}
                       </p>
                     )}
                     {errors.branchId && (
@@ -1493,10 +1614,12 @@ export default function ApplyNowPage() {
                     <div
                       style={{ fontSize: "13px", fontWeight: 700, color: "#4A7B5B" }}
                       className="truncate"
+                      title={`${form.courseId === "OTHER" ? form.customCourseText || "Other" : form.course || "General"}${form.branch ? ` — ${form.branch}` : ""}`}
                     >
                       {form.courseId === "OTHER"
                         ? form.customCourseText || "Other"
                         : form.course || "General"}
+                      {form.branch ? ` — ${form.branch}` : ""}
                     </div>
                   </div>
 

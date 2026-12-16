@@ -344,7 +344,7 @@ const getTargetCourseLevelsForEducation = (educationLevel?: string): string[] | 
   if (lvl.includes("diploma") || lvl === "polytechnic") {
     return ["UG", "DIPLOMA", "CERTIFICATE", "INTEGRATED"];
   }
-  if (lvl.includes("postgrad") || lvl === "pg" || lvl.includes("master")) {
+  if (lvl.includes("postgrad") || lvl === "pg" || lvl.includes("master") || lvl.includes("doctor")) {
     return ["PHD", "PG", "CERTIFICATE"];
   }
   if (lvl.includes("undergrad") || lvl === "ug" || lvl.includes("graduat")) {
@@ -363,48 +363,63 @@ const getEligibleCategoriesForStream = (stream?: string, educationLevel?: string
     st === "other" ||
     st === "not applicable" ||
     st === "general" ||
-    st === "general / all subjects" ||
-    st === "vocational"
+    st === "general / all subjects"
   ) {
     return null;
   }
 
   if (st.includes("pcb") && !st.includes("pcmb")) {
     return [
-      "MEDICAL", "PHARMACY", "NURSING", "AGRICULTURE", "SCIENCE",
+      "MEDICAL", "PHARMACY", "NURSING", "AGRICULTURE", "SCIENCE", "COMPUTER_APPLICATIONS",
       "MANAGEMENT", "LAW", "HOTEL_MANAGEMENT", "DESIGN", "EDUCATION", "COMMERCE", "ARTS",
     ];
   }
 
   if (st.includes("pcm") && !st.includes("pcmb")) {
     return [
-      "ENGINEERING", "COMPUTER_APPLICATIONS", "SCIENCE",
+      "ENGINEERING", "COMPUTER_APPLICATIONS", "SCIENCE", "PHARMACY", "AGRICULTURE",
       "MANAGEMENT", "LAW", "COMMERCE", "ARTS", "DESIGN", "HOTEL_MANAGEMENT", "EDUCATION",
     ];
   }
 
   if (st === "science" || st.includes("pcmb") || st.includes("science (")) {
+    if (st.includes("b.sc")) {
+      return ["SCIENCE", "COMPUTER_APPLICATIONS", "AGRICULTURE", "MANAGEMENT", "EDUCATION", "LAW"];
+    }
     return [
       "ENGINEERING", "MEDICAL", "SCIENCE", "COMPUTER_APPLICATIONS", "PHARMACY", "NURSING",
       "AGRICULTURE", "MANAGEMENT", "LAW", "DESIGN", "HOTEL_MANAGEMENT", "EDUCATION", "COMMERCE", "ARTS",
     ];
   }
 
-  if (st.includes("commerce")) {
+  if (st.includes("commerce without maths")) {
+    return [
+      "COMMERCE", "MANAGEMENT", "LAW", "HOTEL_MANAGEMENT", "DESIGN", "EDUCATION", "ARTS",
+    ];
+  }
+
+  if (st.includes("commerce") || st.includes("b.com") || st.includes("bba") || st.includes("bms")) {
     return [
       "COMMERCE", "MANAGEMENT", "LAW", "COMPUTER_APPLICATIONS",
       "HOTEL_MANAGEMENT", "DESIGN", "EDUCATION", "ARTS",
     ];
   }
 
-  if (st.includes("art") || st.includes("humanit")) {
+  if (st.includes("art") || st.includes("humanit") || st.startsWith("ba")) {
     return [
       "ARTS", "LAW", "MANAGEMENT", "HOTEL_MANAGEMENT",
-      "DESIGN", "EDUCATION", "COMPUTER_APPLICATIONS",
+      "DESIGN", "EDUCATION", "COMMERCE", "COMPUTER_APPLICATIONS",
     ];
   }
 
-  if (st.includes("engineering") || st.includes("polytechnic")) {
+  if (st.includes("vocational") || st.includes("agriculture")) {
+    return [
+      "AGRICULTURE", "DESIGN", "HOTEL_MANAGEMENT", "MANAGEMENT",
+      "ARTS", "COMMERCE", "COMPUTER_APPLICATIONS", "EDUCATION", "OTHER",
+    ];
+  }
+
+  if (st.includes("engineering") || st.includes("polytechnic") || st.includes("b.tech") || st.includes("b.e.")) {
     const lvlLower = (educationLevel || "").toLowerCase();
     const isGrad = lvlLower.includes("undergrad") || lvlLower.includes("postgrad");
     return isGrad
@@ -412,11 +427,11 @@ const getEligibleCategoriesForStream = (stream?: string, educationLevel?: string
       : ["ENGINEERING", "COMPUTER_APPLICATIONS", "DESIGN", "SCIENCE"];
   }
 
-  if (st.includes("medical") || st.includes("paramedical") || st.includes("nursing")) {
+  if (st.includes("medical") || st.includes("paramedical") || st.includes("nursing") || st.includes("mbbs") || st.includes("bds") || st.includes("ayush")) {
     return ["MEDICAL", "PHARMACY", "NURSING", "SCIENCE", "MANAGEMENT"];
   }
 
-  if (st.includes("pharmacy")) {
+  if (st.includes("pharmacy") || st.includes("b.pharm")) {
     return ["PHARMACY", "MEDICAL", "SCIENCE", "MANAGEMENT"];
   }
 
@@ -424,11 +439,11 @@ const getEligibleCategoriesForStream = (stream?: string, educationLevel?: string
     return ["MANAGEMENT", "COMMERCE", "HOTEL_MANAGEMENT", "LAW"];
   }
 
-  if (st.includes("computer") || st.includes("it")) {
+  if (st.includes("computer") || st.includes("bca") || st.includes("b.sc cs") || st.includes(" it")) {
     return ["COMPUTER_APPLICATIONS", "ENGINEERING", "SCIENCE", "MANAGEMENT"];
   }
 
-  if (st.includes("law")) {
+  if (st.includes("law") || st.includes("ll.b") || st.includes("llb")) {
     return ["LAW", "MANAGEMENT", "ARTS"];
   }
 
@@ -436,8 +451,12 @@ const getEligibleCategoriesForStream = (stream?: string, educationLevel?: string
     return ["HOTEL_MANAGEMENT", "MANAGEMENT"];
   }
 
-  if (st.includes("design") || st.includes("fashion")) {
+  if (st.includes("design") || st.includes("fashion") || st.includes("b.des") || st.includes("bfa") || st.includes("media")) {
     return ["DESIGN", "ARTS", "MANAGEMENT"];
+  }
+
+  if (st.includes("education") || st.includes("teaching")) {
+    return ["EDUCATION", "ARTS", "SCIENCE"];
   }
 
   return null;
@@ -1104,8 +1123,15 @@ export const coursesApi = {
   },
 
   getBranches: async (courseId: string): Promise<CourseBranchResponse> => {
-    const res = await api.get<CourseBranchResponse>(`/courses/${courseId}/branches`);
-    return res.data;
+    if (!courseId || courseId === "OTHER" || courseId.startsWith("catalog-course::")) {
+      return { data: [], total: 0, allowOtherBranch: true };
+    }
+    try {
+      const res = await api.get<CourseBranchResponse>(`/courses/${courseId}/branches`);
+      return res.data;
+    } catch {
+      return { data: [], total: 0, allowOtherBranch: true };
+    }
   },
 
   getStreams: async (educationLevel?: string): Promise<{ success: boolean; data: string[] }> => {

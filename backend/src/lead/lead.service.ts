@@ -91,7 +91,7 @@ export class LeadService {
       }
     }
 
-    // 2. Authoritative Course Verification & Resolution
+    // 2. Authoritative Course Verification & Resolution (handles both Course & CourseMaster IDs cleanly)
     let resolvedCourseId = dto.courseId || null;
     let resolvedCourseName = dto.preferredCourse?.trim() || null;
     if (resolvedCourseId) {
@@ -100,6 +100,29 @@ export class LeadService {
       });
       if (courseObj) {
         resolvedCourseName = courseObj.name;
+      } else {
+        const masterObj = await this.prisma.courseMaster.findFirst({
+          where: { OR: [{ id: resolvedCourseId }, { slug: resolvedCourseId }] },
+        });
+        if (masterObj) {
+          resolvedCourseName = resolvedCourseName || masterObj.name;
+          if (dto.collegeId) {
+            const matchedOffering = await this.prisma.course.findFirst({
+              where: {
+                collegeId: dto.collegeId,
+                courseMasterId: masterObj.id,
+                status: { not: 'ARCHIVED' },
+              },
+              select: { id: true },
+            });
+            resolvedCourseId = matchedOffering?.id || null;
+          } else {
+            // Lead.courseId references Course(id), so keep null when applying via canonical CourseMaster without a college
+            resolvedCourseId = null;
+          }
+        } else {
+          resolvedCourseId = null;
+        }
       }
     }
 
@@ -108,34 +131,30 @@ export class LeadService {
     let resolvedBranchName = dto.preferredBranch?.trim() || null;
     let resolvedCustomBranchText = dto.customBranchText?.trim() || null;
 
-    if (resolvedBranchId) {
-      if (!resolvedCourseId) {
-        throw new BadRequestException(
-          'Cannot select a branch without selecting a valid course',
-        );
-      }
+    if (resolvedBranchId && !resolvedBranchId.startsWith('catalog::')) {
       const branchObj = await this.prisma.courseBranch.findUnique({
         where: { id: resolvedBranchId },
       });
-      if (!branchObj) {
-        throw new BadRequestException(
-          `Branch with ID "${resolvedBranchId}" does not exist`,
-        );
+      if (branchObj && branchObj.status === 'ACTIVE') {
+        if (resolvedCourseId && branchObj.courseId !== resolvedCourseId) {
+          // Cross-offering catalog selection: preserve specialization label as customBranchText safely
+          resolvedCustomBranchText = resolvedCustomBranchText || branchObj.name;
+          resolvedBranchName = branchObj.name;
+          resolvedBranchId = null;
+        } else {
+          resolvedBranchId = resolvedCourseId ? branchObj.id : null;
+          resolvedBranchName = branchObj.name;
+          resolvedCustomBranchText = resolvedCourseId ? null : branchObj.name;
+        }
+      } else {
+        resolvedBranchId = null;
+        resolvedCustomBranchText = resolvedCustomBranchText || resolvedBranchName;
       }
-      if (branchObj.status !== 'ACTIVE') {
-        throw new BadRequestException(
-          `Branch "${branchObj.name}" is not currently available for admission`,
-        );
-      }
-      if (branchObj.courseId !== resolvedCourseId) {
-        throw new BadRequestException(
-          'Selected branch does not belong to the selected course',
-        );
-      }
-      resolvedBranchName = branchObj.name;
-      resolvedCustomBranchText = null;
-    } else if (resolvedCustomBranchText) {
+    } else {
       resolvedBranchId = null;
+      if (resolvedBranchName && !resolvedCustomBranchText) {
+        resolvedCustomBranchText = resolvedBranchName;
+      }
     }
 
     // 3. Authoritative College Verification & Resolution

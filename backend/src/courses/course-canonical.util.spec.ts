@@ -3,6 +3,8 @@ import {
   analyzeCanonicalCourse,
   findDuplicateCourseCandidates,
   getEligibleCategoriesForStream,
+  getPdfDepartmentsForCourse,
+  getStreamFilterAliases,
   getTargetCourseLevelsForEducation,
   inferCourseCategory,
   inferDefaultEligibilityTags,
@@ -157,5 +159,34 @@ describe('Course Canonical Normalization & Deduplication Utility', () => {
     const tags = inferDefaultEligibilityTags(CourseLevel.UG, CourseCategory.MEDICAL, 'Medical');
     expect(tags.eligibleLevels).toContain('12th');
     expect(tags.eligibleStreams).toContain('Science');
+  });
+
+  it('implements PDF cross-stream rules and returns CSE/Civil specializations for B.Tech / B.E.', () => {
+    const pcmCats = getEligibleCategoriesForStream('Science PCM', '12th') || [];
+    expect(pcmCats).toContain(CourseCategory.ENGINEERING);
+    expect(pcmCats).not.toContain(CourseCategory.MEDICAL);
+
+    const pcbCats = getEligibleCategoriesForStream('Science PCB', '12th') || [];
+    expect(pcbCats).toContain(CourseCategory.MEDICAL);
+    expect(pcbCats).toContain(CourseCategory.NURSING);
+    expect(pcbCats).not.toContain(CourseCategory.ENGINEERING);
+
+    const commWithMaths = getEligibleCategoriesForStream('Commerce with Maths', '12th') || [];
+    expect(commWithMaths).toContain(CourseCategory.COMMERCE);
+    expect(commWithMaths).toContain(CourseCategory.COMPUTER_APPLICATIONS);
+
+    const commWithoutMaths = getEligibleCategoriesForStream('Commerce without Maths', '12th') || [];
+    expect(commWithoutMaths).toContain(CourseCategory.COMMERCE);
+    expect(commWithoutMaths).not.toContain(CourseCategory.COMPUTER_APPLICATIONS);
+
+    expect(getStreamFilterAliases('Science PCM')).toEqual(
+      expect.arrayContaining(['Science PCM', 'Science - PCM']),
+    );
+
+    const btechSpecs = getPdfDepartmentsForCourse('B.Tech / B.E.', 'ENGINEERING', 'UG');
+    expect(btechSpecs).toContain('Computer Science & Engineering (CSE)');
+    expect(btechSpecs).toContain('Civil Engineering');
+    expect(btechSpecs).toContain('Mechanical Engineering');
+    expect(btechSpecs).toContain('Artificial Intelligence & Machine Learning (AI/ML)');
   });
 });
