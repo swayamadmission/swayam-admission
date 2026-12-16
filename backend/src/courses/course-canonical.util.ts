@@ -545,3 +545,277 @@ export function findDuplicateCourseCandidates(
     normalizedInput,
   };
 }
+
+export function getTargetCourseLevelsForEducation(
+  educationLevel?: string | null,
+): CourseLevel[] | null {
+  if (!educationLevel) return null;
+  const lvl = educationLevel.trim().toLowerCase();
+  if (!lvl || lvl === 'other') return null;
+
+  if (lvl.includes('10') || lvl === 'tenth' || lvl === 'matric') {
+    return [CourseLevel.DIPLOMA, CourseLevel.CERTIFICATE];
+  }
+  if (lvl.includes('12') || lvl === 'twelfth' || lvl === '10+2') {
+    return [
+      CourseLevel.UG,
+      CourseLevel.DIPLOMA,
+      CourseLevel.CERTIFICATE,
+      CourseLevel.INTEGRATED,
+    ];
+  }
+  if (lvl.includes('diploma') || lvl === 'polytechnic') {
+    return [
+      CourseLevel.UG,
+      CourseLevel.DIPLOMA,
+      CourseLevel.CERTIFICATE,
+      CourseLevel.INTEGRATED,
+    ];
+  }
+  if (lvl.includes('postgrad') || lvl === 'pg' || lvl.includes('master')) {
+    return [CourseLevel.PHD, CourseLevel.PG, CourseLevel.CERTIFICATE];
+  }
+  if (lvl.includes('undergrad') || lvl === 'ug' || lvl.includes('graduat')) {
+    return [CourseLevel.PG, CourseLevel.CERTIFICATE];
+  }
+  return null;
+}
+
+export function getEligibleCategoriesForStream(
+  stream?: string | null,
+  educationLevel?: string | null,
+): CourseCategory[] | null {
+  if (!stream) return null;
+  const st = stream.trim().toLowerCase();
+  if (
+    !st ||
+    st === 'all' ||
+    st === 'all_streams' ||
+    st === 'other' ||
+    st === 'not applicable' ||
+    st === 'general' ||
+    st === 'general / all subjects' ||
+    st === 'vocational'
+  ) {
+    return null;
+  }
+
+  if (st.includes('pcb') && !st.includes('pcmb')) {
+    return [
+      CourseCategory.MEDICAL,
+      CourseCategory.PHARMACY,
+      CourseCategory.NURSING,
+      CourseCategory.AGRICULTURE,
+      CourseCategory.SCIENCE,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.LAW,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.DESIGN,
+      CourseCategory.EDUCATION,
+      CourseCategory.COMMERCE,
+      CourseCategory.ARTS,
+    ];
+  }
+
+  if (st.includes('pcm') && !st.includes('pcmb')) {
+    return [
+      CourseCategory.ENGINEERING,
+      CourseCategory.COMPUTER_APPLICATIONS,
+      CourseCategory.SCIENCE,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.LAW,
+      CourseCategory.COMMERCE,
+      CourseCategory.ARTS,
+      CourseCategory.DESIGN,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.EDUCATION,
+    ];
+  }
+
+  if (st === 'science' || st.includes('pcmb') || st.includes('science (')) {
+    return [
+      CourseCategory.ENGINEERING,
+      CourseCategory.MEDICAL,
+      CourseCategory.SCIENCE,
+      CourseCategory.COMPUTER_APPLICATIONS,
+      CourseCategory.PHARMACY,
+      CourseCategory.NURSING,
+      CourseCategory.AGRICULTURE,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.LAW,
+      CourseCategory.DESIGN,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.EDUCATION,
+      CourseCategory.COMMERCE,
+      CourseCategory.ARTS,
+    ];
+  }
+
+  if (st.includes('commerce')) {
+    return [
+      CourseCategory.COMMERCE,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.LAW,
+      CourseCategory.COMPUTER_APPLICATIONS,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.DESIGN,
+      CourseCategory.EDUCATION,
+      CourseCategory.ARTS,
+    ];
+  }
+
+  if (st.includes('art') || st.includes('humanit')) {
+    return [
+      CourseCategory.ARTS,
+      CourseCategory.LAW,
+      CourseCategory.MANAGEMENT,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.DESIGN,
+      CourseCategory.EDUCATION,
+      CourseCategory.COMPUTER_APPLICATIONS,
+    ];
+  }
+
+  if (st.includes('engineering') || st.includes('polytechnic')) {
+    const lvlLower = (educationLevel || '').toLowerCase();
+    const isGrad = lvlLower.includes('undergrad') || lvlLower.includes('postgrad');
+    return isGrad
+      ? [
+          CourseCategory.ENGINEERING,
+          CourseCategory.COMPUTER_APPLICATIONS,
+          CourseCategory.MANAGEMENT,
+          CourseCategory.SCIENCE,
+          CourseCategory.DESIGN,
+        ]
+      : [
+          CourseCategory.ENGINEERING,
+          CourseCategory.COMPUTER_APPLICATIONS,
+          CourseCategory.DESIGN,
+          CourseCategory.SCIENCE,
+        ];
+  }
+
+  if (st.includes('medical') || st.includes('paramedical') || st.includes('nursing')) {
+    return [
+      CourseCategory.MEDICAL,
+      CourseCategory.PHARMACY,
+      CourseCategory.NURSING,
+      CourseCategory.SCIENCE,
+      CourseCategory.MANAGEMENT,
+    ];
+  }
+
+  if (st.includes('pharmacy')) {
+    return [
+      CourseCategory.PHARMACY,
+      CourseCategory.MEDICAL,
+      CourseCategory.SCIENCE,
+      CourseCategory.MANAGEMENT,
+    ];
+  }
+
+  if (st.includes('management') || st.includes('business')) {
+    return [
+      CourseCategory.MANAGEMENT,
+      CourseCategory.COMMERCE,
+      CourseCategory.HOTEL_MANAGEMENT,
+      CourseCategory.LAW,
+    ];
+  }
+
+  if (st.includes('computer') || st.includes('it')) {
+    return [
+      CourseCategory.COMPUTER_APPLICATIONS,
+      CourseCategory.ENGINEERING,
+      CourseCategory.SCIENCE,
+      CourseCategory.MANAGEMENT,
+    ];
+  }
+
+  if (st.includes('law')) {
+    return [CourseCategory.LAW, CourseCategory.MANAGEMENT, CourseCategory.ARTS];
+  }
+
+  if (st.includes('hotel') || st.includes('hospitality')) {
+    return [CourseCategory.HOTEL_MANAGEMENT, CourseCategory.MANAGEMENT];
+  }
+
+  if (st.includes('design') || st.includes('fashion')) {
+    return [CourseCategory.DESIGN, CourseCategory.ARTS, CourseCategory.MANAGEMENT];
+  }
+
+  return null;
+}
+
+export function inferDefaultEligibilityTags(
+  level: CourseLevel,
+  category: CourseCategory,
+  primaryStream?: string | null,
+): { eligibleLevels: string[]; eligibleStreams: string[] } {
+  let eligibleLevels: string[] = ['12th', 'Diploma'];
+  if (level === CourseLevel.PG) {
+    eligibleLevels = ['Undergraduate', 'Postgraduate'];
+  } else if (level === CourseLevel.PHD) {
+    eligibleLevels = ['Postgraduate'];
+  } else if (level === CourseLevel.DIPLOMA || level === CourseLevel.CERTIFICATE) {
+    eligibleLevels = ['10th', '12th'];
+  }
+
+  const streams = new Set<string>();
+  if (primaryStream) streams.add(primaryStream);
+
+  switch (category) {
+    case CourseCategory.ENGINEERING:
+      ['Science', 'Science - PCM', 'Engineering & Technology', 'Engineering / Polytechnic'].forEach((s) =>
+        streams.add(s),
+      );
+      break;
+    case CourseCategory.MEDICAL:
+    case CourseCategory.NURSING:
+      ['Science', 'Science - PCB', 'Medical & Allied Health', 'Medical / Paramedical'].forEach((s) =>
+        streams.add(s),
+      );
+      break;
+    case CourseCategory.PHARMACY:
+      ['Science', 'Science - PCB', 'Science - PCM', 'Pharmacy'].forEach((s) => streams.add(s));
+      break;
+    case CourseCategory.SCIENCE:
+    case CourseCategory.AGRICULTURE:
+      ['Science', 'Science - PCM', 'Science - PCB'].forEach((s) => streams.add(s));
+      break;
+    case CourseCategory.COMPUTER_APPLICATIONS:
+      ['Science', 'Commerce', 'Computer Applications', 'Engineering & Technology'].forEach((s) =>
+        streams.add(s),
+      );
+      break;
+    case CourseCategory.COMMERCE:
+      ['Commerce', 'Science'].forEach((s) => streams.add(s));
+      break;
+    case CourseCategory.MANAGEMENT:
+      ['Management', 'Commerce', 'Science', 'Humanity / Arts', 'Engineering & Technology'].forEach((s) =>
+        streams.add(s),
+      );
+      break;
+    case CourseCategory.LAW:
+      ['Law', 'Humanity / Arts', 'Commerce', 'Science'].forEach((s) => streams.add(s));
+      break;
+    case CourseCategory.ARTS:
+    case CourseCategory.EDUCATION:
+      ['Humanity / Arts', 'Arts', 'Commerce', 'Science'].forEach((s) => streams.add(s));
+      break;
+    case CourseCategory.HOTEL_MANAGEMENT:
+    case CourseCategory.DESIGN:
+      ['Humanity / Arts', 'Commerce', 'Science', 'Hotel Management', 'Design'].forEach((s) =>
+        streams.add(s),
+      );
+      break;
+    default:
+      ['Science', 'Commerce', 'Humanity / Arts'].forEach((s) => streams.add(s));
+      break;
+  }
+
+  return {
+    eligibleLevels,
+    eligibleStreams: Array.from(streams),
+  };
+}

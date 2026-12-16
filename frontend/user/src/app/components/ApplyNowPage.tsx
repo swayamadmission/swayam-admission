@@ -184,8 +184,7 @@ export default function ApplyNowPage() {
     staleTime: 1000 * 60 * 15,
   });
 
-  // Normalize courses array
-  const courses: Course[] = coursesData?.data || [];
+  const courses = coursesData?.data || [];
 
   // ── 3b. Fetch Dependent Branches / Specializations for Selected Course ──────
   const {
@@ -201,7 +200,9 @@ export default function ApplyNowPage() {
   });
 
   const branches = branchResponse?.data || [];
-  const selectedCourseObj = courses.find((c) => c.id === form.courseId);
+  const selectedCourseObj = courses.find(
+    (c) => c.id === form.courseId || c.courseMasterId === form.courseId,
+  );
   const allowOtherBranch =
     branchResponse?.allowOtherBranch ??
     selectedCourseObj?.allowOtherBranch ??
@@ -235,8 +236,18 @@ export default function ApplyNowPage() {
   // Revalidate selected course if education level or stream changes
   useEffect(() => {
     if (form.courseId && form.courseId !== "OTHER" && courses.length > 0) {
-      const stillEligible = courses.some((c) => c.id === form.courseId);
-      if (!stillEligible) {
+      const matched = courses.find(
+        (c) => c.id === form.courseId || c.courseMasterId === form.courseId,
+      );
+      if (matched) {
+        if (matched.id !== form.courseId || (!form.course && matched.name)) {
+          setForm((prev) => ({
+            ...prev,
+            courseId: matched.id,
+            course: matched.name,
+          }));
+        }
+      } else {
         setForm((prev) => ({
           ...prev,
           courseId: "",
@@ -248,7 +259,7 @@ export default function ApplyNowPage() {
         }));
       }
     }
-  }, [courses, form.courseId]);
+  }, [courses, form.courseId, form.course]);
 
   // Revalidate selected branch if available branches change
   useEffect(() => {
@@ -1114,6 +1125,13 @@ export default function ApplyNowPage() {
                       <option value="OTHER">Other (Specify below)</option>
                     </select>
                   </div>
+                  {!isCoursesLoading && !isCoursesError && courses.length > 0 && form.educationLevel && (
+                    <p className="text-[11px] text-[#4A7B5B] font-medium mt-1.5">
+                      Showing {courses.length} eligible course{courses.length === 1 ? "" : "s"} for{" "}
+                      {form.educationLevel}
+                      {form.stream && form.stream !== "Not Applicable" ? ` (${form.stream})` : ""}
+                    </p>
+                  )}
                   {errors.courseId && (
                     <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
                       <AlertCircle size={12} /> {errors.courseId}

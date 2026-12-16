@@ -330,6 +330,119 @@ const normalizeFallbackKey = (name?: string, level?: string) => {
   return `${cleanName}::${(level || "UG").toUpperCase()}`;
 };
 
+const getTargetCourseLevelsForEducation = (educationLevel?: string): string[] | null => {
+  if (!educationLevel) return null;
+  const lvl = educationLevel.trim().toLowerCase();
+  if (!lvl || lvl === "other") return null;
+
+  if (lvl.includes("10") || lvl === "tenth" || lvl === "matric") {
+    return ["DIPLOMA", "CERTIFICATE"];
+  }
+  if (lvl.includes("12") || lvl === "twelfth" || lvl === "10+2") {
+    return ["UG", "DIPLOMA", "CERTIFICATE", "INTEGRATED"];
+  }
+  if (lvl.includes("diploma") || lvl === "polytechnic") {
+    return ["UG", "DIPLOMA", "CERTIFICATE", "INTEGRATED"];
+  }
+  if (lvl.includes("postgrad") || lvl === "pg" || lvl.includes("master")) {
+    return ["PHD", "PG", "CERTIFICATE"];
+  }
+  if (lvl.includes("undergrad") || lvl === "ug" || lvl.includes("graduat")) {
+    return ["PG", "CERTIFICATE"];
+  }
+  return null;
+};
+
+const getEligibleCategoriesForStream = (stream?: string, educationLevel?: string): string[] | null => {
+  if (!stream) return null;
+  const st = stream.trim().toLowerCase();
+  if (
+    !st ||
+    st === "all" ||
+    st === "all_streams" ||
+    st === "other" ||
+    st === "not applicable" ||
+    st === "general" ||
+    st === "general / all subjects" ||
+    st === "vocational"
+  ) {
+    return null;
+  }
+
+  if (st.includes("pcb") && !st.includes("pcmb")) {
+    return [
+      "MEDICAL", "PHARMACY", "NURSING", "AGRICULTURE", "SCIENCE",
+      "MANAGEMENT", "LAW", "HOTEL_MANAGEMENT", "DESIGN", "EDUCATION", "COMMERCE", "ARTS",
+    ];
+  }
+
+  if (st.includes("pcm") && !st.includes("pcmb")) {
+    return [
+      "ENGINEERING", "COMPUTER_APPLICATIONS", "SCIENCE",
+      "MANAGEMENT", "LAW", "COMMERCE", "ARTS", "DESIGN", "HOTEL_MANAGEMENT", "EDUCATION",
+    ];
+  }
+
+  if (st === "science" || st.includes("pcmb") || st.includes("science (")) {
+    return [
+      "ENGINEERING", "MEDICAL", "SCIENCE", "COMPUTER_APPLICATIONS", "PHARMACY", "NURSING",
+      "AGRICULTURE", "MANAGEMENT", "LAW", "DESIGN", "HOTEL_MANAGEMENT", "EDUCATION", "COMMERCE", "ARTS",
+    ];
+  }
+
+  if (st.includes("commerce")) {
+    return [
+      "COMMERCE", "MANAGEMENT", "LAW", "COMPUTER_APPLICATIONS",
+      "HOTEL_MANAGEMENT", "DESIGN", "EDUCATION", "ARTS",
+    ];
+  }
+
+  if (st.includes("art") || st.includes("humanit")) {
+    return [
+      "ARTS", "LAW", "MANAGEMENT", "HOTEL_MANAGEMENT",
+      "DESIGN", "EDUCATION", "COMPUTER_APPLICATIONS",
+    ];
+  }
+
+  if (st.includes("engineering") || st.includes("polytechnic")) {
+    const lvlLower = (educationLevel || "").toLowerCase();
+    const isGrad = lvlLower.includes("undergrad") || lvlLower.includes("postgrad");
+    return isGrad
+      ? ["ENGINEERING", "COMPUTER_APPLICATIONS", "MANAGEMENT", "SCIENCE", "DESIGN"]
+      : ["ENGINEERING", "COMPUTER_APPLICATIONS", "DESIGN", "SCIENCE"];
+  }
+
+  if (st.includes("medical") || st.includes("paramedical") || st.includes("nursing")) {
+    return ["MEDICAL", "PHARMACY", "NURSING", "SCIENCE", "MANAGEMENT"];
+  }
+
+  if (st.includes("pharmacy")) {
+    return ["PHARMACY", "MEDICAL", "SCIENCE", "MANAGEMENT"];
+  }
+
+  if (st.includes("management") || st.includes("business")) {
+    return ["MANAGEMENT", "COMMERCE", "HOTEL_MANAGEMENT", "LAW"];
+  }
+
+  if (st.includes("computer") || st.includes("it")) {
+    return ["COMPUTER_APPLICATIONS", "ENGINEERING", "SCIENCE", "MANAGEMENT"];
+  }
+
+  if (st.includes("law")) {
+    return ["LAW", "MANAGEMENT", "ARTS"];
+  }
+
+  if (st.includes("hotel") || st.includes("hospitality")) {
+    return ["HOTEL_MANAGEMENT", "MANAGEMENT"];
+  }
+
+  if (st.includes("design") || st.includes("fashion")) {
+    return ["DESIGN", "ARTS", "MANAGEMENT"];
+  }
+
+  return null;
+};
+
 const parseFeeInRupeesFromCourse = (c: any): number | null => {
   const f = typeof c.totalFees === "number" ? c.totalFees : Number(c.totalFees);
   return Number.isFinite(f) && f > 0 ? f : null;
@@ -576,18 +689,39 @@ export const coursesApi = {
     // When backend serves raw college offerings instead of deduplicated CourseMasters
     // (identified by presence of `collegeId` and absence of `offeringCount`),
     // deduplicate canonically so the public catalog always displays one card per course.
-    const isLegacyResponse =
+    let isLegacyResponse =
       !params?.collegeId &&
       rows.length > 0 &&
       ("collegeId" in rows[0]) &&
       typeof rows[0].offeringCount !== "number";
+
+    // Also handle stale backend filtering strictly on empty eligibleLevels/eligibleStreams:
+    // if server returned 0 courses for educationLevel/stream, fetch canonical/legacy list once and match cleanly.
+    if (!isLegacyResponse && !params?.collegeId && rows.length === 0 && (params?.educationLevel || params?.stream)) {
+      const probe = await fetchLegacyAllCourses();
+      if (probe.length > 0) {
+        isLegacyResponse = true;
+      }
+    }
 
     if (!isLegacyResponse) {
       return payload;
     }
 
     const allLegacy = await fetchLegacyAllCourses();
-    const groups = buildCanonicalGroupsFromLegacy(allLegacy);
+    const alreadyCanonical =
+      allLegacy.length > 0 &&
+      !("collegeId" in allLegacy[0]) &&
+      typeof allLegacy[0].offeringCount === "number";
+
+    const groups = alreadyCanonical
+      ? allLegacy.map((m: any) => ({
+          master: m as Course,
+          offerings: [] as any[],
+          fees: [m.minFee, m.maxFee, m.totalFees].filter((n: any) => typeof n === "number" && n > 0),
+          collegesPreview: m.collegesPreview || [],
+        }))
+      : buildCanonicalGroupsFromLegacy(allLegacy);
 
     const filtered = groups.filter((g) => {
       const m = g.master;
@@ -610,18 +744,24 @@ export const coursesApi = {
         return false;
       }
       if (params?.educationLevel) {
-        const hasLvl =
+        const targetLevels = getTargetCourseLevelsForEducation(params.educationLevel);
+        const hasExplicitLvl =
           (m.eligibleLevels || []).includes(params.educationLevel) ||
           (m.eligibilities || []).some((e) => e.educationLevel === params.educationLevel);
-        if (!hasLvl) return false;
+        const matchesCourseLevel =
+          !targetLevels || targetLevels.includes(String(m.level || "UG").toUpperCase());
+        if (!hasExplicitLvl && !matchesCourseLevel) return false;
       }
       if (params?.stream) {
         const stLower = params.stream.toLowerCase();
-        const hasStream =
+        const hasExplicitStream =
           m.stream?.toLowerCase() === stLower ||
           (m.eligibleStreams || []).some((s) => s.toLowerCase() === stLower) ||
           (m.eligibilities || []).some((e) => (e.stream || "").toLowerCase() === stLower);
-        if (!hasStream) return false;
+        const eligibleCats = getEligibleCategoriesForStream(params.stream, params.educationLevel);
+        const matchesCategory =
+          !eligibleCats || eligibleCats.includes(String(m.category || "OTHER").toUpperCase());
+        if (!hasExplicitStream && !matchesCategory) return false;
       }
       if (params?.q && params.q.trim()) {
         const kw = params.q.trim().toLowerCase();

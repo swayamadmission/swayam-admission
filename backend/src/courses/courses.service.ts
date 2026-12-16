@@ -3,7 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCourseDto, UpdateCourseDto } from './course.dto';
 import { CourseMasterService } from './course-master.service';
-import { inferCourseCategory } from './course-canonical.util';
+import {
+  getEligibleCategoriesForStream,
+  getTargetCourseLevelsForEducation,
+  inferCourseCategory,
+} from './course-canonical.util';
 import {
   Prisma,
   CollegeStatus,
@@ -381,37 +385,34 @@ export class CoursesService {
     if (featured !== undefined) where.featured = featured;
 
     if (educationLevel) {
-      const levelConditions: Prisma.CourseWhereInput[] = [
-        {
-          eligibilities: {
-            some: {
-              educationLevel: { equals: educationLevel, mode: 'insensitive' },
-              ...(entryType
-                ? { entryType: { equals: entryType, mode: 'insensitive' } }
-                : {}),
-              status: 'ACTIVE',
+      const targetLevels = getTargetCourseLevelsForEducation(educationLevel);
+      addAndCondition({
+        OR: [
+          {
+            eligibilities: {
+              some: {
+                educationLevel: { equals: educationLevel, mode: 'insensitive' },
+                ...(entryType
+                  ? { entryType: { equals: entryType, mode: 'insensitive' } }
+                  : {}),
+                status: 'ACTIVE',
+              },
             },
           },
-        },
-        {
-          eligibleLevels: {
-            has: educationLevel,
+          {
+            eligibleLevels: {
+              has: educationLevel,
+            },
           },
-        },
-      ];
-
-      if (where.OR) {
-        where.AND = [
-          { OR: where.OR },
-          { OR: levelConditions },
-        ];
-        delete where.OR;
-      } else {
-        where.OR = levelConditions;
-      }
+          ...(targetLevels && targetLevels.length > 0
+            ? [{ level: { in: targetLevels } }]
+            : []),
+        ],
+      });
     }
 
     if (stream && stream !== 'Not Applicable' && stream !== 'Other' && stream !== 'ALL_STREAMS') {
+      const eligibleCategories = getEligibleCategoriesForStream(stream, educationLevel);
       const streamCondition: Prisma.CourseWhereInput = {
         OR: [
           {
@@ -430,26 +431,16 @@ export class CoursesService {
           },
           {
             eligibleStreams: {
-              isEmpty: true,
-            },
-          },
-          {
-            eligibleStreams: {
               has: stream,
             },
           },
+          ...(eligibleCategories && eligibleCategories.length > 0
+            ? [{ category: { in: eligibleCategories } }]
+            : [{ eligibleStreams: { isEmpty: true } }]),
         ],
       };
 
-      if (where.AND) {
-        if (Array.isArray(where.AND)) {
-          where.AND.push(streamCondition);
-        } else {
-          where.AND = [where.AND, streamCondition];
-        }
-      } else {
-        where.AND = [streamCondition];
-      }
+      addAndCondition(streamCondition);
     }
 
     const ORDER_FIELDS: Record<string, Prisma.CourseOrderByWithRelationInput> =

@@ -23,6 +23,9 @@ import {
   analyzeCanonicalCourse,
   buildCourseSlug,
   findDuplicateCourseCandidates,
+  getEligibleCategoriesForStream,
+  getTargetCourseLevelsForEducation,
+  inferDefaultEligibilityTags,
   CourseMasterMatchCandidate,
 } from './course-canonical.util';
 import {
@@ -152,6 +155,14 @@ export class CourseMasterService {
       slug = `${analysis.slug}-${counter++}`;
     }
 
+    const resolvedCategory =
+      input.category && input.category !== 'OTHER' ? input.category : analysis.category;
+    const defaultTags = inferDefaultEligibilityTags(
+      analysis.level,
+      resolvedCategory,
+      analysis.stream,
+    );
+
     return tx.courseMaster.create({
       data: {
         name: analysis.canonicalName,
@@ -159,7 +170,7 @@ export class CourseMasterService {
         normalizedName: analysis.normalizedName,
         canonicalKey: analysis.canonicalKey,
         aliases: analysis.aliases,
-        category: input.category && input.category !== 'OTHER' ? input.category : analysis.category,
+        category: resolvedCategory,
         level: analysis.level,
         stream: analysis.stream,
         specialization: analysis.specialization,
@@ -175,9 +186,12 @@ export class CourseMasterService {
           ? input.entranceExam.split(',').map((s) => s.trim()).filter(Boolean)
           : [],
         syllabus: input.syllabus || [],
-        eligibleLevels: input.eligibleLevels || [],
+        eligibleLevels:
+          input.eligibleLevels && input.eligibleLevels.length > 0
+            ? input.eligibleLevels
+            : defaultTags.eligibleLevels,
         eligibleStreams: Array.from(
-          new Set([...(input.eligibleStreams || []), analysis.stream]),
+          new Set([...(input.eligibleStreams || []), ...defaultTags.eligibleStreams]),
         ),
         careerScope: input.careerScope,
         careerOverview: input.careerScope,
@@ -232,17 +246,37 @@ export class CourseMasterService {
     if (featured !== undefined) whereClause.featured = featured;
     if (level && level !== 'ALL') whereClause.level = level as CourseLevel;
     if (mode && mode !== 'ALL') whereClause.mode = mode as CourseMode;
-    if (stream) {
-      whereClause.OR = [
-        { stream: { equals: stream, mode: 'insensitive' } },
-        { eligibleStreams: { has: stream } },
-      ];
-    }
-    if (educationLevel) {
-      whereClause.eligibleLevels = { has: educationLevel };
-    }
 
     const andConditions: Prisma.CourseMasterWhereInput[] = [];
+
+    if (educationLevel) {
+      const targetLevels = getTargetCourseLevelsForEducation(educationLevel);
+      andConditions.push({
+        OR: [
+          { eligibleLevels: { has: educationLevel } },
+          ...(targetLevels && targetLevels.length > 0
+            ? [{ level: { in: targetLevels } }]
+            : [{ eligibleLevels: { isEmpty: true } }]),
+        ],
+      });
+    }
+
+    if (
+      stream &&
+      stream !== 'Not Applicable' &&
+      stream !== 'ALL_STREAMS'
+    ) {
+      const eligibleCategories = getEligibleCategoriesForStream(stream, educationLevel);
+      if (eligibleCategories && eligibleCategories.length > 0) {
+        andConditions.push({
+          OR: [
+            { stream: { equals: stream, mode: 'insensitive' } },
+            { eligibleStreams: { has: stream } },
+            { category: { in: eligibleCategories } },
+          ],
+        });
+      }
+    }
 
     if (category && category.toUpperCase() !== 'ALL') {
       const catFilter = this.buildMasterCategoryFilter(category);
