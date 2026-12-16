@@ -35,18 +35,43 @@ export default function BulkCollegeUploadModal({
   const [isImporting, setIsImporting] = useState(false);
   const [validationResult, setValidationResult] = useState<BulkValidationResponse | null>(null);
   const [importResult, setImportResult] = useState<BulkImportResponse | null>(null);
-  const [updateStrategy, setUpdateStrategy] = useState<"UPDATE_EXISTING" | "SKIP_EXISTING">("UPDATE_EXISTING");
+  const [updateStrategy, setUpdateStrategy] = useState<"UPDATE_EXISTING" | "SKIP_EXISTING">("SKIP_EXISTING");
   const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
+  const isSkippingDuplicates = updateStrategy === "SKIP_EXISTING";
+  const existingDuplicateList =
+    validationResult?.existingDuplicates && validationResult.existingDuplicates.length > 0
+      ? validationResult.existingDuplicates
+      : (validationResult?.previewRows || [])
+          .filter((r) => r.action === "UPDATE" || r.isExistingDuplicate)
+          .map((r) => ({
+            row: r.rowIndex,
+            collegeName: r.name,
+            city: r.city,
+            state: r.state,
+            existingCollegeId: r.sanitizedData?.existingId || "",
+            existingCollegeName: r.existingCollegeName || r.name,
+            message: `Already exists on website (${r.existingCollegeName || r.name}).`,
+          }));
+  const rowsReadyForUpload = validationResult
+    ? validationResult.previewRows.filter((r) =>
+        isSkippingDuplicates
+          ? r.action === "CREATE" && !r.isExistingDuplicate && r.sanitizedData
+          : r.action !== "INVALID" && r.sanitizedData
+      )
+    : [];
+  const uploadCount = rowsReadyForUpload.length;
+
   const handleReset = () => {
     setStep("UPLOAD");
     setSelectedFile(null);
     setValidationResult(null);
     setImportResult(null);
+    setUpdateStrategy("SKIP_EXISTING");
     setIsValidating(false);
     setIsImporting(false);
     setImportProgress(null);
@@ -105,13 +130,15 @@ export default function BulkCollegeUploadModal({
     if (!validationResult || !validationResult.previewRows.length) return;
     try {
       setIsImporting(true);
-      // Collect valid sanitized rows
-      const validRowsToImport = validationResult.previewRows
-        .filter((r) => r.action !== "INVALID" && r.sanitizedData)
-        .map((r) => r.sanitizedData);
+      // Exclude existing website duplicates when SKIP_EXISTING is active so only new colleges are uploaded
+      const validRowsToImport = rowsReadyForUpload.map((r) => r.sanitizedData);
 
       if (!validRowsToImport.length) {
-        alert("No valid rows available to import. Please review errors.");
+        alert(
+          isSkippingDuplicates && existingDuplicateList.length > 0
+            ? "No new colleges to upload — all matching colleges already exist on the website and were removed as duplicates."
+            : "No valid rows available to import. Please review errors."
+        );
         setIsImporting(false);
         return;
       }
@@ -351,20 +378,26 @@ export default function BulkCollegeUploadModal({
                   <div className="text-[11px] text-gray-400 font-semibold uppercase mt-0.5">Total Rows</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
-                  <div className="text-xl font-black text-[#4A7B5B]">{validationResult.validRows}</div>
-                  <div className="text-[11px] text-[#4A7B5B] font-semibold uppercase mt-0.5">Valid Rows</div>
+                  <div className="text-xl font-black text-[#4A7B5B]">{uploadCount}</div>
+                  <div className="text-[11px] text-[#4A7B5B] font-semibold uppercase mt-0.5">
+                    {isSkippingDuplicates ? "Ready to Upload" : "Valid Rows"}
+                  </div>
                 </div>
                 <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
                   <div className="text-xl font-black text-emerald-600">{validationResult.rowsToCreate}</div>
-                  <div className="text-[11px] text-emerald-700 font-semibold uppercase mt-0.5">To Create</div>
+                  <div className="text-[11px] text-emerald-700 font-semibold uppercase mt-0.5">New Colleges</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
-                  <div className="text-xl font-black text-blue-600">{validationResult.rowsToUpdate}</div>
+                  <div className="text-xl font-black text-blue-600">
+                    {isSkippingDuplicates ? 0 : validationResult.rowsToUpdate}
+                  </div>
                   <div className="text-[11px] text-blue-700 font-semibold uppercase mt-0.5">To Update</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
                   <div className="text-xl font-black text-amber-500">{validationResult.duplicateRows}</div>
-                  <div className="text-[11px] text-amber-700 font-semibold uppercase mt-0.5">Duplicates</div>
+                  <div className="text-[11px] text-amber-700 font-semibold uppercase mt-0.5">
+                    {isSkippingDuplicates ? "Duplicates (Removed)" : "Duplicates"}
+                  </div>
                 </div>
                 <div className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-sm text-center">
                   <div className="text-xl font-black text-rose-500">{validationResult.invalidRows}</div>
@@ -375,12 +408,24 @@ export default function BulkCollegeUploadModal({
               {/* Deduplication Strategy Selector */}
               <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-bold text-gray-800 block">Deduplication & Existing Records Strategy:</span>
+                  <span className="text-xs font-bold text-gray-800 block">Duplicate Handling Strategy:</span>
                   <p className="text-xs text-gray-500">
-                    Determines what happens when a matching college is detected by name/city or slug.
+                    {isSkippingDuplicates
+                      ? "Colleges already present on the website are marked as DUPLICATE and removed from upload automatically."
+                      : "Existing colleges detected on the website will be updated with spreadsheet data."}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setUpdateStrategy("SKIP_EXISTING")}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      updateStrategy === "SKIP_EXISTING"
+                        ? "bg-[#4A7B5B] text-white"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    Exclude Duplicates (Default)
+                  </button>
                   <button
                     onClick={() => setUpdateStrategy("UPDATE_EXISTING")}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -391,18 +436,44 @@ export default function BulkCollegeUploadModal({
                   >
                     Update Existing Records
                   </button>
-                  <button
-                    onClick={() => setUpdateStrategy("SKIP_EXISTING")}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      updateStrategy === "SKIP_EXISTING"
-                        ? "bg-[#4A7B5B] text-white"
-                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    }`}
-                  >
-                    Skip Duplicates
-                  </button>
                 </div>
               </div>
+
+              {/* Existing Website Duplicates Warning Box */}
+              {existingDuplicateList.length > 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                  <h4 className="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-1">
+                    <ShieldAlert className="w-4 h-4 text-amber-600" />
+                    Duplicate Colleges Already on Website ({existingDuplicateList.length})
+                    {isSkippingDuplicates && (
+                      <span className="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-amber-200/80 text-amber-900">
+                        Removed from Upload
+                      </span>
+                    )}
+                  </h4>
+                  <p className="text-[11px] text-amber-800 mb-2">
+                    {isSkippingDuplicates
+                      ? "The following colleges already exist on the Swayam Admission website. They have been marked as DUPLICATE and excluded from upload."
+                      : "The following colleges already exist on the website and will be updated."}
+                  </p>
+                  <div className="max-h-36 overflow-y-auto space-y-1 text-xs text-amber-900">
+                    {existingDuplicateList.slice(0, 100).map((dup, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <span className="font-bold shrink-0">Row {dup.row}:</span>
+                        <span>
+                          [DUPLICATE] {dup.collegeName} ({dup.city}, {dup.state}) — Already exists on website
+                          {isSkippingDuplicates ? " (Removed from upload)" : ""}
+                        </span>
+                      </div>
+                    ))}
+                    {existingDuplicateList.length > 100 && (
+                      <div className="text-xs italic text-amber-700">
+                        ...and {existingDuplicateList.length - 100} more duplicate colleges already on website.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Errors Accordion if any */}
               {validationResult.errors.length > 0 && (
@@ -452,20 +523,33 @@ export default function BulkCollegeUploadModal({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {validationResult.previewRows.slice(0, 50).map((row) => (
-                        <tr key={row.rowIndex} className="hover:bg-gray-50">
+                      {validationResult.previewRows.slice(0, 50).map((row) => {
+                        const isExistingDup = row.action === "UPDATE" || row.isExistingDuplicate;
+                        const displayAction =
+                          isExistingDup && isSkippingDuplicates ? "DUPLICATE" : row.action;
+                        return (
+                        <tr
+                          key={row.rowIndex}
+                          className={
+                            isExistingDup && isSkippingDuplicates
+                              ? "bg-amber-50/40 hover:bg-amber-50/70"
+                              : "hover:bg-gray-50"
+                          }
+                        >
                           <td className="py-2.5 px-3 font-semibold text-gray-400">{row.rowIndex}</td>
                           <td className="py-2.5 px-3">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                row.action === "CREATE"
+                                displayAction === "CREATE"
                                   ? "bg-emerald-100 text-emerald-800"
-                                  : row.action === "UPDATE"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : "bg-rose-100 text-rose-800"
+                                  : displayAction === "DUPLICATE"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : displayAction === "UPDATE"
+                                      ? "bg-blue-100 text-blue-800"
+                                      : "bg-rose-100 text-rose-800"
                               }`}
                             >
-                              {row.action}
+                              {displayAction}
                             </span>
                           </td>
                           <td className="py-2.5 px-3 font-semibold text-gray-800 max-w-[200px] truncate" title={row.name}>
@@ -525,12 +609,17 @@ export default function BulkCollegeUploadModal({
                               <span className="text-rose-600 font-semibold truncate block max-w-[150px]" title={row.errors.join(", ")}>
                                 {row.errors[0]}
                               </span>
+                            ) : isExistingDup && isSkippingDuplicates ? (
+                              <span className="text-amber-700 font-semibold">
+                                Already on website (Removed)
+                              </span>
                             ) : (
                               <span className="text-gray-600">{row.status}</span>
                             )}
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -659,7 +748,7 @@ export default function BulkCollegeUploadModal({
                 </button>
                 <button
                   onClick={handleConfirmImport}
-                  disabled={isImporting || validationResult?.validRows === 0}
+                  disabled={isImporting || uploadCount === 0}
                   className="px-6 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2 transition-all disabled:opacity-50"
                   style={{ background: "#4A7B5B" }}
                 >
@@ -670,9 +759,13 @@ export default function BulkCollegeUploadModal({
                         ? `Importing ${importProgress.processed} / ${importProgress.total} Colleges...`
                         : "Importing Colleges..."}
                     </>
+                  ) : isSkippingDuplicates ? (
+                    <>
+                      Confirm & Upload ({uploadCount} New Colleges)
+                    </>
                   ) : (
                     <>
-                      Confirm & Start Import ({validationResult?.validRows} Colleges)
+                      Confirm & Start Import ({uploadCount} Colleges)
                     </>
                   )}
                 </button>

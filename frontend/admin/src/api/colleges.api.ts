@@ -374,9 +374,21 @@ export interface CollegePortalMetricsResponse {
   };
 }
 
+export interface BulkValidationDuplicateItem {
+  row: number;
+  collegeName: string;
+  city: string;
+  state: string;
+  existingCollegeId: string;
+  existingCollegeName: string;
+  message: string;
+}
+
 export interface BulkValidationPreviewRow {
   rowIndex: number;
   action: 'CREATE' | 'UPDATE' | 'INVALID';
+  isExistingDuplicate?: boolean;
+  existingCollegeName?: string;
   name: string;
   city: string;
   state: string;
@@ -410,6 +422,7 @@ export interface BulkValidationResponse {
     field: string;
     message: string;
   }>;
+  existingDuplicates?: BulkValidationDuplicateItem[];
   previewRows: BulkValidationPreviewRow[];
 }
 

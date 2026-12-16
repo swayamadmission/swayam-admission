@@ -18,6 +18,16 @@ export interface BulkValidationRowError {
   message: string;
 }
 
+export interface BulkValidationDuplicateItem {
+  row: number;
+  collegeName: string;
+  city: string;
+  state: string;
+  existingCollegeId: string;
+  existingCollegeName: string;
+  message: string;
+}
+
 export interface BulkValidationResult {
   totalRows: number;
   validRows: number;
@@ -26,9 +36,12 @@ export interface BulkValidationResult {
   rowsToCreate: number;
   rowsToUpdate: number;
   errors: BulkValidationRowError[];
+  existingDuplicates: BulkValidationDuplicateItem[];
   previewRows: Array<{
     rowIndex: number;
     action: 'CREATE' | 'UPDATE' | 'INVALID';
+    isExistingDuplicate?: boolean;
+    existingCollegeName?: string;
     name: string;
     city: string;
     state: string;
@@ -1702,14 +1715,28 @@ export class CollegesBulkService {
 
     const slugMap = new Map<string, (typeof existingColleges)[0]>();
     const nameCityMap = new Map<string, (typeof existingColleges)[0]>();
+    const alphaNameCityMap = new Map<string, (typeof existingColleges)[0]>();
+    const alphaNameDistrictMap = new Map<string, (typeof existingColleges)[0]>();
+
+    const toAlpha = (v?: string | null) =>
+      (v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
     for (const c of existingColleges) {
       slugMap.set(c.slug.toLowerCase(), c);
       const nameCityKey = `${c.name.trim().toLowerCase()}|${c.city.trim().toLowerCase()}`;
       nameCityMap.set(nameCityKey, c);
+      const alphaName = toAlpha(c.name);
+      const alphaCity = toAlpha(c.city);
+      if (alphaName && alphaCity) {
+        alphaNameCityMap.set(`${alphaName}|${alphaCity}`, c);
+      }
+      if (alphaName && c.districtId) {
+        alphaNameDistrictMap.set(`${alphaName}|${c.districtId}`, c);
+      }
     }
 
     const errors: BulkValidationRowError[] = [];
+    const existingDuplicates: BulkValidationDuplicateItem[] = [];
     const previewRows: BulkValidationResult['previewRows'] = [];
     let invalidRows = 0;
     let duplicateRows = 0;
@@ -2024,8 +2051,17 @@ export class CollegesBulkService {
 
       // Check database duplicate / existing match
       const candidateSlug = this.generateSlug(collegeName, city);
+      const alphaCollege = toAlpha(collegeName);
+      const alphaCityInput = toAlpha(city);
       const existingMatch =
-        nameCityMap.get(batchKey) || slugMap.get(candidateSlug.toLowerCase());
+        nameCityMap.get(batchKey) ||
+        slugMap.get(candidateSlug.toLowerCase()) ||
+        (alphaCollege && alphaCityInput
+          ? alphaNameCityMap.get(`${alphaCollege}|${alphaCityInput}`)
+          : undefined) ||
+        (alphaCollege && matchedDistrict?.id
+          ? alphaNameDistrictMap.get(`${alphaCollege}|${matchedDistrict.id}`)
+          : undefined);
 
       const isInvalid = rowErrors.length > 0;
       let action: 'CREATE' | 'UPDATE' | 'INVALID' = 'CREATE';
@@ -2037,6 +2073,15 @@ export class CollegesBulkService {
         rowsToUpdate++;
         duplicateRows++;
         action = 'UPDATE';
+        existingDuplicates.push({
+          row: rowIndex,
+          collegeName,
+          city,
+          state: matchedState?.name || state,
+          existingCollegeId: existingMatch.id,
+          existingCollegeName: existingMatch.name,
+          message: `Already exists on website (${existingMatch.name}, ${existingMatch.city}).`,
+        });
       } else {
         rowsToCreate++;
         action = 'CREATE';
@@ -2056,6 +2101,8 @@ export class CollegesBulkService {
       previewRows.push({
         rowIndex,
         action,
+        isExistingDuplicate: Boolean(existingMatch),
+        existingCollegeName: existingMatch?.name,
         name: collegeName || '(Empty Name)',
         city: city || '(Empty City)',
         state: state || '(Empty State)',
@@ -2090,6 +2137,7 @@ export class CollegesBulkService {
       rowsToCreate,
       rowsToUpdate,
       errors,
+      existingDuplicates,
       previewRows,
     };
   }
@@ -2099,7 +2147,7 @@ export class CollegesBulkService {
    */
   async executeImport(
     validatedRows: any[],
-    strategy: 'UPDATE_EXISTING' | 'SKIP_EXISTING' = 'UPDATE_EXISTING',
+    strategy: 'UPDATE_EXISTING' | 'SKIP_EXISTING' = 'SKIP_EXISTING',
     adminId: string,
   ): Promise<BulkImportSummaryResult> {
     if (!Array.isArray(validatedRows) || validatedRows.length === 0) {
@@ -2190,15 +2238,22 @@ export class CollegesBulkService {
             });
           } else {
             const candidateSlug = row.slug || this.generateSlug(row.name, row.city);
+            const orConditions: any[] = [
+              { slug: candidateSlug },
+              {
+                name: { equals: row.name, mode: 'insensitive' },
+                city: { equals: row.city, mode: 'insensitive' },
+              },
+            ];
+            if (row.districtId) {
+              orConditions.push({
+                name: { equals: row.name, mode: 'insensitive' },
+                districtId: row.districtId,
+              });
+            }
             existingCollege = await this.prisma.college.findFirst({
               where: {
-                OR: [
-                  { slug: candidateSlug },
-                  {
-                    name: { equals: row.name, mode: 'insensitive' },
-                    city: { equals: row.city, mode: 'insensitive' },
-                  },
-                ],
+                OR: orConditions,
               },
               select: { id: true, name: true, slug: true },
             });

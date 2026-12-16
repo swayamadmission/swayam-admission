@@ -163,4 +163,86 @@ describe('CollegesBulkService Geography & District/City Resolution', () => {
     expect(result.errors.some((e) => e.field === 'district')).toBe(true);
     expect(result.errors.some((e) => e.field === 'state')).toBe(true);
   });
+
+  it('flags colleges already on the website in existingDuplicates and marks preview rows', async () => {
+    prisma.college.findMany.mockResolvedValue([
+      {
+        id: 'col-1',
+        name: "St. Xavier's College",
+        slug: 'st-xaviers-college-patna',
+        city: 'Patna',
+        state: 'Bihar',
+        stateId: 'state-br',
+        districtId: 'dist-pat',
+      },
+      {
+        id: 'col-2',
+        name: 'Champaran Engineering Institute',
+        slug: 'champaran-engineering-institute-bettiah',
+        city: 'Bettiah',
+        state: 'Bihar',
+        stateId: 'state-br',
+        districtId: 'dist-wc',
+      },
+    ]);
+
+    const result = await service.validateRows([
+      {
+        'College Name *': 'St Xaviers College',
+        'City *': 'Patna',
+        'State *': 'Bihar',
+      },
+      {
+        'College Name *': 'Champaran Engineering Institute',
+        'City *': 'Bagaha',
+        'District (Optional)': 'Pashchim Champaran',
+        'State *': 'Bihar',
+      },
+      {
+        'College Name *': 'Brand New Medical College',
+        'City *': 'Patna',
+        'State *': 'Bihar',
+      },
+    ]);
+
+    expect(result.rowsToUpdate).toBe(2);
+    expect(result.rowsToCreate).toBe(1);
+    expect(result.existingDuplicates).toHaveLength(2);
+    expect(result.previewRows[0].isExistingDuplicate).toBe(true);
+    expect(result.previewRows[1].isExistingDuplicate).toBe(true);
+    expect(result.previewRows[2].isExistingDuplicate).toBe(false);
+    expect(result.previewRows[2].action).toBe('CREATE');
+  });
+
+  it('skips existing website colleges by default during executeImport (SKIP_EXISTING)', async () => {
+    prisma.college.findUnique = jest.fn().mockResolvedValue({
+      id: 'col-1',
+      name: 'Patna Science College',
+      slug: 'patna-science-college-patna',
+    });
+    prisma.college.update = jest.fn();
+    prisma.college.create = jest.fn();
+
+    const summary = await service.executeImport(
+      [
+        {
+          rowIndex: 2,
+          name: 'Patna Science College',
+          city: 'Patna',
+          state: 'Bihar',
+          existingId: 'col-1',
+          slug: 'patna-science-college-patna',
+        },
+      ],
+      undefined,
+      'admin-1',
+    );
+
+    expect(summary.skipped).toBe(1);
+    expect(summary.duplicateRecords).toBe(1);
+    expect(summary.successfullyUpdated).toBe(0);
+    expect(summary.successfullyCreated).toBe(0);
+    expect(prisma.college.update).not.toHaveBeenCalled();
+    expect(prisma.college.create).not.toHaveBeenCalled();
+  });
 });

@@ -131,7 +131,7 @@ export class CollegesController {
     @Body() dto: { rows: any[]; updateStrategy?: 'UPDATE_EXISTING' | 'SKIP_EXISTING' },
     @CurrentUser() user: IUser,
   ) {
-    const strategy = dto.updateStrategy || 'UPDATE_EXISTING';
+    const strategy = dto.updateStrategy || 'SKIP_EXISTING';
     const result = await this.collegesBulkService.executeImport(dto.rows, strategy, user.id);
     return { success: true, data: result };
   }
