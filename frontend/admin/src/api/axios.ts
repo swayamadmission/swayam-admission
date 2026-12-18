@@ -6,6 +6,10 @@ import {
   saveAdminSession,
 } from "../utils/adminSession";
 
+const isVercelHost =
+  typeof window !== "undefined" &&
+  window.location.hostname.toLowerCase().endsWith(".vercel.app");
+
 const API_URL =
   (import.meta as any).env?.VITE_API_URL ||
   (typeof window !== "undefined" &&
@@ -13,7 +17,14 @@ const API_URL =
     (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"))
     ? "https://swayam-admission.onrender.com"
     : "http://localhost:3000");
-const BASE_URL = API_URL.endsWith("/v1") ? API_URL : `${API_URL}/v1`;
+
+// On Vercel deployments, route through same-origin /v1 proxy rewrite in vercel.json
+// to avoid CORS errors during Render cold-start 502/503 responses.
+const BASE_URL = isVercelHost
+  ? "/v1"
+  : API_URL.endsWith("/v1")
+    ? API_URL
+    : `${API_URL}/v1`;
 
 export interface ApiErrorPayload {
   errorType: "TIMEOUT" | "NETWORK_ERROR" | "AUTH_ERROR" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_ERROR" | "SERVER_ERROR" | "UNKNOWN";
@@ -27,7 +38,7 @@ export function clearAuthSession() {
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 30000, // 30s timeout allows cold start headroom while background jobs remain non-blocking
+  timeout: 45000, // 45s timeout allows Render + Neon cold start headroom
   headers: {
     "Content-Type": "application/json",
   },
@@ -64,10 +75,29 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Handle responses and errors with safe refresh token rotation & concurrency handling
+// Handle responses and errors with cold-start retry + safe refresh token rotation
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<any>) => {
+  async (error: AxiosError<any>) => {
+    const config = error.config as any;
+    const statusCode = error.response?.status;
+    const isTransientWakeError =
+      (!error.response && (error.code === "ERR_NETWORK" || error.code === "ECONNABORTED")) ||
+      statusCode === 502 ||
+      statusCode === 503 ||
+      statusCode === 504;
+
+    if (
+      config &&
+      isTransientWakeError &&
+      !config.url?.includes("/health") &&
+      (config._wakeRetryCount ?? 0) < 2
+    ) {
+      config._wakeRetryCount = (config._wakeRetryCount ?? 0) + 1;
+      await new Promise((r) => setTimeout(r, 2500 * config._wakeRetryCount));
+      return api(config);
+    }
+
     let errorType: ApiErrorPayload["errorType"] = "UNKNOWN";
     let userMessage = "An unexpected error occurred. Please try again.";
 
@@ -212,7 +242,10 @@ api.interceptors.response.use(
         case 503:
         case 504:
           errorType = "SERVER_ERROR";
-          userMessage = "Authentication service encountered an internal error. Please retry shortly.";
+          userMessage =
+            status === 503
+              ? "Authentication server is starting up or temporarily unavailable (503). Please wait a few seconds and try again."
+              : "Authentication service encountered an internal error. Please retry shortly.";
           break;
 
         default:

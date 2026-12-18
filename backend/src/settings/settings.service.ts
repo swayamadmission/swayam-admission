@@ -21,8 +21,10 @@ export class SettingsService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.seedDefaults();
+  onModuleInit() {
+    setTimeout(() => {
+      void this.seedDefaults().catch(() => {});
+    }, 150);
   }
 
   /**

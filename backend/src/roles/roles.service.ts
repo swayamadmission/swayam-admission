@@ -143,8 +143,10 @@ export class RolesService implements OnModuleInit {
     return permissionsMap;
   }
 
-  async onModuleInit() {
-    await this.seedPermissionsAndDefaultRoles();
+  onModuleInit() {
+    setTimeout(() => {
+      void this.seedPermissionsAndDefaultRoles().catch(() => {});
+    }, 100);
   }
 
   /**

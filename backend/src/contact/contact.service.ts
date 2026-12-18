@@ -32,9 +32,13 @@ export class ContactService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.seedDefaultDepartmentContacts();
-    await this.seedDefaultContactPageSettings();
+  onModuleInit() {
+    setTimeout(() => {
+      void Promise.all([
+        this.seedDefaultDepartmentContacts(),
+        this.seedDefaultContactPageSettings(),
+      ]).catch(() => {});
+    }, 200);
   }
 
   /**

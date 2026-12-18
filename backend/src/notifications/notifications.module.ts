@@ -66,12 +66,9 @@ import { SettingsModule } from '../settings/settings.module';
 export class NotificationsModule implements OnModuleInit {
   constructor(private readonly templateEngine: TemplateEngineService) {}
 
-  async onModuleInit() {
-    // Seed default system notification templates
-    try {
-      await this.templateEngine.seedDefaultTemplates();
-    } catch {
-      // safe fallback if db not connected during initialization
-    }
+  onModuleInit() {
+    setTimeout(() => {
+      void this.templateEngine.seedDefaultTemplates().catch(() => {});
+    }, 250);
   }
 }

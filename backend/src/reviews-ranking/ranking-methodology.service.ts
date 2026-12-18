@@ -162,8 +162,10 @@ export class RankingMethodologyService implements OnModuleInit {
     private readonly auditService: AuditService,
   ) {}
 
-  async onModuleInit() {
-    await this.ensureDefaultMethodology();
+  onModuleInit() {
+    setTimeout(() => {
+      void this.ensureDefaultMethodology().catch(() => {});
+    }, 250);
   }
 
   /**

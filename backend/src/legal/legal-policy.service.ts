@@ -27,8 +27,10 @@ export class LegalPolicyService implements OnModuleInit {
     private readonly auditService: AuditService,
   ) {}
 
-  async onModuleInit() {
-    await this.seedDefaultsIfEmpty();
+  onModuleInit() {
+    setTimeout(() => {
+      void this.seedDefaultsIfEmpty().catch(() => {});
+    }, 200);
   }
 
   /**

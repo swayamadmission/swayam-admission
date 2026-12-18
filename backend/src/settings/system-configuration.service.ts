@@ -736,8 +736,10 @@ export class SystemConfigurationService implements OnModuleInit {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async onModuleInit() {
-    await this.seedCanonicalSettings();
+  onModuleInit() {
+    setTimeout(() => {
+      void this.seedCanonicalSettings().catch(() => {});
+    }, 150);
   }
 
   /**

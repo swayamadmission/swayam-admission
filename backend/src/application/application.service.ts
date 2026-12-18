@@ -94,21 +94,20 @@ export class ApplicationService implements OnModuleInit {
       paymentGatewayService || new PaymentGatewayService();
   }
 
-  async onModuleInit() {
-    try {
-      // Auto-heal any legacy draft applications that were mistakenly marked with COMPLETED paymentStatus
-      await this.prisma.application.updateMany({
-        where: {
-          status: { in: ['DRAFT', 'NEW', 'READY_TO_SUBMIT'] },
-          paymentStatus: PaymentStatus.COMPLETED,
-        },
-        data: {
-          paymentStatus: PaymentStatus.PENDING,
-        },
-      });
-    } catch {
-      // ignore in environments where tables may be initializing
-    }
+  onModuleInit() {
+    setTimeout(() => {
+      void this.prisma.application
+        .updateMany({
+          where: {
+            status: { in: ['DRAFT', 'NEW', 'READY_TO_SUBMIT'] },
+            paymentStatus: PaymentStatus.COMPLETED,
+          },
+          data: {
+            paymentStatus: PaymentStatus.PENDING,
+          },
+        })
+        .catch(() => {});
+    }, 250);
   }
 
   private async generateApplicationId(): Promise<string> {

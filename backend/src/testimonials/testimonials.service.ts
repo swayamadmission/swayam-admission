@@ -9,7 +9,13 @@ import { Prisma } from '@prisma/client';
 export class TestimonialsService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
-  async onModuleInit() {
+  onModuleInit() {
+    setTimeout(() => {
+      void this.seedTestimonialsIfEmpty().catch(() => {});
+    }, 300);
+  }
+
+  private async seedTestimonialsIfEmpty() {
     try {
       const count = await this.prisma.testimonial.count();
       if (count === 0) {

@@ -18,6 +18,7 @@ import {
   AlertCircle,
   KeyRound,
 } from "lucide-react";
+import api from "../../api/axios";
 import { authApi, type LoginPayload, type AuthUser } from "../../api/auth.api";
 import { saveAdminSession } from "../../utils/adminSession";
 import { staffOnboardingApi } from "../../api/staff-onboarding.api";
@@ -166,6 +167,8 @@ export default function LoginPage({
   };
 
   useEffect(() => {
+    // Pre-warm backend server when admin login page loads so Render/Neon wake before submit
+    api.get("/health/liveness").catch(() => {});
     fetchAllowedRoles();
     fetchStates();
   }, []);
@@ -485,7 +488,11 @@ export default function LoginPage({
         domain: targetDomain,
       });
     } catch (err: any) {
-      const serverMsg = err.response?.data?.message || err.message || "Invalid credentials.";
+      const serverMsg =
+        err?.apiError?.userMessage ||
+        err.response?.data?.message ||
+        err.message ||
+        "Invalid credentials.";
       setLocalError(serverMsg);
     }
   };
