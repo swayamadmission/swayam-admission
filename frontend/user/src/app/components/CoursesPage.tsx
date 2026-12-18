@@ -114,7 +114,7 @@ export default function CoursesPage() {
   if (feeRange !== "All Fees") queryParams.feeRange = feeRange;
   if (duration !== "All Duration") queryParams.duration = duration;
 
-  const { data: coursesRes, isLoading } = useQuery({
+  const { data: coursesRes, isLoading, isError, refetch } = useQuery({
     queryKey: ["courses", queryParams],
     queryFn: () => coursesApi.findAll(queryParams),
   });
@@ -402,7 +402,26 @@ export default function CoursesPage() {
           </div>
         )}
 
-        {!isLoading && filtered.length === 0 && (
+        {!isLoading && isError && filtered.length === 0 && (
+          <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 p-8">
+            <BookOpen size={40} className="text-[#4A7B5B]/60 mx-auto mb-3" />
+            <p className="text-base font-semibold text-gray-800 mb-1">
+              Courses could not be loaded right now
+            </p>
+            <p className="text-sm text-gray-500 mb-5">
+              Our server may be waking up or experiencing a temporary connection delay.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="px-5 py-2.5 rounded-xl bg-[#4A7B5B] text-white text-sm font-semibold hover:bg-[#3d684c] transition-colors"
+            >
+              Retry Loading Courses
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !isError && filtered.length === 0 && (
           <div className="text-center py-20">
             <BookOpen size={40} className="text-gray-300 mx-auto mb-3" />
             <p style={{ fontSize: "16px", color: "#94a3b8" }}>No courses found. Try adjusting your filters.</p>

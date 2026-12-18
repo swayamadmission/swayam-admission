@@ -16,9 +16,10 @@ const queryClient = new QueryClient({
         if (status && status >= 400 && status < 500) {
           return false;
         }
-        // Retry at most 1 time for transient network/server errors
-        return failureCount < 1;
+        // Retry up to 3 times for transient network/5xx cold-start errors
+        return failureCount < 3;
       },
+      retryDelay: (attemptIndex) => Math.min(1500 * 2 ** attemptIndex, 8000),
       staleTime: 3 * 60 * 1000, // 3 minutes
     },
   },

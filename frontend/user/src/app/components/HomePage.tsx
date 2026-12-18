@@ -273,19 +273,34 @@ export default function HomePage() {
   const aiCounselorBanner: BannerItem | undefined = aiCounselorBannersRes?.data?.[0];
 
   // 1. Popular / Featured Courses Query (Published + Featured)
-  const { data: coursesRes, isLoading: isLoadingCourses } = useQuery({
+  const {
+    data: coursesRes,
+    isLoading: isLoadingCourses,
+    isError: isErrorCourses,
+    refetch: refetchCourses,
+  } = useQuery({
     queryKey: ["homeFeaturedCourses"],
     queryFn: () => coursesApi.findAll({ limit: 9, featured: true, status: "PUBLISHED" }),
   });
 
   // 2. States Query
-  const { data: statesRes, isLoading: isLoadingStates } = useQuery({
+  const {
+    data: statesRes,
+    isLoading: isLoadingStates,
+    isError: isErrorStates,
+    refetch: refetchStates,
+  } = useQuery({
     queryKey: ["homeStates"],
     queryFn: () => geographyApi.getStates(),
   });
 
   // 3. Popular Colleges Query (Published + Featured only)
-  const { data: collegesRes, isLoading: isLoadingColleges } = useQuery({
+  const {
+    data: collegesRes,
+    isLoading: isLoadingColleges,
+    isError: isErrorColleges,
+    refetch: refetchColleges,
+  } = useQuery({
     queryKey: ["homePopularColleges"],
     queryFn: () => collegesApi.findAll({ limit: 6, featured: true, status: "PUBLISHED" }), 
   });
@@ -706,6 +721,18 @@ export default function HomePage() {
                 );
               })}
             </div>
+          ) : isErrorCourses ? (
+            <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
+              <p className="text-sm font-semibold text-gray-800 mb-1">Unable to load featured courses right now</p>
+              <p className="text-xs text-gray-500 mb-4">Our server may be waking up. Tap Retry to load courses.</p>
+              <button
+                type="button"
+                onClick={() => refetchCourses()}
+                className="px-4 py-2 rounded-xl bg-[#4A7B5B] text-white text-xs font-semibold hover:bg-[#3d684c]"
+              >
+                Retry Loading Courses
+              </button>
+            </div>
           ) : (
             <SectionEmptyState
               title="No Featured Courses Spotlighted"
@@ -759,6 +786,18 @@ export default function HomePage() {
                   </div>
                 </Link>
               ))}
+            </div>
+          ) : isErrorStates ? (
+            <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
+              <p className="text-sm font-semibold text-gray-800 mb-1">Unable to load states right now</p>
+              <p className="text-xs text-gray-500 mb-4">Tap Retry to fetch state directory.</p>
+              <button
+                type="button"
+                onClick={() => refetchStates()}
+                className="px-4 py-2 rounded-xl bg-[#4A7B5B] text-white text-xs font-semibold hover:bg-[#3d684c]"
+              >
+                Retry Loading States
+              </button>
             </div>
           ) : (
             <SectionEmptyState
@@ -950,6 +989,18 @@ export default function HomePage() {
                   </Link>
                 );
               })}
+            </div>
+          ) : isErrorColleges ? (
+            <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
+              <p className="text-sm font-semibold text-gray-800 mb-1">Unable to load popular colleges right now</p>
+              <p className="text-xs text-gray-500 mb-4">Our server may be waking up. Tap Retry to load colleges.</p>
+              <button
+                type="button"
+                onClick={() => refetchColleges()}
+                className="px-4 py-2 rounded-xl bg-[#4A7B5B] text-white text-xs font-semibold hover:bg-[#3d684c]"
+              >
+                Retry Loading Colleges
+              </button>
             </div>
           ) : (
             <SectionEmptyState

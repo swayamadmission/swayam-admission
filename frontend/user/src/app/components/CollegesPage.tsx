@@ -82,7 +82,7 @@ export default function CollegesPage() {
   if (budgetMax !== "") queryParams.budgetMax = Number(budgetMax);
   if (courseMasterIdParam) queryParams.courseMasterId = courseMasterIdParam;
 
-  const { data: collegesRes, isLoading } = useQuery({
+  const { data: collegesRes, isLoading, isError, refetch } = useQuery({
     queryKey: ["colleges", queryParams],
     queryFn: () => collegesApi.findAll(queryParams),
   });
@@ -588,7 +588,26 @@ export default function CollegesPage() {
         </div>
         ) : null}
 
-        {!isLoading && filtered.length === 0 && (
+        {!isLoading && isError && filtered.length === 0 && (
+          <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 p-8">
+            <GraduationCap size={44} className="text-[#4A7B5B]/60 mx-auto mb-3" />
+            <p className="text-base font-semibold text-gray-800 mb-1">
+              Colleges could not be loaded right now
+            </p>
+            <p className="text-sm text-gray-500 mb-5">
+              Our server may be waking up or experiencing a temporary connection delay.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="px-5 py-2.5 rounded-xl bg-[#4A7B5B] text-white text-sm font-semibold hover:bg-[#3d684c] transition-colors"
+            >
+              Retry Loading Colleges
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !isError && filtered.length === 0 && (
           <div className="text-center py-20">
             <GraduationCap size={44} className="text-gray-300 mx-auto mb-3"/>
             <p style={{fontSize:"16px",color:"#94a3b8"}}>No colleges found. Try adjusting your search or filters.</p>
