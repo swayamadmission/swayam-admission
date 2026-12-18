@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCourseDto, UpdateCourseDto } from './course.dto';
 import { CourseMasterService } from './course-master.service';
 import {
+  analyzeCanonicalCourse,
   getEligibleCategoriesForStream,
   getPdfDepartmentsForCourse,
   getStreamFilterAliases,
@@ -497,12 +498,23 @@ export class CoursesService {
       this.prisma.course.count({ where }),
     ]);
 
+    let deduplicated = data;
+    if (collegeId) {
+      const seenOfferingKeys = new Set<string>();
+      deduplicated = data.filter((c) => {
+        const key = `${c.collegeId}::${c.courseMasterId || analyzeCanonicalCourse({ name: c.name }).canonicalKey}::${(c.campus || '').trim().toLowerCase()}`;
+        if (seenOfferingKeys.has(key)) return false;
+        seenOfferingKeys.add(key);
+        return true;
+      });
+    }
+
     return {
-      data,
-      total,
+      data: deduplicated,
+      total: collegeId ? deduplicated.length : total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.ceil((collegeId ? deduplicated.length : total) / limit),
     };
   }
 
@@ -798,9 +810,32 @@ export class CoursesService {
         eligibleLevels,
         eligibleStreams,
         careerScope: dto.careerScope,
+        enrichMissingFields: false,
         publishMaster: (dto.status ?? CollegeStatus.DRAFT) === CollegeStatus.PUBLISHED,
         allowNewMasterCreation: dto.allowNewMasterCreation ?? true,
       });
+
+      const incomingCampus = (dto.campus || '').trim().toLowerCase();
+      const existingInCollege = await tx.course.findMany({
+        where: {
+          collegeId: dto.collegeId,
+          status: { not: CollegeStatus.ARCHIVED },
+          OR: [
+            { courseMasterId: master.id },
+            { name: { equals: dto.name.trim(), mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true, name: true, campus: true },
+      });
+      const duplicateCourse = existingInCollege.find((c) => {
+        const existingCampus = (c.campus || '').trim().toLowerCase();
+        return existingCampus === incomingCampus || !existingCampus || !incomingCampus;
+      });
+      if (duplicateCourse) {
+        throw new ConflictException(
+          `Course "${duplicateCourse.name}" already exists in this college. Each course can only be listed once per college.`,
+        );
+      }
 
       return tx.course.create({
         data: {
@@ -837,9 +872,48 @@ export class CoursesService {
           programmeType: dto.programmeType,
           brochureUrl: dto.brochureUrl,
           introVideoUrl: dto.introVideoUrl,
+          degreeType: dto.degreeType,
+          stream: dto.stream,
+          language: dto.language,
+          accreditations: dto.accreditations ?? [],
+          rankingHighlights: dto.rankingHighlights ?? [],
           highlights: dto.highlights,
+          minimumMarks: dto.minimumMarks,
+          requiredSubjects: dto.requiredSubjects ?? [],
+          examAuthority: dto.examAuthority,
+          admissionRoute: dto.admissionRoute,
+          applicationProcess: dto.applicationProcess,
+          counsellingProcess: dto.counsellingProcess,
+          documentChecklist: dto.documentChecklist ?? [],
+          importantDates: dto.importantDates ?? [],
+          admissionStages: dto.admissionStages ?? [],
+          courseStructure: dto.courseStructure,
+          semesterDetails: dto.semesterDetails ?? [],
+          electivesOffered: dto.electivesOffered ?? [],
+          studyAbroadOptions: dto.studyAbroadOptions,
+          peos: dto.peos ?? [],
+          programOutcomes: dto.programOutcomes ?? [],
+          programSpecificOutcomes: dto.programSpecificOutcomes ?? [],
+          practicalTraining: dto.practicalTraining,
+          internshipInfo: dto.internshipInfo,
+          technicalSkills: dto.technicalSkills ?? [],
+          professionalSkills: dto.professionalSkills ?? [],
+          certifications: dto.certifications ?? [],
+          careerProspects: dto.careerProspects,
+          industries: dto.industries ?? [],
+          governmentOpportunities: dto.governmentOpportunities ?? [],
+          privateOpportunities: dto.privateOpportunities ?? [],
+          entrepreneurshipOptions: dto.entrepreneurshipOptions ?? [],
+          higherEducationPaths: dto.higherEducationPaths ?? [],
           scholarshipSlabs: dto.scholarshipSlabs,
           placementHighlights: dto.placementHighlights,
+          researchHighlights: dto.researchHighlights,
+          registrationFeeNote: dto.registrationFeeNote,
+          examFeeNote: dto.examFeeNote,
+          hostelCostNote: dto.hostelCostNote,
+          feeBreakdown: dto.feeBreakdown,
+          educationLoanInfo: dto.educationLoanInfo,
+          faqs: dto.faqs ?? [],
           ...(eligibleLevels.length > 0
             ? {
                 eligibilities: {
@@ -957,6 +1031,77 @@ export class CoursesService {
       updateData.scholarshipSlabs = dto.scholarshipSlabs;
     if (dto.placementHighlights !== undefined)
       updateData.placementHighlights = dto.placementHighlights;
+    if (dto.degreeType !== undefined) updateData.degreeType = dto.degreeType;
+    if (dto.stream !== undefined) updateData.stream = dto.stream;
+    if (dto.language !== undefined) updateData.language = dto.language;
+    if (dto.accreditations !== undefined)
+      updateData.accreditations = dto.accreditations;
+    if (dto.rankingHighlights !== undefined)
+      updateData.rankingHighlights = dto.rankingHighlights;
+    if (dto.minimumMarks !== undefined)
+      updateData.minimumMarks = dto.minimumMarks;
+    if (dto.requiredSubjects !== undefined)
+      updateData.requiredSubjects = dto.requiredSubjects;
+    if (dto.examAuthority !== undefined)
+      updateData.examAuthority = dto.examAuthority;
+    if (dto.admissionRoute !== undefined)
+      updateData.admissionRoute = dto.admissionRoute;
+    if (dto.applicationProcess !== undefined)
+      updateData.applicationProcess = dto.applicationProcess;
+    if (dto.counsellingProcess !== undefined)
+      updateData.counsellingProcess = dto.counsellingProcess;
+    if (dto.documentChecklist !== undefined)
+      updateData.documentChecklist = dto.documentChecklist;
+    if (dto.importantDates !== undefined)
+      updateData.importantDates = dto.importantDates;
+    if (dto.admissionStages !== undefined)
+      updateData.admissionStages = dto.admissionStages;
+    if (dto.courseStructure !== undefined)
+      updateData.courseStructure = dto.courseStructure;
+    if (dto.semesterDetails !== undefined)
+      updateData.semesterDetails = dto.semesterDetails;
+    if (dto.electivesOffered !== undefined)
+      updateData.electivesOffered = dto.electivesOffered;
+    if (dto.studyAbroadOptions !== undefined)
+      updateData.studyAbroadOptions = dto.studyAbroadOptions;
+    if (dto.peos !== undefined) updateData.peos = dto.peos;
+    if (dto.programOutcomes !== undefined)
+      updateData.programOutcomes = dto.programOutcomes;
+    if (dto.programSpecificOutcomes !== undefined)
+      updateData.programSpecificOutcomes = dto.programSpecificOutcomes;
+    if (dto.practicalTraining !== undefined)
+      updateData.practicalTraining = dto.practicalTraining;
+    if (dto.internshipInfo !== undefined)
+      updateData.internshipInfo = dto.internshipInfo;
+    if (dto.technicalSkills !== undefined)
+      updateData.technicalSkills = dto.technicalSkills;
+    if (dto.professionalSkills !== undefined)
+      updateData.professionalSkills = dto.professionalSkills;
+    if (dto.certifications !== undefined)
+      updateData.certifications = dto.certifications;
+    if (dto.careerProspects !== undefined)
+      updateData.careerProspects = dto.careerProspects;
+    if (dto.industries !== undefined) updateData.industries = dto.industries;
+    if (dto.governmentOpportunities !== undefined)
+      updateData.governmentOpportunities = dto.governmentOpportunities;
+    if (dto.privateOpportunities !== undefined)
+      updateData.privateOpportunities = dto.privateOpportunities;
+    if (dto.entrepreneurshipOptions !== undefined)
+      updateData.entrepreneurshipOptions = dto.entrepreneurshipOptions;
+    if (dto.higherEducationPaths !== undefined)
+      updateData.higherEducationPaths = dto.higherEducationPaths;
+    if (dto.researchHighlights !== undefined)
+      updateData.researchHighlights = dto.researchHighlights;
+    if (dto.registrationFeeNote !== undefined)
+      updateData.registrationFeeNote = dto.registrationFeeNote;
+    if (dto.examFeeNote !== undefined) updateData.examFeeNote = dto.examFeeNote;
+    if (dto.hostelCostNote !== undefined)
+      updateData.hostelCostNote = dto.hostelCostNote;
+    if (dto.feeBreakdown !== undefined)
+      updateData.feeBreakdown = dto.feeBreakdown;
+    if (dto.educationLoanInfo !== undefined)
+      updateData.educationLoanInfo = dto.educationLoanInfo;
+    if (dto.faqs !== undefined) updateData.faqs = dto.faqs;
 
     if (dto.eligibleLevels !== undefined) {
       // Sync relational CourseEligibility

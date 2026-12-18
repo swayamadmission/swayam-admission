@@ -5,7 +5,8 @@ import * as XLSX from "xlsx";
 
 export interface BulkCoursePreviewRow {
   rowIndex: number;
-  action: "CREATE" | "UPDATE" | "INVALID";
+  action: "CREATE" | "UPDATE" | "DUPLICATE" | "INVALID";
+  duplicateOfRow?: number;
   collegeInput: string;
   collegeId?: string;
   collegeName?: string;
@@ -29,6 +30,7 @@ export interface BulkCourseValidationResponse {
   totalRows: number;
   validRows: number;
   invalidRows: number;
+  duplicateRows?: number;
   rowsToCreate: number;
   rowsToUpdate: number;
   uniqueMastersCount: number;
@@ -525,11 +527,12 @@ export const coursesApi = {
     api.post("/courses/partner/requests", data),
 
   // ── Bulk Course Upload (.xlsx / .csv) ─────────────────────────────────────
-  downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx") => {
+  downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx", collegeId?: string) => {
     try {
       const res = await api.get("/courses/bulk/template", {
-        params: { format },
+        params: { format, ...(collegeId ? { collegeId } : {}) },
         responseType: "blob",
+        timeout: 60000,
       });
       const blob = new Blob([res.data], {
         type:
@@ -537,10 +540,12 @@ export const coursesApi = {
             ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             : "text/csv",
       });
+      const disposition = (res.headers?.["content-disposition"] as string) || "";
+      const nameMatch = disposition.match(/filename="?([^"]+)"?/i);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `swayam_courses_bulk_template.${format}`;
+      a.download = nameMatch?.[1] || `swayam_courses_bulk_template.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -624,14 +629,21 @@ export const coursesApi = {
     XLSX.writeFile(wb, "swayam_courses_bulk_template.xlsx");
   },
 
-  validateBulkUpload: async (file: File) => {
+  validateBulkUpload: async (file: File, collegeId?: string) => {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (collegeId) {
+        formData.append("collegeId", collegeId);
+      }
       return await api.post<{ success: boolean; data: BulkCourseValidationResponse }>(
         "/courses/bulk/validate",
         formData,
-        { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 },
+        {
+          params: collegeId ? { collegeId } : undefined,
+          headers: { "Content-Type": "multipart/form-data" },
+          timeout: 120000,
+        },
       );
     } catch (err) {
       if (!isNotFoundError(err)) throw err;
@@ -825,11 +837,12 @@ export const coursesApi = {
   executeBulkImport: async (
     rows: any[],
     updateStrategy: "UPDATE_EXISTING" | "SKIP_EXISTING" = "UPDATE_EXISTING",
+    collegeId?: string,
   ) => {
     try {
       return await api.post<{ success: boolean; data: BulkCourseImportResponse }>(
         "/courses/bulk/import",
-        { rows, updateStrategy },
+        { rows, updateStrategy, ...(collegeId ? { collegeId } : {}) },
         { timeout: 120000 },
       );
     } catch (err) {

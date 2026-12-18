@@ -13,6 +13,11 @@ describe('CoursesBulkService (LPU-Enhanced Course Template & Importer)', () => {
         findMany: jest.fn().mockResolvedValue([
           { id: 'col-1', name: 'Lovely Professional University', slug: 'lpu' },
         ]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'col-1',
+          name: 'Lovely Professional University',
+          slug: 'lpu',
+        }),
       },
       courseMaster: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -81,5 +86,77 @@ describe('CoursesBulkService (LPU-Enhanced Course Template & Importer)', () => {
     expect(data.admissionStages).toHaveLength(2);
     expect(data.faqs[0].question).toBe('Are scholarships renewable?');
     expect(data.placementHighlights.highestPackage).toBe('64 LPA');
+  });
+
+  it('supports college-scoped template & validation, flags in-file canonical duplicates, and keeps CourseMaster separate from college-specific LPU details', async () => {
+    const tpl = await service.generateTemplate('xlsx', 'col-1');
+    expect(tpl.filename).toBe('swayam_lpu_courses_bulk_template.xlsx');
+
+    const validation = await service.validateUpload(
+      [
+        {
+          name: 'B.Tech CSE',
+          category: 'ENGINEERING',
+          level: 'UG',
+          duration: '4',
+          totalFees: '800000',
+          programmeType: 'Hons.',
+          highlights: 'College Lab: Dedicated AI lab at LPU',
+        },
+        {
+          name: 'B.Tech Computer Science and Engineering',
+          category: 'ENGINEERING',
+          level: 'UG',
+          duration: '4',
+          totalFees: '820000',
+        },
+      ],
+      'col-1',
+    );
+
+    expect(validation.validRows).toBe(1);
+    expect(validation.duplicateRows).toBe(1);
+    expect(validation.previewRows[0].collegeId).toBe('col-1');
+    expect(validation.previewRows[0].action).toBe('CREATE');
+    expect(validation.previewRows[1].action).toBe('DUPLICATE');
+    expect(validation.previewRows[1].duplicateOfRow).toBe(2);
+
+    const createdCoursePayloads: any[] = [];
+    prisma.$transaction = jest.fn(async (cb: any) => {
+      const tx = {
+        course: {
+          findMany: jest.fn().mockResolvedValue([]),
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockImplementation(async ({ data }: any) => {
+            createdCoursePayloads.push(data);
+            return { id: 'course-1', ...data };
+          }),
+        },
+      };
+      return cb(tx);
+    });
+    courseMasterService.findOrCreateCanonicalMasterTx.mockResolvedValue({
+      id: 'master-1',
+      name: 'B.Tech Computer Science & Engineering',
+    });
+
+    const importRes = await service.executeImport(
+      [validation.previewRows[0].sanitizedData, validation.previewRows[0].sanitizedData],
+      'UPDATE_EXISTING',
+      'admin-1',
+      'col-1',
+    );
+
+    expect(importRes.successfullyCreated).toBe(1);
+    expect(importRes.skipped).toBe(1);
+    expect(courseMasterService.findOrCreateCanonicalMasterTx).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        enrichMissingFields: false,
+      }),
+    );
+    expect(createdCoursePayloads[0].collegeId).toBe('col-1');
+    expect(createdCoursePayloads[0].programmeType).toBe('Hons.');
+    expect(createdCoursePayloads[0].highlights).toHaveLength(1);
   });
 });

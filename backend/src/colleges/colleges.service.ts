@@ -9,7 +9,10 @@ import { UpdateCollegeDto } from './dto/update-college.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { AuditService } from '../audit/audit.service';
 import { CourseMasterService } from '../courses/course-master.service';
-import { inferCourseCategory } from '../courses/course-canonical.util';
+import {
+  analyzeCanonicalCourse,
+  inferCourseCategory,
+} from '../courses/course-canonical.util';
 import { Prisma } from '@prisma/client';
 import { join, extname } from 'path';
 import * as fs from 'fs';
@@ -266,6 +269,7 @@ export class CollegesService {
           where: { status: { not: 'ARCHIVED' } },
           include: {
             branches: true,
+            courseMaster: { select: { id: true, name: true, slug: true } },
           },
         },
         gallery: {
@@ -303,7 +307,28 @@ export class CollegesService {
       throw new NotFoundException(`College "${cleanKey}" not found`);
     }
 
+    if (Array.isArray(college.courses) && college.courses.length > 0) {
+      college.courses = this.deduplicateCollegeCourses(college.courses);
+    }
+
     return college;
+  }
+
+  private deduplicateCollegeCourses<T extends { id?: string; name?: string; courseMasterId?: string | null; campus?: string | null }>(
+    courses: T[],
+  ): T[] {
+    const seen = new Set<string>();
+    const result: T[] = [];
+    for (const c of courses) {
+      if (!c?.name?.trim()) continue;
+      const canonicalKey =
+        c.courseMasterId || analyzeCanonicalCourse({ name: c.name }).canonicalKey;
+      const key = `${canonicalKey}::${(c.campus || '').trim().toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(c);
+    }
+    return result;
   }
 
   async compareColleges(ids: string[]) {
@@ -522,7 +547,7 @@ export class CollegesService {
       v === undefined || v === null || v === '' ? null : Number(v);
     const strOrNull = (v: any) =>
       v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim();
-    return {
+    const payload: any = {
       name: String(c.name || '').trim(),
       level: c.level || 'UG',
       category: c.category || 'OTHER',
@@ -541,6 +566,70 @@ export class CollegesService {
       mode: c.mode || 'FULL_TIME',
       status: c.status || 'PUBLISHED',
     };
+
+    const optionalPassThrough = [
+      'campus',
+      'academicSession',
+      'programCode',
+      'cutoffInfo',
+      'admissionDates',
+      'placementStats',
+      'outcomeEvidenceUrl',
+      'syllabus',
+      'eligibleLevels',
+      'eligibleStreams',
+      'programmeType',
+      'brochureUrl',
+      'introVideoUrl',
+      'degreeType',
+      'stream',
+      'language',
+      'accreditations',
+      'rankingHighlights',
+      'highlights',
+      'minimumMarks',
+      'requiredSubjects',
+      'examAuthority',
+      'admissionRoute',
+      'applicationProcess',
+      'counsellingProcess',
+      'documentChecklist',
+      'importantDates',
+      'admissionStages',
+      'courseStructure',
+      'semesterDetails',
+      'electivesOffered',
+      'studyAbroadOptions',
+      'peos',
+      'programOutcomes',
+      'programSpecificOutcomes',
+      'practicalTraining',
+      'internshipInfo',
+      'technicalSkills',
+      'professionalSkills',
+      'certifications',
+      'careerProspects',
+      'industries',
+      'governmentOpportunities',
+      'privateOpportunities',
+      'entrepreneurshipOptions',
+      'higherEducationPaths',
+      'scholarshipSlabs',
+      'placementHighlights',
+      'researchHighlights',
+      'registrationFeeNote',
+      'examFeeNote',
+      'hostelCostNote',
+      'feeBreakdown',
+      'educationLoanInfo',
+      'faqs',
+    ];
+    for (const key of optionalPassThrough) {
+      if (c[key] !== undefined) {
+        payload[key] = c[key];
+      }
+    }
+    return payload;
   }
 
   async createCollege(dto: CreateCollegeDto, adminId: string) {
@@ -581,7 +670,9 @@ export class CollegesService {
       };
     }
 
-    const pendingCourses = (dto.courses || []).filter((c) => c?.name?.trim());
+    const pendingCourses = this.deduplicateCollegeCourses(
+      (dto.courses || []).filter((c) => c?.name?.trim()),
+    );
     const college = await this.prisma.$transaction(async (tx) => {
       const createdCollege = await tx.college.create({ data });
       for (let idx = 0; idx < pendingCourses.length; idx++) {
@@ -598,6 +689,7 @@ export class CollegesService {
             duration: (payload as any).duration,
             eligibility: (payload as any).eligibility,
             careerScope: (payload as any).careerScope,
+            enrichMissingFields: false,
             publishMaster: createdCollege.status === 'PUBLISHED',
           },
         );
@@ -632,7 +724,12 @@ export class CollegesService {
   async updateCollege(id: string, dto: UpdateCollegeDto, adminId: string) {
     const existing = await this.prisma.college.findUnique({
       where: { id },
-      include: { courses: { where: { status: { not: 'ARCHIVED' } }, select: { id: true } } },
+      include: {
+        courses: {
+          where: { status: { not: 'ARCHIVED' } },
+          select: { id: true, name: true, courseMasterId: true, campus: true },
+        },
+      },
     });
     if (!existing) {
       throw new NotFoundException(`College with id ${id} not found`);
@@ -683,27 +780,49 @@ export class CollegesService {
     if (Array.isArray(dto.courses)) {
       const existingIds = new Set(existing.courses.map((c) => c.id));
       const keptIds = new Set<string>();
+      const dedupedCourses = this.deduplicateCollegeCourses(
+        dto.courses.filter((c) => c?.name?.trim()),
+      );
 
-      for (let idx = 0; idx < dto.courses.length; idx++) {
-        const c = dto.courses[idx];
-        if (!c?.name?.trim()) continue;
+      for (let idx = 0; idx < dedupedCourses.length; idx++) {
+        const c = dedupedCourses[idx];
         const payload = this.normalizeCoursePayload(c);
         const inferredCat = inferCourseCategory(c.name, (payload as any).category);
         const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
           this.prisma,
           {
             name: c.name,
+            courseMasterId: c.courseMasterId,
             category: inferredCat,
             level: (payload as any).level,
             duration: (payload as any).duration,
             eligibility: (payload as any).eligibility,
+            careerScope: (payload as any).careerScope,
+            enrichMissingFields: false,
             publishMaster: updated.status === 'PUBLISHED',
           },
         );
-        if (c.id && !String(c.id).startsWith('temp-') && existingIds.has(c.id)) {
-          keptIds.add(c.id);
+
+        const incomingCampus = (c.campus || '').trim().toLowerCase();
+        const matchedExistingByMaster = existing.courses.find((ec) => {
+          if (keptIds.has(ec.id)) return false;
+          const existingCampus = (ec.campus || '').trim().toLowerCase();
+          const campusCompatible =
+            existingCampus === incomingCampus || !existingCampus || !incomingCampus;
+          if (!campusCompatible) return false;
+          if (ec.courseMasterId && ec.courseMasterId === master.id) return true;
+          return ec.name.trim().toLowerCase() === c.name.trim().toLowerCase();
+        });
+
+        const targetId =
+          c.id && !String(c.id).startsWith('temp-') && existingIds.has(c.id)
+            ? c.id
+            : matchedExistingByMaster?.id;
+
+        if (targetId) {
+          keptIds.add(targetId);
           await this.prisma.course.update({
-            where: { id: c.id },
+            where: { id: targetId },
             data: {
               ...(payload as any),
               courseMasterId: master.id,
@@ -711,7 +830,7 @@ export class CollegesService {
             },
           });
         } else {
-          await this.prisma.course.create({
+          const createdCourse = await this.prisma.course.create({
             data: {
               ...(payload as any),
               collegeId: id,
@@ -720,6 +839,7 @@ export class CollegesService {
               slug: this.buildCourseSlug(c.name, id.slice(-6), idx),
             } as any,
           });
+          keptIds.add(createdCourse.id);
         }
       }
 

@@ -21,6 +21,8 @@ interface BulkCourseUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  collegeId?: string;
+  collegeName?: string;
 }
 
 type Step = "UPLOAD" | "PREVIEW" | "RESULT";
@@ -29,6 +31,8 @@ export default function BulkCourseUploadModal({
   isOpen,
   onClose,
   onSuccess,
+  collegeId,
+  collegeName,
 }: BulkCourseUploadModalProps) {
   const [step, setStep] = useState<Step>("UPLOAD");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -61,9 +65,9 @@ export default function BulkCourseUploadModal({
   const handleDownloadTemplate = async (format: "xlsx" | "csv") => {
     try {
       setIsDownloadingTemplate(format);
-      await coursesApi.downloadBulkTemplate(format);
+      await coursesApi.downloadBulkTemplate(format, collegeId);
     } catch (err: any) {
-      alert("Failed to download template: " + (err?.message || "Unknown error"));
+      alert("Failed to download template: " + (err?.apiError?.userMessage || err?.message || "Unknown error"));
     } finally {
       setIsDownloadingTemplate(null);
     }
@@ -86,7 +90,7 @@ export default function BulkCourseUploadModal({
     if (!selectedFile) return;
     try {
       setIsValidating(true);
-      const res = await coursesApi.validateBulkUpload(selectedFile);
+      const res = await coursesApi.validateBulkUpload(selectedFile, collegeId);
       if (res.data?.data) {
         setValidationResult(res.data.data);
         setStep("PREVIEW");
@@ -94,7 +98,7 @@ export default function BulkCourseUploadModal({
     } catch (err: any) {
       alert(
         "Validation error: " +
-          (err?.response?.data?.message || err?.message || "Could not validate file"),
+          (err?.apiError?.userMessage || err?.response?.data?.message || err?.message || "Could not validate file"),
       );
     } finally {
       setIsValidating(false);
@@ -106,7 +110,7 @@ export default function BulkCourseUploadModal({
     try {
       setIsImporting(true);
       const validRowsToImport = validationResult.previewRows
-        .filter((r) => r.action !== "INVALID" && r.sanitizedData)
+        .filter((r) => r.action !== "INVALID" && r.action !== "DUPLICATE" && r.sanitizedData)
         .map((r) => r.sanitizedData);
 
       if (!validRowsToImport.length) {
@@ -134,7 +138,7 @@ export default function BulkCourseUploadModal({
 
       for (let i = 0; i < total; i += BATCH_SIZE) {
         const chunk = validRowsToImport.slice(i, i + BATCH_SIZE);
-        const res = await coursesApi.executeBulkImport(chunk, updateStrategy);
+        const res = await coursesApi.executeBulkImport(chunk, updateStrategy, collegeId);
         const batch = res.data?.data;
         if (batch) {
           aggregated.totalProcessed += batch.totalProcessed ?? chunk.length;
@@ -198,9 +202,13 @@ export default function BulkCourseUploadModal({
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-[#4A7B5B]">Bulk Upload Courses (.xlsx / .csv)</h2>
+              <h2 className="text-lg font-bold text-[#4A7B5B]">
+                {collegeName ? `Bulk Upload Courses — ${collegeName}` : "Bulk Upload Courses (.xlsx / .csv)"}
+              </h2>
               <p className="text-xs text-gray-500">
-                Upload multiple college courses at once with full details & automatic canonical deduplication
+                {collegeId
+                  ? "Upload LPU-detailed courses directly into this college (zero duplicates; common CourseMaster stays separate)"
+                  : "Upload multiple college courses at once with full details & automatic canonical deduplication"}
               </p>
             </div>
           </div>
@@ -334,8 +342,20 @@ export default function BulkCourseUploadModal({
               <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-2xl p-4 flex items-start gap-3 text-xs text-[#1E40AF]">
                 <Layers className="w-5 h-5 shrink-0 text-[#2563EB] mt-0.5" />
                 <div>
-                  <span className="font-bold block mb-0.5">Automatic Canonical Course Deduplication:</span>
-                  If multiple colleges in your Excel file offer the same course (for example 10 colleges offering MBBS or B.Tech CSE), the system creates ONE canonical course on the website and automatically adds all 10 colleges under its <strong>Find Colleges</strong> page.
+                  <span className="font-bold block mb-0.5">
+                    {collegeId
+                      ? `College-Specific LPU Details + Zero Duplicate Protection (${collegeName || "Selected College"}):`
+                      : "Automatic Canonical Course Deduplication:"}
+                  </span>
+                  {collegeId ? (
+                    <>
+                      All 66 LPU-style details (fees, highlights, PEO/PO/PSO, placements, scholarships, dates &amp; FAQs) are saved specifically on <strong>{collegeName || "this college"}</strong>&apos;s courses. Duplicate rows in the file or existing courses in this college are automatically deduplicated so each course appears only once, while common page-level CourseMasters stay clean.
+                    </>
+                  ) : (
+                    <>
+                      If multiple colleges in your Excel file offer the same course (for example 10 colleges offering MBBS or B.Tech CSE), the system creates ONE canonical course on the website and automatically adds all 10 colleges under its <strong>Find Colleges</strong> page.
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -344,13 +364,14 @@ export default function BulkCourseUploadModal({
           {step === "PREVIEW" && validationResult && (
             <div className="space-y-5">
               {/* Summary cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-7 gap-3">
                 {[
                   { label: "Total Rows", val: validationResult.totalRows, cls: "text-gray-800" },
                   { label: "Valid", val: validationResult.validRows, cls: "text-[#4A7B5B]" },
                   { label: "To Create", val: validationResult.rowsToCreate, cls: "text-emerald-600" },
                   { label: "To Update", val: validationResult.rowsToUpdate, cls: "text-blue-600" },
                   { label: "Unique Courses", val: validationResult.uniqueMastersCount, cls: "text-purple-600" },
+                  { label: "Duplicates", val: validationResult.duplicateRows ?? 0, cls: "text-amber-600" },
                   { label: "Invalid", val: validationResult.invalidRows, cls: "text-rose-500" },
                 ].map((c) => (
                   <div key={c.label} className="bg-white p-3.5 rounded-2xl border border-gray-100 shadow-xs text-center">
@@ -407,7 +428,16 @@ export default function BulkCourseUploadModal({
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {validationResult.previewRows.map((r) => (
-                        <tr key={r.rowIndex} className={r.action === "INVALID" ? "bg-rose-50/40" : ""}>
+                        <tr
+                          key={r.rowIndex}
+                          className={
+                            r.action === "INVALID"
+                              ? "bg-rose-50/40"
+                              : r.action === "DUPLICATE"
+                                ? "bg-amber-50/50"
+                                : ""
+                          }
+                        >
                           <td className="px-3 py-2 font-mono text-gray-500">{r.rowIndex}</td>
                           <td className="px-3 py-2">
                             <span
@@ -416,10 +446,12 @@ export default function BulkCourseUploadModal({
                                   ? "bg-emerald-100 text-emerald-700"
                                   : r.action === "UPDATE"
                                     ? "bg-blue-100 text-blue-700"
-                                    : "bg-rose-100 text-rose-700"
+                                    : r.action === "DUPLICATE"
+                                      ? "bg-amber-100 text-amber-700"
+                                      : "bg-rose-100 text-rose-700"
                               }`}
                             >
-                              {r.action}
+                              {r.action === "DUPLICATE" ? "DUPLICATE (SKIP)" : r.action}
                             </span>
                           </td>
                           <td className="px-3 py-2 font-medium text-gray-800 max-w-[180px] truncate">

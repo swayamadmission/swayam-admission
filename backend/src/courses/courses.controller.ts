@@ -132,16 +132,17 @@ export class CoursesController {
   @ApiOperation({ summary: 'Download official bulk course import template (.xlsx or .csv)' })
   async downloadBulkTemplate(
     @Query('format') format: 'xlsx' | 'csv' = 'xlsx',
-    @Res() res: Response,
+    @Query('collegeId') collegeId?: string,
+    @Res() res?: Response,
   ) {
     const safeFormat = format === 'csv' ? 'csv' : 'xlsx';
-    const template = await this.coursesBulkService.generateTemplate(safeFormat);
-    res.setHeader('Content-Type', template.mimeType);
-    res.setHeader(
+    const template = await this.coursesBulkService.generateTemplate(safeFormat, collegeId);
+    res!.setHeader('Content-Type', template.mimeType);
+    res!.setHeader(
       'Content-Disposition',
       `attachment; filename="${template.filename}"`,
     );
-    return res.send(template.buffer);
+    return res!.send(template.buffer);
   }
 
   @Post('bulk/validate')
@@ -155,6 +156,8 @@ export class CoursesController {
   async validateBulkUpload(
     @UploadedFile() file?: Express.Multer.File,
     @Body('rows') jsonRows?: any[],
+    @Body('collegeId') bodyCollegeId?: string,
+    @Query('collegeId') queryCollegeId?: string,
   ) {
     if (!file && (!Array.isArray(jsonRows) || jsonRows.length === 0)) {
       throw new BadRequestException(
@@ -163,6 +166,7 @@ export class CoursesController {
     }
     const result = await this.coursesBulkService.validateUpload(
       file || jsonRows!,
+      bodyCollegeId || queryCollegeId,
     );
     return { success: true, data: result };
   }
@@ -177,6 +181,7 @@ export class CoursesController {
     dto: {
       rows: any[];
       updateStrategy?: 'UPDATE_EXISTING' | 'SKIP_EXISTING';
+      collegeId?: string;
     },
     @Request() req: { user: { id: string } },
   ) {
@@ -184,6 +189,7 @@ export class CoursesController {
       dto.rows,
       dto.updateStrategy || 'UPDATE_EXISTING',
       req.user.id,
+      dto.collegeId,
     );
     return { success: true, data: result };
   }

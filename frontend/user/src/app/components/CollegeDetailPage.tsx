@@ -185,6 +185,7 @@ export default function CollegeDetailPage() {
   const [activeTab, setActiveTab] = useState("Overview");
   const [courseLevelFilter, setCourseLevelFilter] = useState<string>("ALL");
   const [courseViewMode, setCourseViewMode] = useState<"cards" | "table">("cards");
+  const [expandedCourseId, setExpandedCourseId] = useState<string | null>(null);
   const [galleryCategoryFilter, setGalleryCategoryFilter] = useState<string>("All");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState<number | null>(null);
@@ -201,17 +202,31 @@ export default function CollegeDetailPage() {
     return ["All", ...cats];
   }, [galleryItems]);
 
+  const uniqueCollegeCourses = useMemo(() => {
+    const raw = apiCollege?.courses || [];
+    const seen = new Set<string>();
+    return raw.filter((c: any) => {
+      if (!c?.name?.trim()) return false;
+      const normName = String(c.name || "")
+        .toLowerCase()
+        .replace(/&/g, "and")
+        .replace(/[^a-z0-9]+/g, "");
+      const key = `${c.courseMasterId || normName}::${String(c.campus || "").trim().toLowerCase()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [apiCollege?.courses]);
+
   const filteredCourses = useMemo(() => {
-    const courses = apiCollege?.courses || [];
-    if (courseLevelFilter === "ALL") return courses;
-    return courses.filter((c) => (c.level || "UG").toUpperCase() === courseLevelFilter);
-  }, [apiCollege?.courses, courseLevelFilter]);
+    if (courseLevelFilter === "ALL") return uniqueCollegeCourses;
+    return uniqueCollegeCourses.filter((c: any) => (c.level || "UG").toUpperCase() === courseLevelFilter);
+  }, [uniqueCollegeCourses, courseLevelFilter]);
 
   const courseLevels = useMemo(() => {
-    const courses = apiCollege?.courses || [];
-    const levels = Array.from(new Set(courses.map((c) => (c.level || "UG").toUpperCase())));
+    const levels = Array.from(new Set(uniqueCollegeCourses.map((c: any) => (c.level || "UG").toUpperCase())));
     return ["ALL", ...levels];
-  }, [apiCollege?.courses]);
+  }, [uniqueCollegeCourses]);
 
   const similarColleges = useMemo(() => {
     const list: any[] = Array.isArray((similarCollegesRes as any)?.data?.data)
@@ -915,7 +930,7 @@ export default function CollegeDetailPage() {
                               <tr key={c.id || c.name} className="hover:bg-[#F8FAFC]">
                                 <td className="py-3 px-4">
                                   <Link
-                                    to={`/courses/${c.slug || c.id}`}
+                                    to={`/courses/${c.courseMaster?.slug || c.slug || c.id}`}
                                     className="font-bold text-[#4A7B5B] hover:underline"
                                   >
                                     {c.name}
@@ -950,8 +965,39 @@ export default function CollegeDetailPage() {
                             ? typeof c.fees === "number" ? `₹${c.fees.toLocaleString()}` : c.fees
                             : "Contact for Fees";
 
+                        const courseKey = c.id || c.slug || c.name;
+                        const hasCollegeProgramDetails = Boolean(
+                          c.programmeType ||
+                            c.brochureUrl ||
+                            c.introVideoUrl ||
+                            c.cutoffInfo ||
+                            c.campus ||
+                            c.academicSession ||
+                            c.description ||
+                            (Array.isArray(c.syllabus) && c.syllabus.length > 0) ||
+                            (Array.isArray(c.accreditations) && c.accreditations.length > 0) ||
+                            (Array.isArray(c.highlights) && c.highlights.length > 0) ||
+                            (Array.isArray(c.electivesOffered) && c.electivesOffered.length > 0) ||
+                            c.studyAbroadOptions ||
+                            (Array.isArray(c.peos) && c.peos.length > 0) ||
+                            (Array.isArray(c.programOutcomes) && c.programOutcomes.length > 0) ||
+                            (Array.isArray(c.programSpecificOutcomes) && c.programSpecificOutcomes.length > 0) ||
+                            c.careerProspects ||
+                            c.placementHighlights ||
+                            c.researchHighlights ||
+                            (Array.isArray(c.scholarshipSlabs) && c.scholarshipSlabs.length > 0) ||
+                            c.registrationFeeNote ||
+                            c.examFeeNote ||
+                            c.hostelCostNote ||
+                            c.educationLoanInfo ||
+                            (Array.isArray(c.importantDates) && c.importantDates.length > 0) ||
+                            (Array.isArray(c.admissionStages) && c.admissionStages.length > 0) ||
+                            (Array.isArray(c.faqs) && c.faqs.length > 0),
+                        );
+                        const isExpanded = expandedCourseId === courseKey;
+
                         return (
-                          <div key={c.id || c.name} className="p-5 hover:bg-[#F8FAFC] transition-colors">
+                          <div key={courseKey} className="p-5 hover:bg-[#F8FAFC] transition-colors">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                               <div className="flex items-start gap-3.5">
                                 <div className="w-10 h-10 bg-[#E8F3EC] rounded-xl flex items-center justify-center shrink-0 mt-0.5">
@@ -960,11 +1006,16 @@ export default function CollegeDetailPage() {
                                 <div>
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <Link
-                                      to={`/courses/${c.slug || c.id}`}
+                                      to={`/courses/${c.courseMaster?.slug || c.slug || c.id}`}
                                       className="font-bold text-base text-[#4A7B5B] hover:underline"
                                     >
                                       {c.name}
                                     </Link>
+                                    {c.programmeType && (
+                                      <span className="px-2 py-0.5 bg-purple-50 text-purple-700 text-[10px] font-bold rounded">
+                                        {c.programmeType}
+                                      </span>
+                                    )}
                                     {c.level && (
                                       <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded">{c.level}</span>
                                     )}
@@ -980,6 +1031,7 @@ export default function CollegeDetailPage() {
                                   <div className="text-xs text-gray-500 mt-1 flex items-center gap-3 flex-wrap">
                                     <span>Duration: {c.duration || "4 Years"}</span>
                                     {c.seats && <span>· Intake: {c.seats} Seats</span>}
+                                    {c.campus && <span>· Campus: {c.campus}</span>}
                                     {c.semesterFees ? <span>· Semester Fee: ₹{c.semesterFees.toLocaleString()}</span> : null}
                                     {c.applicationFee ? <span>· App Fee: ₹{c.applicationFee.toLocaleString()}</span> : null}
                                     {c.entranceExam && <span className="text-[#4A7B5B] font-semibold">· Exam: {c.entranceExam}</span>}
@@ -995,6 +1047,16 @@ export default function CollegeDetailPage() {
                                       <Sparkles size={12} /> {c.scholarshipInfo || c.careerScope}
                                     </div>
                                   )}
+                                  {hasCollegeProgramDetails && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedCourseId(isExpanded ? null : courseKey)}
+                                      className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#4A7B5B] hover:underline"
+                                    >
+                                      {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                      {isExpanded ? "Hide College Program Details" : "View College Program Details"}
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                               <div className="sm:text-right shrink-0">
@@ -1002,7 +1064,7 @@ export default function CollegeDetailPage() {
                                 <div className="text-[11px] text-gray-400 mb-2">Total Program Fee</div>
                                 <div className="flex sm:justify-end gap-2">
                                   <Link
-                                    to={`/courses/${c.slug || c.id}/colleges`}
+                                    to={`/courses/${c.courseMaster?.slug || c.slug || c.id}/colleges`}
                                     className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#E8F3EC] text-[#4A7B5B] rounded-lg text-xs font-semibold hover:bg-[#d5eadc] transition-colors"
                                   >
                                     Find Colleges
@@ -1016,6 +1078,158 @@ export default function CollegeDetailPage() {
                                 </div>
                               </div>
                             </div>
+
+                            {isExpanded && hasCollegeProgramDetails && (
+                              <div className="mt-4 pt-4 border-t border-gray-100 bg-white rounded-2xl p-4 border border-[#E2E8F0] space-y-4 text-xs">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <div className="font-bold text-[#4A7B5B] flex items-center gap-1.5">
+                                    <Sparkles size={14} />
+                                    {apiCollege.name} — Specific Program Details
+                                  </div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    {c.brochureUrl && (
+                                      <a
+                                        href={c.brochureUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] font-semibold hover:bg-[#d5eadc]"
+                                      >
+                                        <Download size={12} /> Brochure PDF
+                                      </a>
+                                    )}
+                                    {c.introVideoUrl && (
+                                      <a
+                                        href={c.introVideoUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200"
+                                      >
+                                        <Video size={12} /> Program Video
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {c.description && <p className="text-gray-600 leading-relaxed">{c.description}</p>}
+
+                                {(c.cutoffInfo || c.academicSession || c.programCode) && (
+                                  <div className="flex flex-wrap gap-3 text-[11px] text-gray-600">
+                                    {c.academicSession && <span><strong>Session:</strong> {c.academicSession}</span>}
+                                    {c.programCode && <span><strong>Program Code:</strong> {c.programCode}</span>}
+                                    {c.cutoffInfo && <span><strong>Cutoff:</strong> {c.cutoffInfo}</span>}
+                                  </div>
+                                )}
+
+                                {Array.isArray(c.accreditations) && c.accreditations.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {c.accreditations.map((acc: string) => (
+                                      <span key={acc} className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                                        {acc}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {Array.isArray(c.highlights) && c.highlights.length > 0 && (
+                                  <div>
+                                    <div className="font-bold text-gray-800 mb-1.5">Salient Highlights</div>
+                                    <div className="grid sm:grid-cols-2 gap-2">
+                                      {c.highlights.map((h: any, i: number) => (
+                                        <div key={i} className="p-2.5 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                                          <div className="font-semibold text-[#4A7B5B]">{h.title || h}</div>
+                                          {h.description && <div className="text-gray-600 mt-0.5">{h.description}</div>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {c.placementHighlights && (
+                                  <div className="grid grid-cols-3 gap-2">
+                                    {c.placementHighlights.highestPackage && (
+                                      <div className="p-2.5 rounded-xl bg-emerald-50/70">
+                                        <div className="text-[10px] text-gray-500">Highest Package</div>
+                                        <div className="font-bold text-emerald-800">{c.placementHighlights.highestPackage}</div>
+                                      </div>
+                                    )}
+                                    {c.placementHighlights.averageTop10Package && (
+                                      <div className="p-2.5 rounded-xl bg-blue-50/70">
+                                        <div className="text-[10px] text-gray-500">Top 10% Avg Package</div>
+                                        <div className="font-bold text-blue-800">{c.placementHighlights.averageTop10Package}</div>
+                                      </div>
+                                    )}
+                                    {c.placementHighlights.totalRecruiters && (
+                                      <div className="p-2.5 rounded-xl bg-amber-50/70">
+                                        <div className="text-[10px] text-gray-500">Recruiters</div>
+                                        <div className="font-bold text-amber-800">{c.placementHighlights.totalRecruiters}</div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {Array.isArray(c.scholarshipSlabs) && c.scholarshipSlabs.length > 0 && (
+                                  <div>
+                                    <div className="font-bold text-gray-800 mb-1.5">College Scholarship Slabs</div>
+                                    <div className="grid sm:grid-cols-2 gap-2">
+                                      {c.scholarshipSlabs.map((slab: any, i: number) => (
+                                        <div key={i} className="p-2.5 rounded-xl bg-amber-50/50 border border-amber-100">
+                                          <div className="font-bold text-amber-900">{slab.category}</div>
+                                          <div className="text-gray-700">{slab.cutoffOrCriteria}</div>
+                                          {slab.waiverText && <div className="font-semibold text-[#4A7B5B] mt-0.5">{slab.waiverText}</div>}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {(Array.isArray(c.electivesOffered) && c.electivesOffered.length > 0) && (
+                                  <div>
+                                    <div className="font-bold text-gray-800 mb-1">Electives &amp; Open Minors</div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {c.electivesOffered.map((el: string) => (
+                                        <span key={el} className="px-2 py-0.5 rounded-lg bg-gray-100 text-gray-700 text-[11px]">{el}</span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {(c.registrationFeeNote || c.examFeeNote || c.hostelCostNote || c.educationLoanInfo) && (
+                                  <div className="grid sm:grid-cols-2 gap-2 bg-[#F8FAFC] p-3 rounded-xl border border-gray-100 text-[11px] text-gray-700">
+                                    {c.registrationFeeNote && <div><strong>Registration Fee:</strong> {c.registrationFeeNote}</div>}
+                                    {c.examFeeNote && <div><strong>Exam Fee:</strong> {c.examFeeNote}</div>}
+                                    {c.hostelCostNote && <div><strong>Hostel &amp; Mess:</strong> {c.hostelCostNote}</div>}
+                                    {c.educationLoanInfo && <div><strong>Education Loan:</strong> {c.educationLoanInfo}</div>}
+                                  </div>
+                                )}
+
+                                {Array.isArray(c.importantDates) && c.importantDates.length > 0 && (
+                                  <div>
+                                    <div className="font-bold text-gray-800 mb-1">Important Dates</div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {c.importantDates.map((d: any, i: number) => (
+                                        <span key={i} className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-[11px]">
+                                          <strong>{d.label}:</strong> {d.date}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {Array.isArray(c.faqs) && c.faqs.length > 0 && (
+                                  <div>
+                                    <div className="font-bold text-gray-800 mb-1">Program FAQs</div>
+                                    <div className="space-y-1.5">
+                                      {c.faqs.map((faq: any, i: number) => (
+                                        <div key={i} className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
+                                          <div className="font-semibold text-gray-800">{faq.question}</div>
+                                          <div className="text-gray-600 mt-0.5">{faq.answer}</div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         );
                       })}

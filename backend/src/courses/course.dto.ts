@@ -172,13 +172,170 @@ export class CreateCourseDto {
   introVideoUrl?: string;
 
   @IsOptional()
+  @IsString()
+  degreeType?: string;
+
+  @IsOptional()
+  @IsString()
+  stream?: string;
+
+  @IsOptional()
+  @IsString()
+  language?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  accreditations?: string[];
+
+  @IsOptional()
+  rankingHighlights?: any;
+
+  @IsOptional()
   highlights?: any;
+
+  @IsOptional()
+  @IsString()
+  minimumMarks?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  requiredSubjects?: string[];
+
+  @IsOptional()
+  @IsString()
+  examAuthority?: string;
+
+  @IsOptional()
+  @IsString()
+  admissionRoute?: string;
+
+  @IsOptional()
+  @IsString()
+  applicationProcess?: string;
+
+  @IsOptional()
+  @IsString()
+  counsellingProcess?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentChecklist?: string[];
+
+  @IsOptional()
+  importantDates?: any;
+
+  @IsOptional()
+  admissionStages?: any;
+
+  @IsOptional()
+  @IsString()
+  courseStructure?: string;
+
+  @IsOptional()
+  semesterDetails?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  electivesOffered?: string[];
+
+  @IsOptional()
+  @IsString()
+  studyAbroadOptions?: string;
+
+  @IsOptional()
+  peos?: any;
+
+  @IsOptional()
+  programOutcomes?: any;
+
+  @IsOptional()
+  programSpecificOutcomes?: any;
+
+  @IsOptional()
+  @IsString()
+  practicalTraining?: string;
+
+  @IsOptional()
+  @IsString()
+  internshipInfo?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  technicalSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  professionalSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  certifications?: string[];
+
+  @IsOptional()
+  careerProspects?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  industries?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  governmentOpportunities?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  privateOpportunities?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  entrepreneurshipOptions?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  higherEducationPaths?: string[];
 
   @IsOptional()
   scholarshipSlabs?: any;
 
   @IsOptional()
   placementHighlights?: any;
+
+  @IsOptional()
+  researchHighlights?: any;
+
+  @IsOptional()
+  @IsString()
+  registrationFeeNote?: string;
+
+  @IsOptional()
+  @IsString()
+  examFeeNote?: string;
+
+  @IsOptional()
+  @IsString()
+  hostelCostNote?: string;
+
+  @IsOptional()
+  feeBreakdown?: any;
+
+  @IsOptional()
+  @IsString()
+  educationLoanInfo?: string;
+
+  @IsOptional()
+  faqs?: any;
 }
 
 export class UpdateCourseDto {
@@ -324,13 +481,170 @@ export class UpdateCourseDto {
   introVideoUrl?: string;
 
   @IsOptional()
+  @IsString()
+  degreeType?: string;
+
+  @IsOptional()
+  @IsString()
+  stream?: string;
+
+  @IsOptional()
+  @IsString()
+  language?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  accreditations?: string[];
+
+  @IsOptional()
+  rankingHighlights?: any;
+
+  @IsOptional()
   highlights?: any;
+
+  @IsOptional()
+  @IsString()
+  minimumMarks?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  requiredSubjects?: string[];
+
+  @IsOptional()
+  @IsString()
+  examAuthority?: string;
+
+  @IsOptional()
+  @IsString()
+  admissionRoute?: string;
+
+  @IsOptional()
+  @IsString()
+  applicationProcess?: string;
+
+  @IsOptional()
+  @IsString()
+  counsellingProcess?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentChecklist?: string[];
+
+  @IsOptional()
+  importantDates?: any;
+
+  @IsOptional()
+  admissionStages?: any;
+
+  @IsOptional()
+  @IsString()
+  courseStructure?: string;
+
+  @IsOptional()
+  semesterDetails?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  electivesOffered?: string[];
+
+  @IsOptional()
+  @IsString()
+  studyAbroadOptions?: string;
+
+  @IsOptional()
+  peos?: any;
+
+  @IsOptional()
+  programOutcomes?: any;
+
+  @IsOptional()
+  programSpecificOutcomes?: any;
+
+  @IsOptional()
+  @IsString()
+  practicalTraining?: string;
+
+  @IsOptional()
+  @IsString()
+  internshipInfo?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  technicalSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  professionalSkills?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  certifications?: string[];
+
+  @IsOptional()
+  careerProspects?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  industries?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  governmentOpportunities?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  privateOpportunities?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  entrepreneurshipOptions?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  higherEducationPaths?: string[];
 
   @IsOptional()
   scholarshipSlabs?: any;
 
   @IsOptional()
   placementHighlights?: any;
+
+  @IsOptional()
+  researchHighlights?: any;
+
+  @IsOptional()
+  @IsString()
+  registrationFeeNote?: string;
+
+  @IsOptional()
+  @IsString()
+  examFeeNote?: string;
+
+  @IsOptional()
+  @IsString()
+  hostelCostNote?: string;
+
+  @IsOptional()
+  feeBreakdown?: any;
+
+  @IsOptional()
+  @IsString()
+  educationLoanInfo?: string;
+
+  @IsOptional()
+  faqs?: any;
 }
 
 export class CourseQueryDto {

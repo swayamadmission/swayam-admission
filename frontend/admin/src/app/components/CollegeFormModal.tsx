@@ -23,12 +23,16 @@ import {
   TrendingUp,
   Video,
   Search,
+  FileSpreadsheet,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, College } from "../../api/colleges.api";
 import { materialsApi, StudyMaterial } from "../../api/materials.api";
 import { organizationApi, StateItem, DistrictItem } from "../../api/organization.api";
 import { AdminDrawerSkeleton } from "./common/AdminSkeletons";
+import BulkCourseUploadModal from "./BulkCourseUploadModal";
 
 interface CollegeFormModalProps {
   isOpen: boolean;
@@ -72,9 +76,48 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
     careerScope: "",
     averageSalary: 0,
     mode: "FULL_TIME",
+    campus: "",
+    academicSession: "",
+    programCode: "",
+    cutoffInfo: "",
+    programmeType: "",
+    brochureUrl: "",
+    introVideoUrl: "",
+    accreditationsText: "",
+    highlightsText: "",
+    electivesText: "",
+    studyAbroadOptions: "",
+    peosText: "",
+    programOutcomesText: "",
+    programSpecificOutcomesText: "",
+    technicalSkillsText: "",
+    professionalSkillsText: "",
+    certificationsText: "",
+    industriesText: "",
+    governmentOpportunitiesText: "",
+    privateOpportunitiesText: "",
+    entrepreneurshipOptionsText: "",
+    higherEducationPathsText: "",
+    primaryCareerProspects: "",
+    secondaryCareerProspects: "",
+    tertiaryCareerProspects: "",
+    highestPackage: "",
+    averageTop10Package: "",
+    totalRecruiters: "",
+    researchPublications: "",
+    scholarshipSlabsText: "",
+    registrationFeeNote: "",
+    examFeeNote: "",
+    hostelCostNote: "",
+    educationLoanInfo: "",
+    importantDatesText: "",
+    admissionStagesText: "",
+    faqsText: "",
   };
   const [newCourse, setNewCourse] = useState(emptyCourseDraft);
   const [editingCourseIndex, setEditingCourseIndex] = useState<number | null>(null);
+  const [showAdvancedCourseLpu, setShowAdvancedCourseLpu] = useState(false);
+  const [isBulkCoursesOpen, setIsBulkCoursesOpen] = useState(false);
 
   // Study material search & link draft
   const [materialLinkInput, setMaterialLinkInput] = useState("");
@@ -395,11 +438,86 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
     }
   };
 
+  const normalizeCourseKeyForUi = (name: string, campus?: string) => {
+    const norm = String(name || "")
+      .toLowerCase()
+      .replace(/&/g, "and")
+      .replace(/\bcomputer science\b/g, "cse")
+      .replace(/\bcse\b/g, "cse")
+      .replace(/[^a-z0-9]+/g, "");
+    return `${norm}::${String(campus || "").trim().toLowerCase()}`;
+  };
+
+  const splitCsvText = (v: string) =>
+    String(v || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const parsePipeTitleDesc = (raw: string, mode: "titleDesc" | "peo" | "labelDate" | "faq") => {
+    const entries = String(raw || "")
+      .split(/\s*\|\s*|\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (mode === "faq") {
+      return entries.map((e) => {
+        const [q, ...rest] = e.split("::");
+        return { question: (q || "").trim(), answer: rest.join("::").trim() };
+      });
+    }
+    if (mode === "peo") {
+      return entries.map((e, i) => ({ code: `PEO-${i + 1}`, description: e }));
+    }
+    if (mode === "labelDate") {
+      return entries.map((e) => {
+        const idx = e.indexOf(":");
+        return idx > 0
+          ? { label: e.slice(0, idx).trim(), date: e.slice(idx + 1).trim() }
+          : { label: e, date: "TBA" };
+      });
+    }
+    return entries.map((e) => {
+      const idx = e.indexOf(":");
+      return idx > 0 && idx < 60
+        ? { title: e.slice(0, idx).trim(), description: e.slice(idx + 1).trim() }
+        : { title: e, description: "" };
+    });
+  };
+
+  const parseSlabText = (raw: string) =>
+    String(raw || "")
+      .split(/\s*;\s*|\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((item) => {
+        const parts = item.split("|").map((p) => p.trim());
+        return {
+          category: parts[0] || "Merit Slab",
+          cutoffOrCriteria: parts[1] || "",
+          waiverText: parts[2] || "",
+        };
+      });
+
   const handleAddCourse = () => {
     if (!newCourse.name.trim()) {
       alert("Please provide course name");
       return;
     }
+
+    const incomingKey = normalizeCourseKeyForUi(newCourse.name, newCourse.campus);
+    const duplicateIdx = (formData.courses || []).findIndex(
+      (c: any, idx: number) =>
+        idx !== editingCourseIndex &&
+        normalizeCourseKeyForUi(c.name, c.campus) === incomingKey,
+    );
+    if (duplicateIdx !== -1) {
+      alert(
+        `"${newCourse.name.trim()}" is already listed in this college (each course is listed only once). Opening it for editing instead.`,
+      );
+      handleEditCourse(duplicateIdx);
+      return;
+    }
+
     const existingCourse =
       editingCourseIndex !== null && formData.courses?.[editingCourseIndex]
         ? formData.courses[editingCourseIndex]
@@ -422,6 +540,57 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       averageSalary: Number(newCourse.averageSalary) || 0,
       mode: newCourse.mode || "FULL_TIME",
       status: existingCourse?.status || "PUBLISHED",
+      campus: newCourse.campus.trim() || undefined,
+      academicSession: newCourse.academicSession.trim() || undefined,
+      programCode: newCourse.programCode.trim() || undefined,
+      cutoffInfo: newCourse.cutoffInfo.trim() || undefined,
+      programmeType: newCourse.programmeType.trim() || undefined,
+      brochureUrl: newCourse.brochureUrl.trim() || undefined,
+      introVideoUrl: newCourse.introVideoUrl.trim() || undefined,
+      accreditations: splitCsvText(newCourse.accreditationsText),
+      highlights: parsePipeTitleDesc(newCourse.highlightsText, "titleDesc"),
+      electivesOffered: splitCsvText(newCourse.electivesText),
+      studyAbroadOptions: newCourse.studyAbroadOptions.trim() || undefined,
+      peos: parsePipeTitleDesc(newCourse.peosText, "peo"),
+      programOutcomes: parsePipeTitleDesc(newCourse.programOutcomesText, "titleDesc"),
+      programSpecificOutcomes: parsePipeTitleDesc(newCourse.programSpecificOutcomesText, "titleDesc"),
+      technicalSkills: splitCsvText(newCourse.technicalSkillsText),
+      professionalSkills: splitCsvText(newCourse.professionalSkillsText),
+      certifications: splitCsvText(newCourse.certificationsText),
+      industries: splitCsvText(newCourse.industriesText),
+      governmentOpportunities: splitCsvText(newCourse.governmentOpportunitiesText),
+      privateOpportunities: splitCsvText(newCourse.privateOpportunitiesText),
+      entrepreneurshipOptions: splitCsvText(newCourse.entrepreneurshipOptionsText),
+      higherEducationPaths: splitCsvText(newCourse.higherEducationPathsText),
+      careerProspects:
+        newCourse.primaryCareerProspects ||
+        newCourse.secondaryCareerProspects ||
+        newCourse.tertiaryCareerProspects
+          ? {
+              primary: newCourse.primaryCareerProspects.trim() || undefined,
+              secondary: newCourse.secondaryCareerProspects.trim() || undefined,
+              tertiary: newCourse.tertiaryCareerProspects.trim() || undefined,
+            }
+          : existingCourse?.careerProspects,
+      placementHighlights:
+        newCourse.highestPackage || newCourse.averageTop10Package || newCourse.totalRecruiters
+          ? {
+              highestPackage: newCourse.highestPackage.trim() || undefined,
+              averageTop10Package: newCourse.averageTop10Package.trim() || undefined,
+              totalRecruiters: newCourse.totalRecruiters.trim() || undefined,
+            }
+          : existingCourse?.placementHighlights,
+      researchHighlights: newCourse.researchPublications.trim()
+        ? { publications: newCourse.researchPublications.trim() }
+        : existingCourse?.researchHighlights,
+      scholarshipSlabs: parseSlabText(newCourse.scholarshipSlabsText),
+      registrationFeeNote: newCourse.registrationFeeNote.trim() || undefined,
+      examFeeNote: newCourse.examFeeNote.trim() || undefined,
+      hostelCostNote: newCourse.hostelCostNote.trim() || undefined,
+      educationLoanInfo: newCourse.educationLoanInfo.trim() || undefined,
+      importantDates: parsePipeTitleDesc(newCourse.importantDatesText, "labelDate"),
+      admissionStages: parsePipeTitleDesc(newCourse.admissionStagesText, "titleDesc"),
+      faqs: parsePipeTitleDesc(newCourse.faqsText, "faq"),
     };
 
     if (editingCourseIndex !== null) {
@@ -443,6 +612,10 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
     const c: any = formData.courses?.[idx];
     if (!c) return;
     setEditingCourseIndex(idx);
+    const fmtTitleDesc = (arr: any[]) =>
+      Array.isArray(arr)
+        ? arr.map((x) => (x?.description ? `${x.title}: ${x.description}` : x?.title || "")).filter(Boolean).join(" | ")
+        : "";
     setNewCourse({
       name: c.name || "",
       level: c.level || "UG",
@@ -458,6 +631,53 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       careerScope: c.careerScope || "",
       averageSalary: Number(c.averageSalary || 0),
       mode: c.mode || "FULL_TIME",
+      campus: c.campus || "",
+      academicSession: c.academicSession || "",
+      programCode: c.programCode || "",
+      cutoffInfo: c.cutoffInfo || "",
+      programmeType: c.programmeType || "",
+      brochureUrl: c.brochureUrl || "",
+      introVideoUrl: c.introVideoUrl || "",
+      accreditationsText: Array.isArray(c.accreditations) ? c.accreditations.join(", ") : "",
+      highlightsText: fmtTitleDesc(c.highlights),
+      electivesText: Array.isArray(c.electivesOffered) ? c.electivesOffered.join(", ") : "",
+      studyAbroadOptions: c.studyAbroadOptions || "",
+      peosText: Array.isArray(c.peos)
+        ? c.peos.map((x: any) => x?.description || x?.title || "").filter(Boolean).join(" | ")
+        : "",
+      programOutcomesText: fmtTitleDesc(c.programOutcomes),
+      programSpecificOutcomesText: fmtTitleDesc(c.programSpecificOutcomes),
+      technicalSkillsText: Array.isArray(c.technicalSkills) ? c.technicalSkills.join(", ") : "",
+      professionalSkillsText: Array.isArray(c.professionalSkills) ? c.professionalSkills.join(", ") : "",
+      certificationsText: Array.isArray(c.certifications) ? c.certifications.join(", ") : "",
+      industriesText: Array.isArray(c.industries) ? c.industries.join(", ") : "",
+      governmentOpportunitiesText: Array.isArray(c.governmentOpportunities) ? c.governmentOpportunities.join(", ") : "",
+      privateOpportunitiesText: Array.isArray(c.privateOpportunities) ? c.privateOpportunities.join(", ") : "",
+      entrepreneurshipOptionsText: Array.isArray(c.entrepreneurshipOptions) ? c.entrepreneurshipOptions.join(", ") : "",
+      higherEducationPathsText: Array.isArray(c.higherEducationPaths) ? c.higherEducationPaths.join(", ") : "",
+      primaryCareerProspects: c.careerProspects?.primary || "",
+      secondaryCareerProspects: c.careerProspects?.secondary || "",
+      tertiaryCareerProspects: c.careerProspects?.tertiary || "",
+      highestPackage: c.placementHighlights?.highestPackage || "",
+      averageTop10Package: c.placementHighlights?.averageTop10Package || "",
+      totalRecruiters: c.placementHighlights?.totalRecruiters || "",
+      researchPublications: c.researchHighlights?.publications || "",
+      scholarshipSlabsText: Array.isArray(c.scholarshipSlabs)
+        ? c.scholarshipSlabs
+            .map((s: any) => [s.category, s.cutoffOrCriteria, s.waiverText].filter(Boolean).join(" | "))
+            .join(" ; ")
+        : "",
+      registrationFeeNote: c.registrationFeeNote || "",
+      examFeeNote: c.examFeeNote || "",
+      hostelCostNote: c.hostelCostNote || "",
+      educationLoanInfo: c.educationLoanInfo || "",
+      importantDatesText: Array.isArray(c.importantDates)
+        ? c.importantDates.map((d: any) => `${d.label}: ${d.date}`).join(" | ")
+        : "",
+      admissionStagesText: fmtTitleDesc(c.admissionStages),
+      faqsText: Array.isArray(c.faqs)
+        ? c.faqs.map((f: any) => `${f.question} :: ${f.answer}`).join(" | ")
+        : "",
     });
   };
 
@@ -1442,6 +1662,29 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
               {/* 2. COURSES & FEES TAB */}
               {activeTab === "courses" && (
                 <div className="space-y-6">
+                  {/* College-Scoped Bulk Course Upload Banner */}
+                  <div className="bg-gradient-to-r from-[#E8F3EC] to-[#F0FDF4] p-4 rounded-2xl border border-[#4A7B5B]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-xs font-bold text-[#2D553D] uppercase tracking-wider flex items-center gap-2">
+                        <FileSpreadsheet className="w-4 h-4 text-[#4A7B5B]" />
+                        Bulk Upload Courses with LPU-Level Details (.xlsx / .csv)
+                      </h3>
+                      <p className="text-[11px] text-[#3f644d] mt-0.5">
+                        Import multiple courses specifically for <strong>{formData.name || college?.name || "this college"}</strong> with all 66 LPU fields (college-specific fees, highlights, PEO/PO/PSO, placements, scholarships &amp; FAQs). Duplicate courses are automatically prevented.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!college?.id}
+                      onClick={() => setIsBulkCoursesOpen(true)}
+                      className="px-4 py-2.5 rounded-xl bg-[#4A7B5B] hover:bg-[#3a6349] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-xs transition-colors"
+                      title={!college?.id ? "Save college profile first to enable bulk upload" : "Upload Excel/CSV courses for this college"}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {college?.id ? "Bulk Upload Courses" : "Save College First"}
+                    </button>
+                  </div>
+
                   {/* Fee Policy Note & One-time Fees */}
                   <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm space-y-3 text-xs">
                     <h3 className="text-xs font-bold text-[#4A7B5B] uppercase tracking-wider flex items-center gap-2">
@@ -1620,6 +1863,180 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         />
                       </div>
                     </div>
+
+                    {/* Collapsible LPU-Style College Program Details */}
+                    <div className="border border-gray-200 rounded-xl overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowAdvancedCourseLpu((v) => !v)}
+                        className="w-full px-4 py-2.5 bg-[#F8FAFC] hover:bg-gray-100 flex items-center justify-between text-xs font-bold text-[#4A7B5B]"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          College-Specific LPU Program Details (Brochure, Highlights, Outcomes, Placements, Scholarships, Dates, FAQs)
+                        </span>
+                        {showAdvancedCourseLpu ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
+
+                      {showAdvancedCourseLpu && (
+                        <div className="p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs border-t border-gray-100">
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Programme Type</label>
+                            <input
+                              value={newCourse.programmeType}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, programmeType: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Regular / Hons. / Integrated"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Campus</label>
+                            <input
+                              value={newCourse.campus}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, campus: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Main Campus"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Academic Session / Program Code</label>
+                            <input
+                              value={newCourse.academicSession}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, academicSession: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="2026-27"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Brochure PDF URL</label>
+                            <input
+                              value={newCourse.brochureUrl}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, brochureUrl: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="https://.../brochure.pdf"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Intro Video URL</label>
+                            <input
+                              value={newCourse.introVideoUrl}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, introVideoUrl: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="https://youtube.com/..."
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Cutoff Info</label>
+                            <input
+                              value={newCourse.cutoffInfo}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, cutoffInfo: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="e.g. 92+ Percentile JEE Main"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Highest Package (LPA)</label>
+                            <input
+                              value={newCourse.highestPackage}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, highestPackage: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="e.g. 64 LPA"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Top 10% Avg Package</label>
+                            <input
+                              value={newCourse.averageTop10Package}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, averageTop10Package: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="e.g. 14.9 LPA"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Total Recruiters</label>
+                            <input
+                              value={newCourse.totalRecruiters}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, totalRecruiters: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="e.g. 2225+"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Accreditations (Comma Separated)</label>
+                            <input
+                              value={newCourse.accreditationsText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, accreditationsText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="NAAC A++, NBA, AICTE, UGC"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Salient Highlights (Title: Description | ...)</label>
+                            <input
+                              value={newCourse.highlightsText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, highlightsText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="AI Labs: Dedicated GPU cluster | Industry Immersion: Live Fortune 500 projects"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Electives / Open Minors (Comma Separated)</label>
+                            <input
+                              value={newCourse.electivesText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, electivesText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Generative AI, Cloud Security, FinTech, Robotics"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Scholarship Slabs (Category | Cutoff | Waiver ; ...)</label>
+                            <input
+                              value={newCourse.scholarshipSlabsText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, scholarshipSlabsText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Merit I | >= 95% 12th | 40% Tuition Waiver ; Merit II | >= 85% | 25% Tuition Waiver"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Study Abroad / Global Transfer Options</label>
+                            <input
+                              value={newCourse.studyAbroadOptions}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, studyAbroadOptions: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="2+2 Credit Transfer & Semester Exchange"
+                            />
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-gray-700 mb-1">Registration / Exam / Hostel Notes</label>
+                            <input
+                              value={newCourse.hostelCostNote}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, hostelCostNote: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Hostel + Mess ₹1,10,000/yr"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block font-semibold text-gray-700 mb-1">Important Dates (Label: Date | ...)</label>
+                            <input
+                              value={newCourse.importantDatesText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, importantDatesText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Apply Before: 30 April 2026 | Classes Start: August 2026"
+                            />
+                          </div>
+                          <div className="sm:col-span-2 lg:col-span-3">
+                            <label className="block font-semibold text-gray-700 mb-1">Program FAQs (Question :: Answer | ...)</label>
+                            <input
+                              value={newCourse.faqsText}
+                              onChange={(e) => setNewCourse((p) => ({ ...p, faqsText: e.target.value }))}
+                              className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] outline-none"
+                              placeholder="Are internships mandatory? :: Yes, 6-month industry internship in final semester."
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     <button
                       type="button"
                       onClick={handleAddCourse}
@@ -1648,6 +2065,11 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-bold text-sm text-[#4A7B5B]">{c.name}</span>
+                                {c.programmeType && (
+                                  <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded text-[10px] font-bold">
+                                    {c.programmeType}
+                                  </span>
+                                )}
                                 {c.level && (
                                   <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">
                                     {c.level}
@@ -1656,6 +2078,11 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                                 {c.entranceExam && (
                                   <span className="px-2 py-0.5 bg-[#E8F3EC] text-[#4A7B5B] rounded text-[10px] font-semibold">
                                     {c.entranceExam}
+                                  </span>
+                                )}
+                                {(c.highlights?.length > 0 || c.scholarshipSlabs?.length > 0 || c.placementHighlights) && (
+                                  <span className="px-2 py-0.5 bg-amber-50 text-amber-700 rounded text-[10px] font-semibold">
+                                    LPU Details Ready
                                   </span>
                                 )}
                               </div>
@@ -2602,6 +3029,29 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         </div>
 
       </div>
+
+      {college?.id && (
+        <BulkCourseUploadModal
+          isOpen={isBulkCoursesOpen}
+          onClose={() => setIsBulkCoursesOpen(false)}
+          collegeId={college.id}
+          collegeName={formData.name || college.name}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
+            queryClient.invalidateQueries({ queryKey: ["college_detail", college.id] });
+            queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+            queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+            collegesApi
+              .findById(college.id)
+              .then((res) => {
+                if (res.data?.courses) {
+                  setFormData((prev) => ({ ...prev, courses: res.data.courses }));
+                }
+              })
+              .catch(() => {});
+          }}
+        />
+      )}
     </div>
   );
 }

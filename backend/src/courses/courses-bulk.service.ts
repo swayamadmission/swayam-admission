@@ -19,7 +19,8 @@ import * as XLSX from 'xlsx';
 
 export interface BulkCoursePreviewRow {
   rowIndex: number;
-  action: 'CREATE' | 'UPDATE' | 'INVALID';
+  action: 'CREATE' | 'UPDATE' | 'DUPLICATE' | 'INVALID';
+  duplicateOfRow?: number;
   collegeInput: string;
   collegeId?: string;
   collegeName?: string;
@@ -43,6 +44,7 @@ export interface BulkCourseValidationResult {
   totalRows: number;
   validRows: number;
   invalidRows: number;
+  duplicateRows: number;
   rowsToCreate: number;
   rowsToUpdate: number;
   uniqueMastersCount: number;
@@ -388,15 +390,30 @@ export class CoursesBulkService {
     private readonly courseMasterService: CourseMasterService,
   ) {}
 
-  async generateTemplate(format: 'xlsx' | 'csv' = 'xlsx'): Promise<{
+  async generateTemplate(
+    format: 'xlsx' | 'csv' = 'xlsx',
+    collegeId?: string,
+  ): Promise<{
     buffer: Buffer;
     filename: string;
     mimeType: string;
   }> {
+    let targetCollege: { id: string; name: string; slug: string } | null = null;
+    if (collegeId && collegeId.trim()) {
+      targetCollege = await this.prisma.college.findFirst({
+        where: { id: collegeId.trim(), status: { not: CollegeStatus.ARCHIVED } },
+        select: { id: true, name: true, slug: true },
+      });
+    }
+
     const headers = COURSE_TEMPLATE_COLUMNS.map((c) => c.label);
-    const example1 = COURSE_TEMPLATE_COLUMNS.map((c) => c.example);
-    const example2 = COURSE_TEMPLATE_COLUMNS.map(
-      (c) => COURSE_EXAMPLE_ROW_2[c.key] ?? '',
+    const example1 = COURSE_TEMPLATE_COLUMNS.map((c) =>
+      c.key === 'college' && targetCollege ? targetCollege.name : c.example,
+    );
+    const example2 = COURSE_TEMPLATE_COLUMNS.map((c) =>
+      c.key === 'college' && targetCollege
+        ? targetCollege.name
+        : (COURSE_EXAMPLE_ROW_2[c.key] ?? ''),
     );
 
     const wb = XLSX.utils.book_new();
@@ -406,11 +423,15 @@ export class CoursesBulkService {
     }));
     XLSX.utils.book_append_sheet(wb, ws, 'Courses Import');
 
+    const safeCollegeSlug = targetCollege
+      ? `_${targetCollege.slug.replace(/[^a-z0-9-_]/gi, '_')}`
+      : '';
+
     if (format === 'csv') {
       const csvStr = XLSX.utils.sheet_to_csv(ws);
       return {
         buffer: Buffer.from(csvStr, 'utf-8'),
-        filename: 'swayam_courses_bulk_template.csv',
+        filename: `swayam${safeCollegeSlug}_courses_bulk_template.csv`,
         mimeType: 'text/csv',
       };
     }
@@ -432,12 +453,21 @@ export class CoursesBulkService {
 
     const refRows: any[][] = [
       ['VALID OPTIONS & REFERENCE', 'Allowed Values / Reference List'],
+      ...(targetCollege
+        ? [
+            ['Target College', `${targetCollege.name} (ID: ${targetCollege.id})`],
+            [
+              'College Scope Note',
+              'College-specific fees, highlights, placements, scholarships & FAQs save ONLY on this college course. Common CourseMaster stays clean and duplicate-free.',
+            ],
+          ]
+        : []),
       ['Category', Object.values(CourseCategory).join(', ')],
       ['Level', Object.values(CourseLevel).join(', ')],
       ['Duration Type', Object.values(CourseDurationType).join(', ')],
       ['Mode', Object.values(CourseMode).join(', ')],
       ['Status', 'PUBLISHED, DRAFT, ARCHIVED'],
-      ['Note', 'Same Course Name across multiple colleges automatically links to ONE Canonical CourseMaster (zero duplicate courses on website).'],
+      ['Note', 'Same Course Name across multiple colleges automatically links to ONE Canonical CourseMaster (zero duplicate courses per college or on website).'],
       [],
       ['COLLEGES DIRECTORY REFERENCE (Use Name or ID in College Name or ID * column)'],
       ['College ID', 'College Name', 'City', 'State'],
@@ -461,7 +491,7 @@ export class CoursesBulkService {
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
     return {
       buffer,
-      filename: 'swayam_courses_bulk_template.xlsx',
+      filename: `swayam${safeCollegeSlug}_courses_bulk_template.xlsx`,
       mimeType:
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     };
@@ -733,6 +763,7 @@ export class CoursesBulkService {
 
   async validateUpload(
     fileOrRows: Express.Multer.File | any[],
+    targetCollegeId?: string,
   ): Promise<BulkCourseValidationResult> {
     const rawRows = Array.isArray(fileOrRows)
       ? fileOrRows
@@ -741,6 +772,8 @@ export class CoursesBulkService {
     if (!rawRows.length) {
       throw new BadRequestException('No non-empty course rows found in file.');
     }
+
+    const scopedCollegeId = targetCollegeId?.trim() || undefined;
 
     const [colleges, existingMasters, existingCourses] = await Promise.all([
       this.prisma.college.findMany({
@@ -763,7 +796,10 @@ export class CoursesBulkService {
         },
       }),
       this.prisma.course.findMany({
-        where: { status: { not: CollegeStatus.ARCHIVED } },
+        where: {
+          status: { not: CollegeStatus.ARCHIVED },
+          ...(scopedCollegeId ? { collegeId: scopedCollegeId } : {}),
+        },
         select: { id: true, collegeId: true, courseMasterId: true, name: true, campus: true },
       }),
     ]);
@@ -774,19 +810,26 @@ export class CoursesBulkService {
       colleges.map((c) => [c.name.trim().toLowerCase(), c]),
     );
 
+    const lockedCollege = scopedCollegeId ? collegeById.get(scopedCollegeId) : undefined;
+    if (scopedCollegeId && !lockedCollege) {
+      throw new BadRequestException(`Target college "${scopedCollegeId}" not found or is archived.`);
+    }
+
     const masterById = new Map(existingMasters.map((m) => [m.id, m]));
     const masterBySlug = new Map(existingMasters.map((m) => [m.slug.toLowerCase(), m]));
 
     const previewRows: BulkCoursePreviewRow[] = [];
     const flatErrors: Array<{ row: number; field: string; message: string }> = [];
     const seenMasterKeys = new Set<string>();
+    const seenCourseInFile = new Map<string, number>();
 
     for (let idx = 0; idx < rawRows.length; idx++) {
       const r = rawRows[idx];
       const rowNumber = idx + 2;
       const errors: string[] = [];
 
-      const collegeInput = String(r.college ?? r.collegeId ?? r.collegeName ?? '').trim();
+      const rawCollegeInput = String(r.college ?? r.collegeId ?? r.collegeName ?? '').trim();
+      const collegeInput = rawCollegeInput || (lockedCollege ? lockedCollege.name : '');
       const courseName = String(r.name ?? r.courseName ?? '').trim();
       const rawDuration = String(r.duration ?? '3').trim();
 
@@ -799,12 +842,33 @@ export class CoursesBulkService {
         flatErrors.push({ row: rowNumber, field: 'name', message: 'Course Name is required' });
       }
 
-      const resolvedCollege =
+      const matchedFromInput =
         collegeById.get(collegeInput) ||
         collegeBySlug.get(collegeInput.toLowerCase()) ||
         collegeByName.get(collegeInput.toLowerCase());
 
-      if (collegeInput && !resolvedCollege) {
+      let resolvedCollege = matchedFromInput;
+      if (lockedCollege) {
+        if (rawCollegeInput && matchedFromInput && matchedFromInput.id !== lockedCollege.id) {
+          errors.push(`Row targets "${matchedFromInput.name}", but this upload is scoped to "${lockedCollege.name}"`);
+          flatErrors.push({
+            row: rowNumber,
+            field: 'college',
+            message: `College mismatch (expected ${lockedCollege.name})`,
+          });
+          resolvedCollege = undefined;
+        } else if (rawCollegeInput && !matchedFromInput) {
+          errors.push(`College "${rawCollegeInput}" does not match "${lockedCollege.name}"`);
+          flatErrors.push({
+            row: rowNumber,
+            field: 'college',
+            message: `College mismatch (expected ${lockedCollege.name})`,
+          });
+          resolvedCollege = undefined;
+        } else {
+          resolvedCollege = lockedCollege;
+        }
+      } else if (collegeInput && !resolvedCollege) {
         errors.push(`College "${collegeInput}" not found in directory`);
         flatErrors.push({
           row: rowNumber,
@@ -839,6 +903,7 @@ export class CoursesBulkService {
 
       const matchedMaster = explicitMaster || dup.exactMatch || null;
       const canonicalMasterName = matchedMaster?.name || analysis.canonicalName;
+      const canonicalDedupKey = matchedMaster?.id || analysis.canonicalKey;
       seenMasterKeys.add(matchedMaster?.canonicalKey || analysis.canonicalKey);
 
       const totalFees = this.parseNumberOrNull(r.totalFees);
@@ -878,15 +943,42 @@ export class CoursesBulkService {
       const existingOffering = resolvedCollege
         ? existingCourses.find((c) => {
             if (c.collegeId !== resolvedCollege.id) return false;
-            const sameCampus = (c.campus || '').toLowerCase() === (campus || '').toLowerCase();
-            if (!sameCampus) return false;
+            const existingCampus = (c.campus || '').trim().toLowerCase();
+            const incomingCampus = (campus || '').trim().toLowerCase();
+            const campusCompatible =
+              existingCampus === incomingCampus || !existingCampus || !incomingCampus;
+            if (!campusCompatible) return false;
             if (matchedMaster && c.courseMasterId === matchedMaster.id) return true;
-            return c.name.trim().toLowerCase() === courseName.toLowerCase();
+            if (c.name.trim().toLowerCase() === courseName.toLowerCase()) return true;
+            return (
+              analyzeCanonicalCourse({ name: c.name }).canonicalKey === analysis.canonicalKey
+            );
           })
         : undefined;
 
-      const action: 'CREATE' | 'UPDATE' | 'INVALID' =
-        errors.length > 0 ? 'INVALID' : existingOffering ? 'UPDATE' : 'CREATE';
+      const fileDedupKey = resolvedCollege
+        ? `${resolvedCollege.id}::${canonicalDedupKey}::${(campus || '').toLowerCase()}`
+        : undefined;
+      const firstRowInFile = fileDedupKey ? seenCourseInFile.get(fileDedupKey) : undefined;
+      const isDuplicateInFile = Boolean(
+        errors.length === 0 && fileDedupKey && firstRowInFile !== undefined,
+      );
+      if (errors.length === 0 && fileDedupKey && firstRowInFile === undefined) {
+        seenCourseInFile.set(fileDedupKey, rowNumber);
+      }
+      if (isDuplicateInFile) {
+        errors.push(
+          `Duplicate course in file (first listed at Row ${firstRowInFile}). Only listed once.`,
+        );
+      }
+
+      const action: 'CREATE' | 'UPDATE' | 'DUPLICATE' | 'INVALID' = isDuplicateInFile
+        ? 'DUPLICATE'
+        : errors.length > 0
+          ? 'INVALID'
+          : existingOffering
+            ? 'UPDATE'
+            : 'CREATE';
 
       const csvSplit = (val: any) =>
         String(val || '')
@@ -895,7 +987,7 @@ export class CoursesBulkService {
           .filter(Boolean);
 
       const sanitizedData =
-        errors.length === 0 && resolvedCollege
+        errors.length === 0 && !isDuplicateInFile && resolvedCollege
           ? {
               rowIndex: rowNumber,
               collegeId: resolvedCollege.id,
@@ -984,6 +1076,7 @@ export class CoursesBulkService {
       previewRows.push({
         rowIndex: rowNumber,
         action,
+        duplicateOfRow: firstRowInFile,
         collegeInput,
         collegeId: resolvedCollege?.id,
         collegeName: resolvedCollege?.name,
@@ -1006,8 +1099,9 @@ export class CoursesBulkService {
 
     return {
       totalRows: previewRows.length,
-      validRows: previewRows.filter((p) => p.action !== 'INVALID').length,
+      validRows: previewRows.filter((p) => p.action === 'CREATE' || p.action === 'UPDATE').length,
       invalidRows: previewRows.filter((p) => p.action === 'INVALID').length,
+      duplicateRows: previewRows.filter((p) => p.action === 'DUPLICATE').length,
       rowsToCreate: previewRows.filter((p) => p.action === 'CREATE').length,
       rowsToUpdate: previewRows.filter((p) => p.action === 'UPDATE').length,
       uniqueMastersCount: seenMasterKeys.size,
@@ -1020,13 +1114,16 @@ export class CoursesBulkService {
     rows: any[],
     updateStrategy: 'UPDATE_EXISTING' | 'SKIP_EXISTING' = 'UPDATE_EXISTING',
     adminId: string,
+    targetCollegeId?: string,
   ): Promise<BulkCourseImportResult> {
     if (!Array.isArray(rows) || rows.length === 0) {
       throw new BadRequestException('No rows provided for import.');
     }
 
+    const scopedCollegeId = targetCollegeId?.trim() || undefined;
     const items: BulkCourseImportResult['items'] = [];
     const linkedMasters = new Set<string>();
+    const processedCourseKeys = new Set<string>();
     let successfullyCreated = 0;
     let successfullyUpdated = 0;
     let skipped = 0;
@@ -1037,7 +1134,39 @@ export class CoursesBulkService {
       const rowNumber = row.rowIndex || i + 2;
 
       try {
+        const effectiveCollegeId = scopedCollegeId || row.collegeId;
+        if (!effectiveCollegeId) {
+          throw new BadRequestException('College ID is required for import.');
+        }
+        if (scopedCollegeId && row.collegeId && row.collegeId !== scopedCollegeId) {
+          throw new BadRequestException('Row college does not match target college.');
+        }
+
+        const analysis = analyzeCanonicalCourse({
+          name: row.name,
+          category: row.category,
+          level: row.level,
+          specialization: row.specialization,
+          degreeType: row.degreeType,
+        });
+        const batchDedupKey = `${effectiveCollegeId}::${row.courseMasterId || analysis.canonicalKey}::${(row.campus || '').trim().toLowerCase()}`;
+        if (processedCourseKeys.has(batchDedupKey)) {
+          skipped++;
+          items.push({
+            row: rowNumber,
+            collegeName: row.collegeName || effectiveCollegeId,
+            courseName: row.name,
+            canonicalCourseName: analysis.canonicalName,
+            status: 'SKIPPED',
+            message: 'Duplicate course in batch skipped to prevent duplicate listing',
+          });
+          continue;
+        }
+        processedCourseKeys.add(batchDedupKey);
+
         const result = await this.prisma.$transaction(async (tx) => {
+          // Common page CourseMaster receives ONLY canonical common identity fields
+          // and never overwrites an existing master with college-specific details.
           const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
             tx,
             {
@@ -1057,53 +1186,96 @@ export class CoursesBulkService {
               eligibleLevels: row.eligibleLevels || [],
               eligibleStreams: row.eligibleStreams || [],
               careerScope: row.careerScope,
-              programmeType: row.programmeType,
-              brochureUrl: row.brochureUrl,
-              introVideoUrl: row.introVideoUrl,
-              accreditations: row.accreditations || [],
-              highlights: row.highlights || [],
-              electivesOffered: row.electivesOffered || [],
-              studyAbroadOptions: row.studyAbroadOptions,
-              peos: row.peos || [],
-              programOutcomes: row.programOutcomes || [],
-              programSpecificOutcomes: row.programSpecificOutcomes || [],
-              careerProspects: row.careerProspects,
-              industries: row.industries || [],
-              governmentOpportunities: row.governmentOpportunities || [],
-              privateOpportunities: row.privateOpportunities || [],
-              entrepreneurshipOptions: row.entrepreneurshipOptions || [],
-              higherEducationPaths: row.higherEducationPaths || [],
-              technicalSkills: row.technicalSkills || [],
-              professionalSkills: row.professionalSkills || [],
-              certifications: row.certifications || [],
-              placementHighlights: row.placementHighlights,
-              researchHighlights: row.researchHighlights,
-              scholarshipSlabs: row.scholarshipSlabs || [],
-              registrationFeeNote: row.registrationFeeNote,
-              examFeeNote: row.examFeeNote,
-              hostelCostNote: row.hostelCostNote,
-              educationLoanInfo: row.educationLoanInfo,
-              importantDates: row.importantDates || [],
-              admissionStages: row.admissionStages || [],
-              faqs: row.faqs || [],
-              enrichMissingFields: true,
+              enrichMissingFields: false,
               publishMaster: (row.status || CollegeStatus.PUBLISHED) === CollegeStatus.PUBLISHED,
               allowNewMasterCreation: true,
             },
           );
 
-          const existing = row.existingCourseId
-            ? await tx.course.findUnique({ where: { id: row.existingCourseId } })
-            : await tx.course.findFirst({
-                where: {
-                  collegeId: row.collegeId,
-                  status: { not: CollegeStatus.ARCHIVED },
-                  OR: [
-                    { courseMasterId: master.id },
-                    { name: { equals: row.name, mode: 'insensitive' } },
-                  ],
-                },
-              });
+          const masterDedupKey = `${effectiveCollegeId}::${master.id}::${(row.campus || '').trim().toLowerCase()}`;
+          if (masterDedupKey !== batchDedupKey && processedCourseKeys.has(masterDedupKey)) {
+            return { status: 'SKIPPED' as const, courseId: undefined, master };
+          }
+          processedCourseKeys.add(masterDedupKey);
+
+          const incomingCampus = (row.campus || '').trim().toLowerCase();
+          const candidateOfferings = await tx.course.findMany({
+            where: {
+              collegeId: effectiveCollegeId,
+              status: { not: CollegeStatus.ARCHIVED },
+              OR: [
+                ...(row.existingCourseId ? [{ id: row.existingCourseId }] : []),
+                { courseMasterId: master.id },
+                { name: { equals: row.name, mode: 'insensitive' } },
+              ],
+            },
+          });
+
+          const existing =
+            candidateOfferings.find((c) => c.id === row.existingCourseId) ||
+            candidateOfferings.find((c) => {
+              const existingCampus = (c.campus || '').trim().toLowerCase();
+              return (
+                existingCampus === incomingCampus ||
+                !existingCampus ||
+                !incomingCampus
+              );
+            }) ||
+            candidateOfferings[0];
+
+          const collegeSpecificLpuFields = {
+            degreeType: row.degreeType ?? existing?.degreeType,
+            stream: row.stream ?? existing?.stream,
+            accreditations: row.accreditations?.length
+              ? row.accreditations
+              : existing?.accreditations,
+            electivesOffered: row.electivesOffered?.length
+              ? row.electivesOffered
+              : existing?.electivesOffered,
+            studyAbroadOptions: row.studyAbroadOptions ?? existing?.studyAbroadOptions,
+            peos: row.peos?.length ? row.peos : existing?.peos,
+            programOutcomes: row.programOutcomes?.length
+              ? row.programOutcomes
+              : existing?.programOutcomes,
+            programSpecificOutcomes: row.programSpecificOutcomes?.length
+              ? row.programSpecificOutcomes
+              : existing?.programSpecificOutcomes,
+            careerProspects: row.careerProspects ?? existing?.careerProspects,
+            industries: row.industries?.length ? row.industries : existing?.industries,
+            governmentOpportunities: row.governmentOpportunities?.length
+              ? row.governmentOpportunities
+              : existing?.governmentOpportunities,
+            privateOpportunities: row.privateOpportunities?.length
+              ? row.privateOpportunities
+              : existing?.privateOpportunities,
+            entrepreneurshipOptions: row.entrepreneurshipOptions?.length
+              ? row.entrepreneurshipOptions
+              : existing?.entrepreneurshipOptions,
+            higherEducationPaths: row.higherEducationPaths?.length
+              ? row.higherEducationPaths
+              : existing?.higherEducationPaths,
+            technicalSkills: row.technicalSkills?.length
+              ? row.technicalSkills
+              : existing?.technicalSkills,
+            professionalSkills: row.professionalSkills?.length
+              ? row.professionalSkills
+              : existing?.professionalSkills,
+            certifications: row.certifications?.length
+              ? row.certifications
+              : existing?.certifications,
+            researchHighlights: row.researchHighlights ?? existing?.researchHighlights,
+            registrationFeeNote: row.registrationFeeNote ?? existing?.registrationFeeNote,
+            examFeeNote: row.examFeeNote ?? existing?.examFeeNote,
+            hostelCostNote: row.hostelCostNote ?? existing?.hostelCostNote,
+            educationLoanInfo: row.educationLoanInfo ?? existing?.educationLoanInfo,
+            importantDates: row.importantDates?.length
+              ? row.importantDates
+              : existing?.importantDates,
+            admissionStages: row.admissionStages?.length
+              ? row.admissionStages
+              : existing?.admissionStages,
+            faqs: row.faqs?.length ? row.faqs : existing?.faqs,
+          };
 
           if (existing) {
             if (updateStrategy === 'SKIP_EXISTING') {
@@ -1129,11 +1301,17 @@ export class CoursesBulkService {
                 eligibility: row.eligibility ?? existing.eligibility,
                 entranceExam: row.entranceExam ?? existing.entranceExam,
                 cutoffInfo: row.cutoffInfo ?? existing.cutoffInfo,
+                admissionDates: row.admissionDates
+                  ? { window: row.admissionDates }
+                  : existing.admissionDates ?? undefined,
                 description: row.description ?? existing.description,
                 syllabus: row.syllabus?.length ? row.syllabus : existing.syllabus,
                 careerScope: row.careerScope ?? existing.careerScope,
                 averageSalary: row.averageSalary ?? existing.averageSalary,
                 scholarshipInfo: row.scholarshipInfo ?? existing.scholarshipInfo,
+                placementStats: row.placementStats
+                  ? { summary: row.placementStats }
+                  : existing.placementStats ?? undefined,
                 outcomeEvidenceUrl: row.outcomeEvidenceUrl ?? existing.outcomeEvidenceUrl,
                 specialization: row.specialization ?? existing.specialization,
                 eligibleLevels: row.eligibleLevels?.length ? row.eligibleLevels : existing.eligibleLevels,
@@ -1143,23 +1321,26 @@ export class CoursesBulkService {
                 programmeType: row.programmeType ?? existing.programmeType,
                 brochureUrl: row.brochureUrl ?? existing.brochureUrl,
                 introVideoUrl: row.introVideoUrl ?? existing.introVideoUrl,
-                highlights: row.highlights?.length ? row.highlights : existing.highlights,
-                scholarshipSlabs: row.scholarshipSlabs?.length ? row.scholarshipSlabs : existing.scholarshipSlabs,
-                placementHighlights: row.placementHighlights ?? existing.placementHighlights,
+                highlights: row.highlights?.length ? row.highlights : existing.highlights ?? undefined,
+                scholarshipSlabs: row.scholarshipSlabs?.length
+                  ? row.scholarshipSlabs
+                  : existing.scholarshipSlabs ?? undefined,
+                placementHighlights: row.placementHighlights ?? existing.placementHighlights ?? undefined,
+                ...collegeSpecificLpuFields,
               },
             });
             return { status: 'UPDATED' as const, courseId: updated.id, master };
           }
 
-          let slug = `${buildCourseSlug(row.name)}-${String(row.collegeId).slice(-6)}`;
+          let slug = `${buildCourseSlug(row.name)}-${String(effectiveCollegeId).slice(-6)}`;
           let counter = 1;
           while (await tx.course.findUnique({ where: { slug } })) {
-            slug = `${buildCourseSlug(row.name)}-${String(row.collegeId).slice(-6)}-${counter++}`;
+            slug = `${buildCourseSlug(row.name)}-${String(effectiveCollegeId).slice(-6)}-${counter++}`;
           }
 
           const created = await tx.course.create({
             data: {
-              collegeId: row.collegeId,
+              collegeId: effectiveCollegeId,
               courseMasterId: master.id,
               name: row.name,
               slug,
@@ -1197,6 +1378,7 @@ export class CoursesBulkService {
               highlights: row.highlights?.length ? row.highlights : undefined,
               scholarshipSlabs: row.scholarshipSlabs?.length ? row.scholarshipSlabs : undefined,
               placementHighlights: row.placementHighlights,
+              ...collegeSpecificLpuFields,
             },
           });
 

@@ -1594,9 +1594,48 @@ model Course {
   programmeType          String?
   brochureUrl            String?
   introVideoUrl          String?
+  degreeType             String?
+  stream                 String?
+  language               String?                   @default("English")
+  accreditations         String[]                  @default([])
+  rankingHighlights      Json?                     @default("[]")
   highlights             Json?                     @default("[]")
+  minimumMarks           String?
+  requiredSubjects       String[]                  @default([])
+  examAuthority          String?
+  admissionRoute         String?
+  applicationProcess     String?
+  counsellingProcess     String?
+  documentChecklist      String[]                  @default([])
+  importantDates         Json?                     @default("[]")
+  admissionStages        Json?                     @default("[]")
+  courseStructure        String?
+  semesterDetails        Json?                     @default("[]")
+  electivesOffered       String[]                  @default([])
+  studyAbroadOptions     String?
+  peos                   Json?                     @default("[]")
+  programOutcomes        Json?                     @default("[]")
+  programSpecificOutcomes Json?                    @default("[]")
+  practicalTraining      String?
+  internshipInfo         String?
+  technicalSkills        String[]                  @default([])
+  professionalSkills     String[]                  @default([])
+  certifications         String[]                  @default([])
+  careerProspects        Json?
+  industries             String[]                  @default([])
+  governmentOpportunities String[]                 @default([])
+  privateOpportunities   String[]                  @default([])
+  entrepreneurshipOptions String[]                 @default([])
+  higherEducationPaths   String[]                  @default([])
   scholarshipSlabs       Json?                     @default("[]")
   placementHighlights    Json?
+  researchHighlights     Json?
+  registrationFeeNote    String?
+  examFeeNote            String?
+  hostelCostNote         String?
+  feeBreakdown           Json?
+  educationLoanInfo      String?
+  faqs                   Json?                     @default("[]")
   createdAt              DateTime                  @default(now())
   updatedAt              DateTime                  @default(now()) @updatedAt
   branches               CourseBranch[]

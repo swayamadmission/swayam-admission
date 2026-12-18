@@ -19,9 +19,11 @@ import {
   Calendar,
   Layers,
   Sparkles,
+  Upload,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { collegesApi, College } from "../../api/colleges.api";
+import BulkCourseUploadModal from "./BulkCourseUploadModal";
 
 interface CollegeDetailDrawerProps {
   isOpen: boolean;
@@ -39,6 +41,7 @@ export default function CollegeDetailDrawer({
   const [activeTab, setActiveTab] = useState<
     "overview" | "courses" | "hostel" | "placement" | "materials" | "gallery"
   >("overview");
+  const [isBulkCoursesOpen, setIsBulkCoursesOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -377,10 +380,17 @@ export default function CollegeDetailDrawer({
           {/* TAB 2: COURSES & FEES */}
           {activeTab === "courses" && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-[#4A7B5B] uppercase tracking-wider">
                   Offered Academic Programs ({college.courses?.length || 0})
                 </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsBulkCoursesOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#E8F3EC] hover:bg-[#d5ebd9] text-[#4A7B5B] text-[11px] font-bold flex items-center gap-1.5 border border-[#4A7B5B]/25"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Bulk Upload Courses
+                </button>
               </div>
               {(!college.courses || college.courses.length === 0) && (
                 <div className="p-8 text-center bg-white rounded-xl border border-[#F1F5F9] text-xs text-[#94A3B8]">
@@ -668,6 +678,19 @@ export default function CollegeDetailDrawer({
           )}
         </div>
       </div>
+
+      <BulkCourseUploadModal
+        isOpen={isBulkCoursesOpen}
+        onClose={() => setIsBulkCoursesOpen(false)}
+        collegeId={college.id}
+        collegeName={college.name}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["admin_colleges"] });
+          queryClient.invalidateQueries({ queryKey: ["college_detail", college.id] });
+          queryClient.invalidateQueries({ queryKey: ["admin_courses"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_course_masters"] });
+        }}
+      />
     </>
   );
 }
