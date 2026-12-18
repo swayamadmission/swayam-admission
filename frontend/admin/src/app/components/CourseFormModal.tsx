@@ -111,6 +111,10 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
         semesterFees: course.semesterFees,
         careerScope: course.careerScope ?? "",
         averageSalary: course.averageSalary,
+        programmeType: course.programmeType ?? "",
+        brochureUrl: course.brochureUrl ?? "",
+        introVideoUrl: course.introVideoUrl ?? "",
+        placementHighlights: course.placementHighlights ?? {},
       });
     } else {
       setForm({
@@ -132,6 +136,10 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
         semesterFees: undefined,
         careerScope: "",
         averageSalary: undefined,
+        programmeType: "",
+        brochureUrl: "",
+        introVideoUrl: "",
+        placementHighlights: {},
       });
     }
   }, [course, isOpen]);
@@ -680,6 +688,64 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
                     <p className="text-xs text-[#94A3B8] mt-1">
                       In Lakhs Per Annum (LPA)
                     </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1">Programme Type Variant</label>
+                      <input
+                        name="programmeType"
+                        value={(form as any).programmeType || ""}
+                        onChange={handleChange}
+                        placeholder="e.g. Regular, Hons., Integrated"
+                        className={inputCls()}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1">Course Brochure PDF URL</label>
+                      <input
+                        name="brochureUrl"
+                        value={(form as any).brochureUrl || ""}
+                        onChange={handleChange}
+                        placeholder="https://.../brochure.pdf"
+                        className={inputCls()}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1">Highest Package Highlight</label>
+                      <input
+                        value={(form as any).placementHighlights?.highestPackage || ""}
+                        onChange={(e) =>
+                          setForm((prev: any) => ({
+                            ...prev,
+                            placementHighlights: {
+                              ...(prev.placementHighlights || {}),
+                              highestPackage: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="e.g. 64 LPA"
+                        className={inputCls()}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#374151] mb-1">Recruiters Count / Highlight</label>
+                      <input
+                        value={(form as any).placementHighlights?.totalRecruiters || ""}
+                        onChange={(e) =>
+                          setForm((prev: any) => ({
+                            ...prev,
+                            placementHighlights: {
+                              ...(prev.placementHighlights || {}),
+                              totalRecruiters: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="e.g. 2225+"
+                        className={inputCls()}
+                      />
+                    </div>
                   </div>
                 </>
               )}

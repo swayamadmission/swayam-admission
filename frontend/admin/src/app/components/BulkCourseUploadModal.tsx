@@ -263,10 +263,10 @@ export default function BulkCourseUploadModal({
                 <div>
                   <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
                     <FileSpreadsheet className="w-4 h-4 text-[#4A7B5B]" />
-                    Official Bulk Course Import Template (33 Fields)
+                    Official Bulk Course Import Template (66 Fields · LPU &amp; Verified Intelligence Ready)
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Includes College Name/ID, Course Name, Category, Level, Specialization, Duration, Fees, Seats, Eligibility, Entrance Exam, Cutoff, Syllabus, Career Scope, Salary, Scholarships & Status — plus valid college/course references in Sheet 2.
+                    Includes all core offering fields PLUS Programme Type, Brochure/Video URLs, Accreditations, Highlights, Electives, Study Abroad, PEO/PO/PSO, 3-Tier Career Prospects, Recruiters &amp; Packages, Scholarship Slabs, Hostel/Exam Fees, Important Dates, Admission Stages &amp; FAQs — plus valid college/course references in Sheet 2.
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">

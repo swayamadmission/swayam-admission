@@ -157,6 +157,28 @@ export class CreateCourseDto {
   @IsNumber()
   @Min(0)
   averageSalary?: number;
+
+  // ── LPU-style Rich Course Offering Details ───────────
+  @IsOptional()
+  @IsString()
+  programmeType?: string;
+
+  @IsOptional()
+  @IsString()
+  brochureUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  introVideoUrl?: string;
+
+  @IsOptional()
+  highlights?: any;
+
+  @IsOptional()
+  scholarshipSlabs?: any;
+
+  @IsOptional()
+  placementHighlights?: any;
 }
 
 export class UpdateCourseDto {
@@ -288,6 +310,27 @@ export class UpdateCourseDto {
   @IsOptional()
   @IsString()
   specialization?: string;
+
+  @IsOptional()
+  @IsString()
+  programmeType?: string;
+
+  @IsOptional()
+  @IsString()
+  brochureUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  introVideoUrl?: string;
+
+  @IsOptional()
+  highlights?: any;
+
+  @IsOptional()
+  scholarshipSlabs?: any;
+
+  @IsOptional()
+  placementHighlights?: any;
 }
 
 export class CourseQueryDto {
@@ -520,6 +563,29 @@ export class CreateCourseMasterDto {
 
   @IsOptional()
   @IsString()
+  programmeType?: string;
+
+  @IsOptional()
+  @IsString()
+  brochureUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  introVideoUrl?: string;
+
+  @IsOptional()
+  highlights?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  accreditations?: string[];
+
+  @IsOptional()
+  rankingHighlights?: any;
+
+  @IsOptional()
+  @IsString()
   shortDescription?: string;
 
   @IsOptional()
@@ -611,6 +677,24 @@ export class CreateCourseMasterDto {
   syllabus?: string[];
 
   @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  electivesOffered?: string[];
+
+  @IsOptional()
+  @IsString()
+  studyAbroadOptions?: string;
+
+  @IsOptional()
+  peos?: any;
+
+  @IsOptional()
+  programOutcomes?: any;
+
+  @IsOptional()
+  programSpecificOutcomes?: any;
+
+  @IsOptional()
   @IsString()
   practicalTraining?: string;
 
@@ -679,6 +763,15 @@ export class CreateCourseMasterDto {
   jobRoles?: any;
 
   @IsOptional()
+  careerProspects?: any;
+
+  @IsOptional()
+  placementHighlights?: any;
+
+  @IsOptional()
+  researchHighlights?: any;
+
+  @IsOptional()
   @IsString()
   futureOpportunities?: string;
 
@@ -705,7 +798,13 @@ export class CreateCourseMasterDto {
   hostelCostNote?: string;
 
   @IsOptional()
+  feeBreakdown?: any;
+
+  @IsOptional()
   scholarships?: any;
+
+  @IsOptional()
+  scholarshipSlabs?: any;
 
   @IsOptional()
   @IsString()

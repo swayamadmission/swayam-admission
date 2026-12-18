@@ -160,4 +160,53 @@ describe('CourseMasterService Governance & Deduplication Tests', () => {
       verificationStatus: CourseVerificationStatus.PUBLISHED,
     });
   });
+
+  it('enriches empty LPU-style fields on existing CourseMaster without overwriting existing data when enrichMissingFields=true', async () => {
+    const existingBtech = {
+      id: 'master-btech-1',
+      name: 'B.Tech Computer Science and Engineering',
+      slug: 'b-tech-cse',
+      normalizedName: 'b tech computer science and engineering',
+      canonicalKey: 'b tech computer science and engineering::ug::b tech',
+      level: CourseLevel.UG,
+      category: CourseCategory.ENGINEERING,
+      degreeType: 'B.Tech',
+      specialization: 'Computer Science',
+      aliases: ['B.Tech CSE'],
+      overview: 'Existing official overview preserved',
+      highlights: [],
+      accreditations: [],
+      peos: [],
+      scholarshipSlabs: [],
+      careerProspects: null,
+    };
+
+    prisma.courseMaster.findMany.mockResolvedValue([existingBtech]);
+    prisma.courseMaster.findUnique.mockResolvedValue(existingBtech);
+    prisma.courseMaster.update.mockImplementation(async ({ data }: any) => ({
+      ...existingBtech,
+      ...data,
+    }));
+
+    const resolved = await service.findOrCreateCanonicalMasterTx(prisma, {
+      name: 'B.Tech CSE',
+      level: CourseLevel.UG,
+      overview: 'Incoming bulk overview should NOT overwrite',
+      highlights: [{ title: 'Capstone Projects', description: 'Live industry capstones' }],
+      accreditations: ['NAAC A++', 'NBA'],
+      peos: [{ code: 'PEO-1', description: 'Architect scalable systems' }],
+      careerProspects: { primary: 'Software Engineer', secondary: 'M.Tech AI' },
+      scholarshipSlabs: [{ category: 'Merit I', cutoffOrCriteria: '>=95%', waiverText: '40% Tuition Waiver' }],
+      enrichMissingFields: true,
+    });
+
+    expect(prisma.courseMaster.update).toHaveBeenCalledTimes(1);
+    const patch = prisma.courseMaster.update.mock.calls[0][0].data;
+    expect(patch.overview).toBeUndefined();
+    expect(patch.accreditations).toEqual(['NAAC A++', 'NBA']);
+    expect(patch.highlights).toHaveLength(1);
+    expect(patch.peos).toHaveLength(1);
+    expect(patch.scholarshipSlabs).toHaveLength(1);
+    expect(resolved.overview).toBe('Existing official overview preserved');
+  });
 });

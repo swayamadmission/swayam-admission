@@ -63,15 +63,66 @@ export class CourseMasterService {
       duration?: string;
       durationType?: CourseDurationType;
       mode?: CourseMode;
+      programmeType?: string;
+      brochureUrl?: string;
+      introVideoUrl?: string;
       specialization?: string;
       degreeType?: string;
       description?: string;
+      overview?: string;
       eligibility?: string;
+      minimumMarks?: string;
+      requiredSubjects?: string[];
       entranceExam?: string;
+      examAuthority?: string;
+      admissionRoute?: string;
+      applicationProcess?: string;
+      counsellingProcess?: string;
+      documentChecklist?: string[];
+      importantDates?: any;
+      admissionStages?: any;
+      courseStructure?: string;
+      coreSubjects?: string[];
       syllabus?: string[];
+      electivesOffered?: string[];
+      studyAbroadOptions?: string;
+      practicalTraining?: string;
+      internshipInfo?: string;
+      technicalSkills?: string[];
+      professionalSkills?: string[];
+      certifications?: string[];
       eligibleLevels?: string[];
       eligibleStreams?: string[];
       careerScope?: string;
+      careerOverview?: string;
+      careerPaths?: string[];
+      industries?: string[];
+      governmentOpportunities?: string[];
+      privateOpportunities?: string[];
+      entrepreneurshipOptions?: string[];
+      higherEducationPaths?: string[];
+      jobRoles?: any;
+      careerProspects?: any;
+      highlights?: any;
+      accreditations?: string[];
+      rankingHighlights?: any;
+      peos?: any;
+      programOutcomes?: any;
+      programSpecificOutcomes?: any;
+      placementHighlights?: any;
+      researchHighlights?: any;
+      indicativeTuitionFee?: number;
+      feeRangeNote?: string;
+      registrationFeeNote?: string;
+      examFeeNote?: string;
+      hostelCostNote?: string;
+      feeBreakdown?: any;
+      scholarships?: any;
+      scholarshipSlabs?: any;
+      educationLoanInfo?: string;
+      financialAidNotes?: string;
+      faqs?: any;
+      enrichMissingFields?: boolean;
       publishMaster?: boolean;
       allowNewMasterCreation?: boolean;
     },
@@ -128,17 +179,87 @@ export class CourseMasterService {
         where: { id: dup.exactMatch.id },
       });
       if (master) {
-        // Record raw variation as alias if not yet captured
         const rawTrimmed = input.name.trim();
+        const masterPatch: any = {};
         if (
           rawTrimmed &&
           master.name.toLowerCase() !== rawTrimmed.toLowerCase() &&
           !master.aliases.some((a) => a.toLowerCase() === rawTrimmed.toLowerCase())
         ) {
-          await tx.courseMaster.update({
+          masterPatch.aliases = { push: rawTrimmed };
+        }
+        if (input.enrichMissingFields) {
+          const isBlank = (v: any) =>
+            v === null ||
+            v === undefined ||
+            v === '' ||
+            (Array.isArray(v) && v.length === 0) ||
+            (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0);
+          const candidateMap: Record<string, any> = {
+            programmeType: input.programmeType,
+            brochureUrl: input.brochureUrl,
+            introVideoUrl: input.introVideoUrl,
+            overview: input.overview ?? input.description,
+            minimumMarks: input.minimumMarks,
+            requiredSubjects: input.requiredSubjects,
+            examAuthority: input.examAuthority,
+            admissionRoute: input.admissionRoute,
+            applicationProcess: input.applicationProcess,
+            counsellingProcess: input.counsellingProcess,
+            documentChecklist: input.documentChecklist,
+            importantDates: input.importantDates,
+            admissionStages: input.admissionStages,
+            courseStructure: input.courseStructure,
+            coreSubjects: input.coreSubjects,
+            syllabus: input.syllabus,
+            electivesOffered: input.electivesOffered,
+            studyAbroadOptions: input.studyAbroadOptions,
+            practicalTraining: input.practicalTraining,
+            internshipInfo: input.internshipInfo,
+            technicalSkills: input.technicalSkills,
+            professionalSkills: input.professionalSkills,
+            certifications: input.certifications,
+            careerOverview: input.careerOverview ?? input.careerScope,
+            careerPaths: input.careerPaths,
+            industries: input.industries,
+            governmentOpportunities: input.governmentOpportunities,
+            privateOpportunities: input.privateOpportunities,
+            entrepreneurshipOptions: input.entrepreneurshipOptions,
+            higherEducationPaths: input.higherEducationPaths,
+            jobRoles: input.jobRoles,
+            careerProspects: input.careerProspects,
+            highlights: input.highlights,
+            accreditations: input.accreditations,
+            rankingHighlights: input.rankingHighlights,
+            peos: input.peos,
+            programOutcomes: input.programOutcomes,
+            programSpecificOutcomes: input.programSpecificOutcomes,
+            placementHighlights: input.placementHighlights,
+            researchHighlights: input.researchHighlights,
+            indicativeTuitionFee: input.indicativeTuitionFee,
+            feeRangeNote: input.feeRangeNote,
+            registrationFeeNote: input.registrationFeeNote,
+            examFeeNote: input.examFeeNote,
+            hostelCostNote: input.hostelCostNote,
+            feeBreakdown: input.feeBreakdown,
+            scholarships: input.scholarships,
+            scholarshipSlabs: input.scholarshipSlabs,
+            educationLoanInfo: input.educationLoanInfo,
+            financialAidNotes: input.financialAidNotes,
+            faqs: input.faqs,
+          };
+          for (const [key, val] of Object.entries(candidateMap)) {
+            if (!isBlank(val) && isBlank((master as any)[key])) {
+              masterPatch[key] = val;
+            }
+          }
+        }
+        if (Object.keys(masterPatch).length > 0) {
+          const updatedMaster = await tx.courseMaster.update({
             where: { id: master.id },
-            data: { aliases: { push: rawTrimmed } },
+            data: masterPatch,
           });
+          return updatedMaster;
         }
         return master;
       }
@@ -179,14 +300,41 @@ export class CourseMasterService {
         duration: input.duration || '3',
         durationType: input.durationType || CourseDurationType.YEARS,
         mode: input.mode || CourseMode.FULL_TIME,
+        programmeType: input.programmeType,
+        brochureUrl: input.brochureUrl,
+        introVideoUrl: input.introVideoUrl,
+        highlights: input.highlights ?? [],
+        accreditations: input.accreditations ?? [],
+        rankingHighlights: input.rankingHighlights ?? [],
         shortDescription: input.description,
-        overview: input.description,
+        overview: input.overview || input.description,
         eligibilitySummary: input.eligibility,
         minimumQualification: input.eligibility,
+        minimumMarks: input.minimumMarks,
+        requiredSubjects: input.requiredSubjects ?? [],
         entranceExams: input.entranceExam
           ? input.entranceExam.split(',').map((s) => s.trim()).filter(Boolean)
           : [],
+        examAuthority: input.examAuthority,
+        admissionRoute: input.admissionRoute,
+        applicationProcess: input.applicationProcess,
+        counsellingProcess: input.counsellingProcess,
+        documentChecklist: input.documentChecklist ?? [],
+        importantDates: input.importantDates ?? [],
+        admissionStages: input.admissionStages ?? [],
+        courseStructure: input.courseStructure,
+        coreSubjects: input.coreSubjects ?? [],
         syllabus: input.syllabus || [],
+        electivesOffered: input.electivesOffered ?? [],
+        studyAbroadOptions: input.studyAbroadOptions,
+        practicalTraining: input.practicalTraining,
+        internshipInfo: input.internshipInfo,
+        technicalSkills: input.technicalSkills ?? [],
+        professionalSkills: input.professionalSkills ?? [],
+        certifications: input.certifications ?? [],
+        peos: input.peos ?? [],
+        programOutcomes: input.programOutcomes ?? [],
+        programSpecificOutcomes: input.programSpecificOutcomes ?? [],
         eligibleLevels:
           input.eligibleLevels && input.eligibleLevels.length > 0
             ? input.eligibleLevels
@@ -195,7 +343,28 @@ export class CourseMasterService {
           new Set([...(input.eligibleStreams || []), ...defaultTags.eligibleStreams]),
         ),
         careerScope: input.careerScope,
-        careerOverview: input.careerScope,
+        careerOverview: input.careerOverview || input.careerScope,
+        careerPaths: input.careerPaths ?? [],
+        industries: input.industries ?? [],
+        governmentOpportunities: input.governmentOpportunities ?? [],
+        privateOpportunities: input.privateOpportunities ?? [],
+        entrepreneurshipOptions: input.entrepreneurshipOptions ?? [],
+        higherEducationPaths: input.higherEducationPaths ?? [],
+        jobRoles: input.jobRoles ?? [],
+        careerProspects: input.careerProspects,
+        placementHighlights: input.placementHighlights,
+        researchHighlights: input.researchHighlights,
+        indicativeTuitionFee: input.indicativeTuitionFee,
+        feeRangeNote: input.feeRangeNote,
+        registrationFeeNote: input.registrationFeeNote,
+        examFeeNote: input.examFeeNote,
+        hostelCostNote: input.hostelCostNote,
+        feeBreakdown: input.feeBreakdown,
+        scholarships: input.scholarships ?? [],
+        scholarshipSlabs: input.scholarshipSlabs ?? [],
+        educationLoanInfo: input.educationLoanInfo,
+        financialAidNotes: input.financialAidNotes,
+        faqs: input.faqs ?? [],
         status: input.publishMaster ? CollegeStatus.PUBLISHED : CollegeStatus.DRAFT,
         verificationStatus: input.publishMaster
           ? CourseVerificationStatus.PUBLISHED
@@ -441,6 +610,10 @@ export class CourseMasterService {
       duration: m.duration,
       durationType: m.durationType,
       mode: m.mode,
+      programmeType: m.programmeType || null,
+      brochureUrl: m.brochureUrl || null,
+      accreditations: m.accreditations || [],
+      highlights: Array.isArray(m.highlights) ? m.highlights : [],
       shortDescription: m.shortDescription || m.overview || null,
       overview: m.overview || m.shortDescription || null,
       eligibilitySummary: fallbackEligibility,
@@ -1853,14 +2026,22 @@ export class CourseMasterService {
       'academicEvidenceUrl',
       'careerOverview',
       'careerScope',
+      'careerProspects',
+      'placementHighlights',
+      'researchHighlights',
       'futureOpportunities',
       'indicativeTuitionFee',
       'feeRangeNote',
       'registrationFeeNote',
       'examFeeNote',
       'hostelCostNote',
+      'feeBreakdown',
       'educationLoanInfo',
       'financialAidNotes',
+      'programmeType',
+      'brochureUrl',
+      'introVideoUrl',
+      'studyAbroadOptions',
       'seoTitle',
       'seoDescription',
       'canonicalUrl',
@@ -1879,9 +2060,11 @@ export class CourseMasterService {
       'documentChecklist',
       'coreSubjects',
       'syllabus',
+      'electivesOffered',
       'technicalSkills',
       'professionalSkills',
       'certifications',
+      'accreditations',
       'careerPaths',
       'industries',
       'governmentOpportunities',
@@ -1893,8 +2076,14 @@ export class CourseMasterService {
       'admissionStages',
       'importantDates',
       'semesterDetails',
+      'highlights',
+      'rankingHighlights',
+      'peos',
+      'programOutcomes',
+      'programSpecificOutcomes',
       'jobRoles',
       'scholarships',
+      'scholarshipSlabs',
       'progressionPathways',
       'faqs',
       'aliases',

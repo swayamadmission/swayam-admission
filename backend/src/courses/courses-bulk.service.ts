@@ -158,12 +158,141 @@ const COURSE_TEMPLATE_COLUMNS = [
     label: 'Eligible Streams (Comma Separated)',
     example: 'Science - PCB',
   },
-  {
-    key: 'status',
-    label: 'Status (PUBLISHED/DRAFT/ARCHIVED)',
-    example: 'PUBLISHED',
-  },
+  { key: 'status', label: 'Status (PUBLISHED/DRAFT/ARCHIVED)', example: 'PUBLISHED' },
   { key: 'featured', label: 'Featured (TRUE/FALSE)', example: 'FALSE' },
+  {
+    key: 'programmeType',
+    label: 'Programme Type (Regular / Hons. / Integrated / Global Immersion)',
+    example: 'Regular',
+  },
+  { key: 'brochureUrl', label: 'Brochure PDF URL', example: '' },
+  { key: 'introVideoUrl', label: 'Intro Video URL', example: '' },
+  {
+    key: 'accreditations',
+    label: 'Accreditations (Comma Separated)',
+    example: 'NMC, UGC',
+  },
+  {
+    key: 'highlights',
+    label: 'Salient Highlights (Title: Description | ...)',
+    example: 'Clinical Exposure: 1200+ bed teaching hospital rotations | Simulation Labs: Modern anatomy & skill labs',
+  },
+  {
+    key: 'electivesOffered',
+    label: 'Electives / Open Minors (Comma Separated)',
+    example: 'Public Health, Medical Informatics, Clinical Research',
+  },
+  {
+    key: 'studyAbroadOptions',
+    label: 'Study Abroad / International Transfer Options',
+    example: 'Global clinical observerships & exchange pathways',
+  },
+  {
+    key: 'peos',
+    label: 'Programme Educational Objectives - PEOs (| Separated)',
+    example: 'Deliver ethical patient care | Excel in postgraduate medical research',
+  },
+  {
+    key: 'programOutcomes',
+    label: 'Programme Outcomes - POs (Title: Description | ...)',
+    example: 'Clinical Diagnosis: Perform structured patient history and physical examinations | Medical Ethics: Follow ICMR/NMC ethical protocols',
+  },
+  {
+    key: 'programSpecificOutcomes',
+    label: 'Programme Specific Outcomes - PSOs (Title: Description | ...)',
+    example: 'Community Health: Manage primary & emergency healthcare cases effectively',
+  },
+  {
+    key: 'primaryCareerProspects',
+    label: 'Primary Career Prospects (Core Industry Roles)',
+    example: 'Junior Resident, Medical Officer, General Physician, Hospital Duty Doctor',
+  },
+  {
+    key: 'secondaryCareerProspects',
+    label: 'Secondary Career Prospects (Higher Studies / Research)',
+    example: 'MD / MS Postgraduate Specialization, DNB, ICMR / Clinical Research',
+  },
+  {
+    key: 'tertiaryCareerProspects',
+    label: 'Tertiary Career Prospects (Entrepreneurship / Consultancy)',
+    example: 'Independent Clinic Practice, Telemedicine & Healthcare Diagnostics Startups',
+  },
+  {
+    key: 'industries',
+    label: 'Hiring Industries & Sectors (Comma Separated)',
+    example: 'Healthcare, Multi-Specialty Hospitals, Government Health Services, Pharma R&D',
+  },
+  {
+    key: 'governmentOpportunities',
+    label: 'Government Opportunities (Comma Separated)',
+    example: 'UPSC CMS, State Medical Officer, Armed Forces Medical Services (AFMS), AIIMS Residency',
+  },
+  {
+    key: 'privateOpportunities',
+    label: 'Private Opportunities (Comma Separated)',
+    example: 'Apollo Hospitals, Fortis, Max Healthcare, Medanta',
+  },
+  {
+    key: 'entrepreneurshipOptions',
+    label: 'Entrepreneurship Options (Comma Separated)',
+    example: 'Private Polyclinic, Diagnostic Lab Venture, HealthTech Consulting',
+  },
+  {
+    key: 'higherEducationPaths',
+    label: 'Higher Education Pathways (Comma Separated)',
+    example: 'MD / MS via NEET-PG, DNB, MPH, USMLE / PLAB',
+  },
+  {
+    key: 'technicalSkills',
+    label: 'Technical Skills (Comma Separated)',
+    example: 'Clinical Diagnostics, ECG Interpretation, Emergency Trauma Care, Pharmacology',
+  },
+  {
+    key: 'professionalSkills',
+    label: 'Professional Skills (Comma Separated)',
+    example: 'Patient Communication, Medical Ethics, Crisis Triage, Team Leadership',
+  },
+  {
+    key: 'certifications',
+    label: 'Certifications (Comma Separated)',
+    example: 'BLS / ACLS Certification, Basic Clinical Research Training',
+  },
+  { key: 'highestPackage', label: 'Highest Reported Package (e.g. 64 LPA)', example: '18 LPA' },
+  {
+    key: 'averageTop10Package',
+    label: 'Top 10% Average Package (e.g. 14.9 LPA)',
+    example: '12.5 LPA',
+  },
+  { key: 'totalRecruiters', label: 'Total Recruiters / Hospitals (e.g. 500+)', example: '120+' },
+  {
+    key: 'researchPublications',
+    label: 'Research / Patents & Achievements Summary',
+    example: 'Annual ICMR STS Undergraduate Research Grants & Peer-Reviewed Clinical Case Publications',
+  },
+  {
+    key: 'scholarshipSlabs',
+    label: 'Scholarship Slabs (Category | Cutoff | Waiver ; ...)',
+    example: 'State Merit Slab | Top 5% NEET State Rank | 50% Tuition Support ; Reserved Category Aid | State Post-Matric Norms | 100% Tuition Reimbursement',
+  },
+  { key: 'registrationFeeNote', label: 'Registration / Uniform Fee Note', example: 'One-time admission & kit fee as per state counselling' },
+  { key: 'examFeeNote', label: 'Examination Fee Note', example: 'University exam fee payable per professional year' },
+  { key: 'hostelCostNote', label: 'Hostel & Mess Cost Note', example: 'AC/Non-AC hostel + mess ₹45,000 - ₹95,000/year' },
+  { key: 'educationLoanInfo', label: 'Education Loan Info', example: 'Eligible under PM-Vidyalaxmi & SBI Scholar Education Loan' },
+  {
+    key: 'importantDates',
+    label: 'Important Dates (Label: Date | ...)',
+    example: 'NEET-UG Counselling Registration: June 2026 | Academic Session Begins: August 2026',
+  },
+  {
+    key: 'admissionStages',
+    label: 'How to Apply Stages (Title: Description | ...)',
+    example: 'Qualify NEET-UG: Appear & secure qualifying percentile | Central/State Counselling: Lock college choices & verify documents',
+  },
+  {
+    key: 'faqs',
+    label: 'FAQs (Question :: Answer | ...)',
+    example: 'Is 1 year internship mandatory? :: Yes, NMC mandates a 12-month Compulsory Rotating Medical Internship.',
+  },
 ];
 
 const COURSE_EXAMPLE_ROW_2: Record<string, string> = {
@@ -200,6 +329,50 @@ const COURSE_EXAMPLE_ROW_2: Record<string, string> = {
   eligibleStreams: 'Science - PCM',
   status: 'PUBLISHED',
   featured: 'TRUE',
+  programmeType: 'Standard Regular / Hons.',
+  brochureUrl: '',
+  introVideoUrl: '',
+  accreditations: 'NAAC A++, NBA, AICTE, UGC',
+  highlights:
+    'Contemporary Curriculum: Updated yearly with AI, Cloud & Systems tracks | Capstone Projects: Mandatory industry-mentored final year project',
+  electivesOffered: 'Generative AI, Cloud Architecture, Cyber Security, Blockchain, FinTech',
+  studyAbroadOptions: '2+2 International Credit Transfer & Semester Exchange with Partner Universities',
+  peos:
+    'Architect scalable software & AI systems | Lead engineering teams globally with ethical rigor',
+  programOutcomes:
+    'Engineering Knowledge: Apply algorithms, discrete math, and CS fundamentals | Problem Analysis: Design fault-tolerant distributed software',
+  programSpecificOutcomes:
+    'Full-Stack & AI Delivery: Build production cloud-native and ML-powered applications',
+  primaryCareerProspects:
+    'Software Development Engineer, Data Scientist, Cloud Architect, Full-Stack Developer, DevOps Engineer',
+  secondaryCareerProspects:
+    'M.Tech / MS in Computer Science, MBA Tech Management, PhD in Machine Learning',
+  tertiaryCareerProspects:
+    'SaaS Startup Founder, Open-Source Maintainer, Independent Security Consultant',
+  industries: 'Information Technology, SaaS & Cloud, FinTech, E-Commerce, AI Research Labs',
+  governmentOpportunities: 'ISRO Scientist, DRDO, NIC, PSU IT Officer (GATE)',
+  privateOpportunities: 'Microsoft, Google, Amazon, Palo Alto Networks, TCS Digital, Infosys',
+  entrepreneurshipOptions: 'Tech Incubator SaaS Startup, AI Product Studio',
+  higherEducationPaths: 'M.Tech (GATE), MS Abroad (GRE), MBA (CAT)',
+  technicalSkills: 'Python, C++, Java, TypeScript, React, Kubernetes, AWS, SQL, PyTorch',
+  professionalSkills: 'System Design, Agile Collaboration, Technical Communication',
+  certifications: 'AWS Solutions Architect, Google Cloud Associate, Oracle Java',
+  highestPackage: '64 LPA',
+  averageTop10Package: '14.97 LPA',
+  totalRecruiters: '2225+',
+  researchPublications: '4500+ Publications & 1200+ Patents Filed in CSE & AI Domains',
+  scholarshipSlabs:
+    'Category I Merit | >= 95% 12th / Top Entrance Rank | 40% Tuition Fee Waiver ; Category II Merit | 85%-94.9% 12th | 25% Tuition Fee Waiver',
+  registrationFeeNote: '₹1,500 Counseling / Uniform Fee Extra',
+  examFeeNote: '₹4,500 Per Semester Examination Fee',
+  hostelCostNote: 'Hostel + Mess ₹1,10,000 - ₹1,65,000/year',
+  educationLoanInfo: '100% Education Loan Assistance via Nationalized & Private Partner Banks',
+  importantDates:
+    'Application Last Date: 30 April 2026 | Entrance / Merit List: May 2026 | Classes Start: August 2026',
+  admissionStages:
+    'Signup & Profile: Complete online admission form | Entrance / Merit Evaluation: Appear in JEE Main / University Test | Seat Allotment: Upload documents & lock seat',
+  faqs:
+    'Are Coding Bootcamps & Placements Included? :: Yes, dedicated placement readiness and competitive coding labs run from Semester 3.',
 };
 
 const VALID_CATEGORIES = new Set<string>(Object.values(CourseCategory));
@@ -338,8 +511,136 @@ export class CoursesBulkService {
     if (clean === 'eligible streams') return 'eligibleStreams';
     if (clean === 'status') return 'status';
     if (clean === 'featured') return 'featured';
+    if (clean === 'programme type' || clean === 'program type') return 'programmeType';
+    if (clean === 'brochure pdf url' || clean === 'brochure url' || clean === 'brochure') return 'brochureUrl';
+    if (clean === 'intro video url' || clean === 'video url' || clean === 'video') return 'introVideoUrl';
+    if (clean === 'accreditations' || clean === 'accreditation') return 'accreditations';
+    if (clean === 'salient highlights' || clean === 'highlights' || clean === 'programme highlights') return 'highlights';
+    if (clean === 'electives open minors' || clean === 'electives' || clean === 'electives offered') return 'electivesOffered';
+    if (clean === 'study abroad international transfer options' || clean === 'study abroad options' || clean === 'study abroad') return 'studyAbroadOptions';
+    if (clean === 'programme educational objectives peos' || clean === 'peos' || clean === 'peo') return 'peos';
+    if (clean === 'programme outcomes pos' || clean === 'program outcomes' || clean === 'pos') return 'programOutcomes';
+    if (clean === 'programme specific outcomes psos' || clean === 'program specific outcomes' || clean === 'psos') return 'programSpecificOutcomes';
+    if (clean === 'primary career prospects') return 'primaryCareerProspects';
+    if (clean === 'secondary career prospects') return 'secondaryCareerProspects';
+    if (clean === 'tertiary career prospects') return 'tertiaryCareerProspects';
+    if (clean === 'hiring industries sectors' || clean === 'industries' || clean === 'sectors') return 'industries';
+    if (clean === 'government opportunities' || clean === 'govt opportunities') return 'governmentOpportunities';
+    if (clean === 'private opportunities') return 'privateOpportunities';
+    if (clean === 'entrepreneurship options' || clean === 'entrepreneurship') return 'entrepreneurshipOptions';
+    if (clean === 'higher education pathways' || clean === 'higher education') return 'higherEducationPaths';
+    if (clean === 'technical skills') return 'technicalSkills';
+    if (clean === 'professional skills') return 'professionalSkills';
+    if (clean === 'certifications') return 'certifications';
+    if (clean === 'highest reported package' || clean === 'highest package') return 'highestPackage';
+    if (clean === 'top 10 average package' || clean === 'average top 10 package' || clean === 'top 10 package') return 'averageTop10Package';
+    if (clean === 'total recruiters hospitals' || clean === 'total recruiters') return 'totalRecruiters';
+    if (clean === 'research patents achievements summary' || clean === 'research highlights') return 'researchPublications';
+    if (clean === 'scholarship slabs') return 'scholarshipSlabs';
+    if (clean === 'registration uniform fee note' || clean === 'registration fee note') return 'registrationFeeNote';
+    if (clean === 'examination fee note' || clean === 'exam fee note') return 'examFeeNote';
+    if (clean === 'hostel mess cost note' || clean === 'hostel cost note') return 'hostelCostNote';
+    if (clean === 'education loan info' || clean === 'loan info') return 'educationLoanInfo';
+    if (clean === 'important dates') return 'importantDates';
+    if (clean === 'how to apply stages' || clean === 'admission stages') return 'admissionStages';
+    if (clean === 'faqs' || clean === 'faq') return 'faqs';
 
     return clean.replace(/\s+/g, '');
+  }
+
+  private parseStructuredItems(
+    raw: any,
+    mode: 'titleDesc' | 'labelDate' | 'faq' | 'peo',
+  ): any[] {
+    if (raw === undefined || raw === null) return [];
+    if (Array.isArray(raw)) return raw;
+    const str = String(raw).trim();
+    if (!str) return [];
+    if (str.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // Fallback to delimited text
+      }
+    }
+    const entries = str
+      .split(/\s*\|\s*|\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (mode === 'faq') {
+      return entries.map((e) => {
+        const [q, ...rest] = e.split('::');
+        return {
+          question: (q || '').trim(),
+          answer: rest.join('::').trim() || 'Details available with admissions counseling team.',
+        };
+      });
+    }
+    if (mode === 'peo') {
+      return entries.map((e, i) => {
+        const colonIdx = e.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 48) {
+          return {
+            code: `PEO-${i + 1}`,
+            title: e.slice(0, colonIdx).trim(),
+            description: e.slice(colonIdx + 1).trim(),
+          };
+        }
+        return { code: `PEO-${i + 1}`, description: e };
+      });
+    }
+    if (mode === 'labelDate') {
+      return entries.map((e) => {
+        const colonIdx = e.indexOf(':');
+        if (colonIdx > 0) {
+          return {
+            label: e.slice(0, colonIdx).trim(),
+            date: e.slice(colonIdx + 1).trim(),
+          };
+        }
+        return { label: e, date: 'TBA' };
+      });
+    }
+    return entries.map((e) => {
+      const colonIdx = e.indexOf(':');
+      if (colonIdx > 0 && colonIdx < 60) {
+        return {
+          title: e.slice(0, colonIdx).trim(),
+          description: e.slice(colonIdx + 1).trim(),
+        };
+      }
+      return { title: e, description: '' };
+    });
+  }
+
+  private parseScholarshipSlabs(raw: any): any[] {
+    if (raw === undefined || raw === null) return [];
+    if (Array.isArray(raw)) return raw;
+    const str = String(raw).trim();
+    if (!str) return [];
+    if (str.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        // Fallback to semicolon delimited format
+      }
+    }
+    return str
+      .split(/\s*;\s*|\r?\n/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => {
+        const parts = item.split('|').map((p) => p.trim());
+        return {
+          category: parts[0] || 'Merit Slab',
+          cutoffOrCriteria: parts[1] || 'As per institutional norms',
+          waiverText: parts[2] || 'Eligible Tuition Support',
+          netFeeNote: parts[3] || '',
+        };
+      });
   }
 
   private parseNumberOrNull(val: any): number | null {
@@ -632,6 +933,51 @@ export class CoursesBulkService {
               eligibleStreams: csvSplit(r.eligibleStreams),
               status,
               featured: ['TRUE', 'YES', '1'].includes(String(r.featured || '').trim().toUpperCase()),
+              programmeType: r.programmeType ? String(r.programmeType).trim() : undefined,
+              brochureUrl: r.brochureUrl ? String(r.brochureUrl).trim() : undefined,
+              introVideoUrl: r.introVideoUrl ? String(r.introVideoUrl).trim() : undefined,
+              accreditations: csvSplit(r.accreditations),
+              highlights: this.parseStructuredItems(r.highlights, 'titleDesc'),
+              electivesOffered: csvSplit(r.electivesOffered),
+              studyAbroadOptions: r.studyAbroadOptions ? String(r.studyAbroadOptions).trim() : undefined,
+              peos: this.parseStructuredItems(r.peos, 'peo'),
+              programOutcomes: this.parseStructuredItems(r.programOutcomes, 'titleDesc'),
+              programSpecificOutcomes: this.parseStructuredItems(r.programSpecificOutcomes, 'titleDesc'),
+              careerProspects:
+                r.primaryCareerProspects || r.secondaryCareerProspects || r.tertiaryCareerProspects
+                  ? {
+                      primary: r.primaryCareerProspects ? String(r.primaryCareerProspects).trim() : undefined,
+                      secondary: r.secondaryCareerProspects ? String(r.secondaryCareerProspects).trim() : undefined,
+                      tertiary: r.tertiaryCareerProspects ? String(r.tertiaryCareerProspects).trim() : undefined,
+                    }
+                  : undefined,
+              industries: csvSplit(r.industries),
+              governmentOpportunities: csvSplit(r.governmentOpportunities),
+              privateOpportunities: csvSplit(r.privateOpportunities),
+              entrepreneurshipOptions: csvSplit(r.entrepreneurshipOptions),
+              higherEducationPaths: csvSplit(r.higherEducationPaths),
+              technicalSkills: csvSplit(r.technicalSkills),
+              professionalSkills: csvSplit(r.professionalSkills),
+              certifications: csvSplit(r.certifications),
+              placementHighlights:
+                r.highestPackage || r.averageTop10Package || r.totalRecruiters
+                  ? {
+                      highestPackage: r.highestPackage ? String(r.highestPackage).trim() : undefined,
+                      averageTop10Package: r.averageTop10Package ? String(r.averageTop10Package).trim() : undefined,
+                      totalRecruiters: r.totalRecruiters ? String(r.totalRecruiters).trim() : undefined,
+                    }
+                  : undefined,
+              researchHighlights: r.researchPublications
+                ? { publications: String(r.researchPublications).trim() }
+                : undefined,
+              scholarshipSlabs: this.parseScholarshipSlabs(r.scholarshipSlabs),
+              registrationFeeNote: r.registrationFeeNote ? String(r.registrationFeeNote).trim() : undefined,
+              examFeeNote: r.examFeeNote ? String(r.examFeeNote).trim() : undefined,
+              hostelCostNote: r.hostelCostNote ? String(r.hostelCostNote).trim() : undefined,
+              educationLoanInfo: r.educationLoanInfo ? String(r.educationLoanInfo).trim() : undefined,
+              importantDates: this.parseStructuredItems(r.importantDates, 'labelDate'),
+              admissionStages: this.parseStructuredItems(r.admissionStages, 'titleDesc'),
+              faqs: this.parseStructuredItems(r.faqs, 'faq'),
             }
           : undefined;
 
@@ -711,6 +1057,36 @@ export class CoursesBulkService {
               eligibleLevels: row.eligibleLevels || [],
               eligibleStreams: row.eligibleStreams || [],
               careerScope: row.careerScope,
+              programmeType: row.programmeType,
+              brochureUrl: row.brochureUrl,
+              introVideoUrl: row.introVideoUrl,
+              accreditations: row.accreditations || [],
+              highlights: row.highlights || [],
+              electivesOffered: row.electivesOffered || [],
+              studyAbroadOptions: row.studyAbroadOptions,
+              peos: row.peos || [],
+              programOutcomes: row.programOutcomes || [],
+              programSpecificOutcomes: row.programSpecificOutcomes || [],
+              careerProspects: row.careerProspects,
+              industries: row.industries || [],
+              governmentOpportunities: row.governmentOpportunities || [],
+              privateOpportunities: row.privateOpportunities || [],
+              entrepreneurshipOptions: row.entrepreneurshipOptions || [],
+              higherEducationPaths: row.higherEducationPaths || [],
+              technicalSkills: row.technicalSkills || [],
+              professionalSkills: row.professionalSkills || [],
+              certifications: row.certifications || [],
+              placementHighlights: row.placementHighlights,
+              researchHighlights: row.researchHighlights,
+              scholarshipSlabs: row.scholarshipSlabs || [],
+              registrationFeeNote: row.registrationFeeNote,
+              examFeeNote: row.examFeeNote,
+              hostelCostNote: row.hostelCostNote,
+              educationLoanInfo: row.educationLoanInfo,
+              importantDates: row.importantDates || [],
+              admissionStages: row.admissionStages || [],
+              faqs: row.faqs || [],
+              enrichMissingFields: true,
               publishMaster: (row.status || CollegeStatus.PUBLISHED) === CollegeStatus.PUBLISHED,
               allowNewMasterCreation: true,
             },
@@ -764,6 +1140,12 @@ export class CoursesBulkService {
                 eligibleStreams: row.eligibleStreams?.length ? row.eligibleStreams : existing.eligibleStreams,
                 featured: row.featured ?? existing.featured,
                 status: row.status ?? existing.status,
+                programmeType: row.programmeType ?? existing.programmeType,
+                brochureUrl: row.brochureUrl ?? existing.brochureUrl,
+                introVideoUrl: row.introVideoUrl ?? existing.introVideoUrl,
+                highlights: row.highlights?.length ? row.highlights : existing.highlights,
+                scholarshipSlabs: row.scholarshipSlabs?.length ? row.scholarshipSlabs : existing.scholarshipSlabs,
+                placementHighlights: row.placementHighlights ?? existing.placementHighlights,
               },
             });
             return { status: 'UPDATED' as const, courseId: updated.id, master };
@@ -809,6 +1191,12 @@ export class CoursesBulkService {
               eligibleStreams: row.eligibleStreams || [],
               featured: Boolean(row.featured),
               status: row.status || CollegeStatus.PUBLISHED,
+              programmeType: row.programmeType,
+              brochureUrl: row.brochureUrl,
+              introVideoUrl: row.introVideoUrl,
+              highlights: row.highlights?.length ? row.highlights : undefined,
+              scholarshipSlabs: row.scholarshipSlabs?.length ? row.scholarshipSlabs : undefined,
+              placementHighlights: row.placementHighlights,
             },
           });
 

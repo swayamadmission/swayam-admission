@@ -1591,6 +1591,12 @@ model Course {
   eligibleLevels         String[]                  @default([])
   eligibleStreams        String[]                  @default([])
   allowOtherBranch       Boolean                   @default(true)
+  programmeType          String?
+  brochureUrl            String?
+  introVideoUrl          String?
+  highlights             Json?                     @default("[]")
+  scholarshipSlabs       Json?                     @default("[]")
+  placementHighlights    Json?
   createdAt              DateTime                  @default(now())
   updatedAt              DateTime                  @default(now()) @updatedAt
   branches               CourseBranch[]
@@ -6277,6 +6283,12 @@ model CourseMaster {
   duration               String                    @default("3")
   durationType           CourseDurationType        @default(YEARS)
   mode                   CourseMode                @default(FULL_TIME)
+  programmeType          String?
+  brochureUrl            String?
+  introVideoUrl          String?
+  highlights             Json?                     @default("[]")
+  accreditations         String[]                  @default([])
+  rankingHighlights      Json?                     @default("[]")
   language               String?                   @default("English")
   eligibleLevels         String[]                  @default([])
   eligibleStreams        String[]                  @default([])
@@ -6298,6 +6310,11 @@ model CourseMaster {
   semesterDetails        Json?                     @default("[]")
   coreSubjects           String[]                  @default([])
   syllabus               String[]                  @default([])
+  electivesOffered       String[]                  @default([])
+  studyAbroadOptions     String?
+  peos                   Json?                     @default("[]")
+  programOutcomes        Json?                     @default("[]")
+  programSpecificOutcomes Json?                    @default("[]")
   practicalTraining      String?
   internshipInfo         String?
   technicalSkills        String[]                  @default([])
@@ -6313,13 +6330,18 @@ model CourseMaster {
   entrepreneurshipOptions String[]                 @default([])
   higherEducationPaths   String[]                  @default([])
   jobRoles               Json?                     @default("[]")
+  careerProspects        Json?
+  placementHighlights    Json?
+  researchHighlights     Json?
   futureOpportunities    String?
   indicativeTuitionFee   Float?
   feeRangeNote           String?
   registrationFeeNote    String?
   examFeeNote            String?
   hostelCostNote         String?
+  feeBreakdown           Json?
   scholarships           Json?                     @default("[]")
+  scholarshipSlabs       Json?                     @default("[]")
   educationLoanInfo      String?
   financialAidNotes      String?
   relatedCourseSlugs     String[]                  @default([])

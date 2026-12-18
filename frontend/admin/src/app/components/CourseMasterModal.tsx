@@ -86,6 +86,12 @@ export default function CourseMasterModal({
     durationType: "YEARS",
     mode: "FULL_TIME",
     language: "English",
+    programmeType: "",
+    brochureUrl: "",
+    introVideoUrl: "",
+    accreditationsText: "",
+    highlights: [] as Array<{ title: string; description: string }>,
+    rankingHighlights: [] as Array<{ agency: string; rank: string; year: string }>,
     shortDescription: "",
     overview: "",
     featured: false,
@@ -103,9 +109,16 @@ export default function CourseMasterModal({
     reservationNotes: "",
     documentChecklistText: "",
     regulatoryNotes: "",
+    importantDates: [] as Array<{ label: string; date: string }>,
+    admissionStages: [] as Array<{ title: string; description: string }>,
     courseStructure: "",
     coreSubjectsText: "",
     syllabusText: "",
+    electivesOfferedText: "",
+    studyAbroadOptions: "",
+    peos: [] as Array<{ code?: string; title?: string; description: string }>,
+    programOutcomes: [] as Array<{ title: string; description: string }>,
+    programSpecificOutcomes: [] as Array<{ title: string; description: string }>,
     practicalTraining: "",
     internshipInfo: "",
     technicalSkillsText: "",
@@ -117,13 +130,29 @@ export default function CourseMasterModal({
     industriesText: "",
     governmentOpportunitiesText: "",
     privateOpportunitiesText: "",
+    entrepreneurshipOptionsText: "",
     higherEducationPathsText: "",
     futureOpportunities: "",
+    careerPrimary: "",
+    careerSecondary: "",
+    careerTertiary: "",
+    highestPackageHighlight: "",
+    avgTop10PackageHighlight: "",
+    totalRecruitersHighlight: "",
+    researchPublications: "",
+    researchPatents: "",
     jobRoles: [] as any[],
     indicativeTuitionFee: "",
     feeRangeNote: "",
+    registrationFeeNote: "",
+    examFeeNote: "",
     hostelCostNote: "",
+    uniformFeeNote: "",
+    feeLockNote: "",
     educationLoanInfo: "",
+    financialAidNotes: "",
+    scholarships: [] as Array<{ name: string; criteria: string; benefit: string }>,
+    scholarshipSlabs: [] as Array<{ category: string; cutoffOrCriteria: string; waiverText: string; netFeeNote: string }>,
     seoTitle: "",
     seoDescription: "",
     seoKeywordsText: "",
@@ -188,6 +217,12 @@ export default function CourseMasterModal({
         durationType: masterDetail.durationType || "YEARS",
         mode: masterDetail.mode || "FULL_TIME",
         language: masterDetail.language || "English",
+        programmeType: masterDetail.programmeType || "",
+        brochureUrl: masterDetail.brochureUrl || "",
+        introVideoUrl: masterDetail.introVideoUrl || "",
+        accreditationsText: (masterDetail.accreditations || []).join(", "),
+        highlights: Array.isArray(masterDetail.highlights) ? masterDetail.highlights : [],
+        rankingHighlights: Array.isArray(masterDetail.rankingHighlights) ? masterDetail.rankingHighlights : [],
         shortDescription: masterDetail.shortDescription || "",
         overview: masterDetail.overview || "",
         featured: Boolean(masterDetail.featured),
@@ -205,9 +240,16 @@ export default function CourseMasterModal({
         reservationNotes: masterDetail.reservationNotes || "",
         documentChecklistText: (masterDetail.documentChecklist || []).join(", "),
         regulatoryNotes: masterDetail.regulatoryNotes || "",
+        importantDates: Array.isArray(masterDetail.importantDates) ? masterDetail.importantDates : [],
+        admissionStages: Array.isArray(masterDetail.admissionStages) ? masterDetail.admissionStages : [],
         courseStructure: masterDetail.courseStructure || "",
         coreSubjectsText: (masterDetail.coreSubjects || []).join(", "),
         syllabusText: (masterDetail.syllabus || []).join(", "),
+        electivesOfferedText: (masterDetail.electivesOffered || []).join(", "),
+        studyAbroadOptions: masterDetail.studyAbroadOptions || "",
+        peos: Array.isArray(masterDetail.peos) ? masterDetail.peos : [],
+        programOutcomes: Array.isArray(masterDetail.programOutcomes) ? masterDetail.programOutcomes : [],
+        programSpecificOutcomes: Array.isArray(masterDetail.programSpecificOutcomes) ? masterDetail.programSpecificOutcomes : [],
         practicalTraining: masterDetail.practicalTraining || "",
         internshipInfo: masterDetail.internshipInfo || "",
         technicalSkillsText: (masterDetail.technicalSkills || []).join(", "),
@@ -219,13 +261,29 @@ export default function CourseMasterModal({
         industriesText: (masterDetail.industries || []).join(", "),
         governmentOpportunitiesText: (masterDetail.governmentOpportunities || []).join(", "),
         privateOpportunitiesText: (masterDetail.privateOpportunities || []).join(", "),
+        entrepreneurshipOptionsText: (masterDetail.entrepreneurshipOptions || []).join(", "),
         higherEducationPathsText: (masterDetail.higherEducationPaths || []).join(", "),
         futureOpportunities: masterDetail.futureOpportunities || "",
+        careerPrimary: masterDetail.careerProspects?.primary || "",
+        careerSecondary: masterDetail.careerProspects?.secondary || "",
+        careerTertiary: masterDetail.careerProspects?.tertiary || "",
+        highestPackageHighlight: masterDetail.placementHighlights?.highestPackage || "",
+        avgTop10PackageHighlight: masterDetail.placementHighlights?.averageTop10Package || "",
+        totalRecruitersHighlight: masterDetail.placementHighlights?.totalRecruiters || "",
+        researchPublications: masterDetail.researchHighlights?.publications || "",
+        researchPatents: masterDetail.researchHighlights?.patents || "",
         jobRoles: Array.isArray(masterDetail.jobRoles) ? masterDetail.jobRoles : [],
         indicativeTuitionFee: masterDetail.indicativeTuitionFee ?? "",
         feeRangeNote: masterDetail.feeRangeNote || "",
+        registrationFeeNote: masterDetail.registrationFeeNote || "",
+        examFeeNote: masterDetail.examFeeNote || "",
         hostelCostNote: masterDetail.hostelCostNote || "",
+        uniformFeeNote: masterDetail.feeBreakdown?.uniformFee || "",
+        feeLockNote: masterDetail.feeBreakdown?.feeLockNote || "",
         educationLoanInfo: masterDetail.educationLoanInfo || "",
+        financialAidNotes: masterDetail.financialAidNotes || "",
+        scholarships: Array.isArray(masterDetail.scholarships) ? masterDetail.scholarships : [],
+        scholarshipSlabs: Array.isArray(masterDetail.scholarshipSlabs) ? masterDetail.scholarshipSlabs : [],
         seoTitle: masterDetail.seoTitle || "",
         seoDescription: masterDetail.seoDescription || "",
         seoKeywordsText: (masterDetail.seoKeywords || []).join(", "),
@@ -249,6 +307,35 @@ export default function CourseMasterModal({
         overview: "",
         status: "DRAFT",
         featured: false,
+        programmeType: "",
+        brochureUrl: "",
+        introVideoUrl: "",
+        accreditationsText: "",
+        highlights: [],
+        rankingHighlights: [],
+        importantDates: [],
+        admissionStages: [],
+        electivesOfferedText: "",
+        studyAbroadOptions: "",
+        peos: [],
+        programOutcomes: [],
+        programSpecificOutcomes: [],
+        entrepreneurshipOptionsText: "",
+        careerPrimary: "",
+        careerSecondary: "",
+        careerTertiary: "",
+        highestPackageHighlight: "",
+        avgTop10PackageHighlight: "",
+        totalRecruitersHighlight: "",
+        researchPublications: "",
+        researchPatents: "",
+        registrationFeeNote: "",
+        examFeeNote: "",
+        uniformFeeNote: "",
+        feeLockNote: "",
+        financialAidNotes: "",
+        scholarships: [],
+        scholarshipSlabs: [],
         jobRoles: [],
         faqs: [],
       }));
@@ -286,6 +373,12 @@ export default function CourseMasterModal({
         durationType: form.durationType,
         mode: form.mode,
         language: form.language || "English",
+        programmeType: form.programmeType || undefined,
+        brochureUrl: form.brochureUrl || undefined,
+        introVideoUrl: form.introVideoUrl || undefined,
+        accreditations: parseCsv(form.accreditationsText),
+        highlights: form.highlights,
+        rankingHighlights: form.rankingHighlights,
         shortDescription: form.shortDescription || undefined,
         overview: form.overview || undefined,
         featured: Boolean(form.featured),
@@ -302,10 +395,17 @@ export default function CourseMasterModal({
         counsellingProcess: form.counsellingProcess || undefined,
         reservationNotes: form.reservationNotes || undefined,
         documentChecklist: parseCsv(form.documentChecklistText),
+        importantDates: form.importantDates,
+        admissionStages: form.admissionStages,
         regulatoryNotes: form.regulatoryNotes || undefined,
         courseStructure: form.courseStructure || undefined,
         coreSubjects: parseCsv(form.coreSubjectsText),
         syllabus: parseCsv(form.syllabusText),
+        electivesOffered: parseCsv(form.electivesOfferedText),
+        studyAbroadOptions: form.studyAbroadOptions || undefined,
+        peos: form.peos,
+        programOutcomes: form.programOutcomes,
+        programSpecificOutcomes: form.programSpecificOutcomes,
         practicalTraining: form.practicalTraining || undefined,
         internshipInfo: form.internshipInfo || undefined,
         technicalSkills: parseCsv(form.technicalSkillsText),
@@ -317,13 +417,49 @@ export default function CourseMasterModal({
         industries: parseCsv(form.industriesText),
         governmentOpportunities: parseCsv(form.governmentOpportunitiesText),
         privateOpportunities: parseCsv(form.privateOpportunitiesText),
+        entrepreneurshipOptions: parseCsv(form.entrepreneurshipOptionsText),
         higherEducationPaths: parseCsv(form.higherEducationPathsText),
         futureOpportunities: form.futureOpportunities || undefined,
+        careerProspects:
+          form.careerPrimary || form.careerSecondary || form.careerTertiary
+            ? {
+                primary: form.careerPrimary || undefined,
+                secondary: form.careerSecondary || undefined,
+                tertiary: form.careerTertiary || undefined,
+              }
+            : undefined,
+        placementHighlights:
+          form.highestPackageHighlight || form.avgTop10PackageHighlight || form.totalRecruitersHighlight
+            ? {
+                highestPackage: form.highestPackageHighlight || undefined,
+                averageTop10Package: form.avgTop10PackageHighlight || undefined,
+                totalRecruiters: form.totalRecruitersHighlight || undefined,
+              }
+            : undefined,
+        researchHighlights:
+          form.researchPublications || form.researchPatents
+            ? {
+                publications: form.researchPublications || undefined,
+                patents: form.researchPatents || undefined,
+              }
+            : undefined,
         jobRoles: form.jobRoles,
         indicativeTuitionFee: form.indicativeTuitionFee ? Number(form.indicativeTuitionFee) : undefined,
         feeRangeNote: form.feeRangeNote || undefined,
+        registrationFeeNote: form.registrationFeeNote || undefined,
+        examFeeNote: form.examFeeNote || undefined,
         hostelCostNote: form.hostelCostNote || undefined,
+        feeBreakdown:
+          form.uniformFeeNote || form.feeLockNote
+            ? {
+                uniformFee: form.uniformFeeNote || undefined,
+                feeLockNote: form.feeLockNote || undefined,
+              }
+            : undefined,
+        scholarships: form.scholarships,
+        scholarshipSlabs: form.scholarshipSlabs,
         educationLoanInfo: form.educationLoanInfo || undefined,
+        financialAidNotes: form.financialAidNotes || undefined,
         seoTitle: form.seoTitle || undefined,
         seoDescription: form.seoDescription || undefined,
         seoKeywords: parseCsv(form.seoKeywordsText),
@@ -631,6 +767,91 @@ export default function CourseMasterModal({
                   className="w-full p-3 rounded-xl border border-gray-200"
                 />
               </div>
+
+              <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t">
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">Programme Type Variant</label>
+                  <input
+                    value={form.programmeType}
+                    onChange={(e) => setForm({ ...form, programmeType: e.target.value })}
+                    placeholder="e.g. Regular, Hons., Integrated, Global Immersion"
+                    className="w-full h-9 px-3 rounded-xl border border-gray-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">Accreditations (CSV)</label>
+                  <input
+                    value={form.accreditationsText}
+                    onChange={(e) => setForm({ ...form, accreditationsText: e.target.value })}
+                    placeholder="e.g. NAAC A++, NBA, UGC, AICTE, ACBSP"
+                    className="w-full h-9 px-3 rounded-xl border border-gray-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">Discipline Brochure PDF URL</label>
+                  <input
+                    value={form.brochureUrl}
+                    onChange={(e) => setForm({ ...form, brochureUrl: e.target.value })}
+                    placeholder="https://.../brochure.pdf"
+                    className="w-full h-9 px-3 rounded-xl border border-gray-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1">Intro / Programme Video URL</label>
+                  <input
+                    value={form.introVideoUrl}
+                    onChange={(e) => setForm({ ...form, introVideoUrl: e.target.value })}
+                    placeholder="https://youtube.com/..."
+                    className="w-full h-9 px-3 rounded-xl border border-gray-200"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t pt-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-[#4A7B5B]">Programme Salient Highlights (LPU Style)</span>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, highlights: [...(form.highlights || []), { title: "", description: "" }] })}
+                    className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Highlight
+                  </button>
+                </div>
+                {(form.highlights || []).map((hl: any, idx: number) => (
+                  <div key={idx} className="grid sm:grid-cols-5 gap-2 mb-2 p-2.5 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                    <input
+                      value={hl.title || ""}
+                      onChange={(e) => {
+                        const next = [...form.highlights];
+                        next[idx] = { ...next[idx], title: e.target.value };
+                        setForm({ ...form, highlights: next });
+                      }}
+                      placeholder="Highlight Title (e.g. Industry Immersion)"
+                      className="sm:col-span-2 h-8 px-2.5 rounded-lg border bg-white text-xs"
+                    />
+                    <div className="sm:col-span-3 flex gap-1.5">
+                      <input
+                        value={hl.description || ""}
+                        onChange={(e) => {
+                          const next = [...form.highlights];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setForm({ ...form, highlights: next });
+                        }}
+                        placeholder="Short highlight summary..."
+                        className="flex-1 h-8 px-2.5 rounded-lg border bg-white text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, highlights: form.highlights.filter((_: any, i: number) => i !== idx) })}
+                        className="text-red-500 px-1.5"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : tab === "eligibility" ? (
             <div className="space-y-3">
@@ -678,6 +899,87 @@ export default function CourseMasterModal({
                 <label className="block text-xs font-semibold mb-1">Regulatory / Council Notes</label>
                 <input value={form.regulatoryNotes} onChange={(e) => setForm({ ...form, regulatoryNotes: e.target.value })} placeholder="e.g. NMC recognition mandatory for MBBS practice in India" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
               </div>
+
+              <div className="grid sm:grid-cols-2 gap-4 border-t pt-3">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-[#4A7B5B]">Important Dates</span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, importantDates: [...(form.importantDates || []), { label: "", date: "" }] })}
+                      className="px-2 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-[11px] font-semibold"
+                    >
+                      + Date
+                    </button>
+                  </div>
+                  {(form.importantDates || []).map((dt: any, idx: number) => (
+                    <div key={idx} className="flex gap-1.5 mb-1.5">
+                      <input
+                        value={dt.label || ""}
+                        onChange={(e) => {
+                          const next = [...form.importantDates];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setForm({ ...form, importantDates: next });
+                        }}
+                        placeholder="Event / Deadline"
+                        className="flex-1 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <input
+                        value={dt.date || ""}
+                        onChange={(e) => {
+                          const next = [...form.importantDates];
+                          next[idx] = { ...next[idx], date: e.target.value };
+                          setForm({ ...form, importantDates: next });
+                        }}
+                        placeholder="Date"
+                        className="w-28 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <button type="button" onClick={() => setForm({ ...form, importantDates: form.importantDates.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-[#4A7B5B]">How to Apply Stages</span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, admissionStages: [...(form.admissionStages || []), { title: "", description: "" }] })}
+                      className="px-2 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-[11px] font-semibold"
+                    >
+                      + Stage
+                    </button>
+                  </div>
+                  {(form.admissionStages || []).map((st: any, idx: number) => (
+                    <div key={idx} className="flex gap-1.5 mb-1.5">
+                      <input
+                        value={st.title || ""}
+                        onChange={(e) => {
+                          const next = [...form.admissionStages];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setForm({ ...form, admissionStages: next });
+                        }}
+                        placeholder="Step Title"
+                        className="w-28 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <input
+                        value={st.description || ""}
+                        onChange={(e) => {
+                          const next = [...form.admissionStages];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setForm({ ...form, admissionStages: next });
+                        }}
+                        placeholder="Step instructions"
+                        className="flex-1 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <button type="button" onClick={() => setForm({ ...form, admissionStages: form.admissionStages.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : tab === "academic" ? (
             <div className="space-y-3">
@@ -711,6 +1013,135 @@ export default function CourseMasterModal({
                   <input value={form.certificationsText} onChange={(e) => setForm({ ...form, certificationsText: e.target.value })} className="w-full h-9 px-3 rounded-xl border border-gray-200" />
                 </div>
               </div>
+              <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Electives / Open Minors (CSV)</label>
+                  <input value={form.electivesOfferedText} onChange={(e) => setForm({ ...form, electivesOfferedText: e.target.value })} placeholder="Generative AI, Cloud Security, FinTech" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Study Abroad / 2+2 International Transfer</label>
+                  <input value={form.studyAbroadOptions} onChange={(e) => setForm({ ...form, studyAbroadOptions: e.target.value })} placeholder="Credit transfer, semester exchange details" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+              </div>
+              <div className="space-y-2 border-t pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#4A7B5B]">Programme Educational Objectives (PEOs)</span>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, peos: [...(form.peos || []), { code: `PEO-${(form.peos || []).length + 1}`, title: "", description: "" }] })}
+                    className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold"
+                  >
+                    + Add PEO
+                  </button>
+                </div>
+                {(form.peos || []).map((p: any, idx: number) => (
+                  <div key={idx} className="flex gap-2">
+                    <input
+                      value={p.code || ""}
+                      onChange={(e) => {
+                        const next = [...form.peos];
+                        next[idx] = { ...next[idx], code: e.target.value };
+                        setForm({ ...form, peos: next });
+                      }}
+                      placeholder="PEO-1"
+                      className="w-20 h-8 px-2 rounded-lg border text-xs"
+                    />
+                    <input
+                      value={p.description || ""}
+                      onChange={(e) => {
+                        const next = [...form.peos];
+                        next[idx] = { ...next[idx], description: e.target.value };
+                        setForm({ ...form, peos: next });
+                      }}
+                      placeholder="Educational objective..."
+                      className="flex-1 h-8 px-2.5 rounded-lg border text-xs"
+                    />
+                    <button type="button" onClick={() => setForm({ ...form, peos: form.peos.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-bold text-[#4A7B5B]">Programme Outcomes (POs)</span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, programOutcomes: [...(form.programOutcomes || []), { title: "", description: "" }] })}
+                      className="px-2 py-0.5 rounded bg-[#E8F3EC] text-[#4A7B5B] text-[11px] font-semibold"
+                    >
+                      + PO
+                    </button>
+                  </div>
+                  {(form.programOutcomes || []).map((po: any, idx: number) => (
+                    <div key={idx} className="flex gap-1.5 mb-1.5">
+                      <input
+                        value={po.title || ""}
+                        onChange={(e) => {
+                          const next = [...form.programOutcomes];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setForm({ ...form, programOutcomes: next });
+                        }}
+                        placeholder="Outcome title"
+                        className="w-28 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <input
+                        value={po.description || ""}
+                        onChange={(e) => {
+                          const next = [...form.programOutcomes];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setForm({ ...form, programOutcomes: next });
+                        }}
+                        placeholder="Outcome detail"
+                        className="flex-1 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <button type="button" onClick={() => setForm({ ...form, programOutcomes: form.programOutcomes.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-bold text-[#4A7B5B]">Programme Specific Outcomes (PSOs)</span>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, programSpecificOutcomes: [...(form.programSpecificOutcomes || []), { title: "", description: "" }] })}
+                      className="px-2 py-0.5 rounded bg-[#E8F3EC] text-[#4A7B5B] text-[11px] font-semibold"
+                    >
+                      + PSO
+                    </button>
+                  </div>
+                  {(form.programSpecificOutcomes || []).map((pso: any, idx: number) => (
+                    <div key={idx} className="flex gap-1.5 mb-1.5">
+                      <input
+                        value={pso.title || ""}
+                        onChange={(e) => {
+                          const next = [...form.programSpecificOutcomes];
+                          next[idx] = { ...next[idx], title: e.target.value };
+                          setForm({ ...form, programSpecificOutcomes: next });
+                        }}
+                        placeholder="PSO title"
+                        className="w-28 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <input
+                        value={pso.description || ""}
+                        onChange={(e) => {
+                          const next = [...form.programSpecificOutcomes];
+                          next[idx] = { ...next[idx], description: e.target.value };
+                          setForm({ ...form, programSpecificOutcomes: next });
+                        }}
+                        placeholder="PSO detail"
+                        className="flex-1 h-8 px-2 rounded-lg border text-xs"
+                      />
+                      <button type="button" onClick={() => setForm({ ...form, programSpecificOutcomes: form.programSpecificOutcomes.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           ) : tab === "career" ? (
             <div className="space-y-3">
@@ -739,6 +1170,32 @@ export default function CourseMasterModal({
               <div>
                 <label className="block text-xs font-semibold mb-1">Higher Education & Specialization Pathways (CSV)</label>
                 <input value={form.higherEducationPathsText} onChange={(e) => setForm({ ...form, higherEducationPathsText: e.target.value })} className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Entrepreneurship & Independent Practice Options (CSV)</label>
+                <input value={form.entrepreneurshipOptionsText} onChange={(e) => setForm({ ...form, entrepreneurshipOptionsText: e.target.value })} placeholder="Tech Startup, Independent Clinic, Consultancy" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-200 space-y-2.5">
+                <div className="text-xs font-bold text-[#4A7B5B]">3-Tier Career Prospects (LPU Style)</div>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <textarea rows={2} value={form.careerPrimary} onChange={(e) => setForm({ ...form, careerPrimary: e.target.value })} placeholder="Primary Prospects (Direct industry roles)" className="p-2 rounded-lg border bg-white text-xs" />
+                  <textarea rows={2} value={form.careerSecondary} onChange={(e) => setForm({ ...form, careerSecondary: e.target.value })} placeholder="Secondary Prospects (Higher studies & research)" className="p-2 rounded-lg border bg-white text-xs" />
+                  <textarea rows={2} value={form.careerTertiary} onChange={(e) => setForm({ ...form, careerTertiary: e.target.value })} placeholder="Tertiary Prospects (Startups & consultancy)" className="p-2 rounded-lg border bg-white text-xs" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-200 space-y-2.5">
+                <div className="text-xs font-bold text-[#4A7B5B]">Placement & Research Highlights</div>
+                <div className="grid sm:grid-cols-3 gap-2 text-xs">
+                  <input value={form.highestPackageHighlight} onChange={(e) => setForm({ ...form, highestPackageHighlight: e.target.value })} placeholder="Highest Reported Package (e.g. 64 LPA)" className="h-8 px-2.5 rounded-lg border bg-white" />
+                  <input value={form.avgTop10PackageHighlight} onChange={(e) => setForm({ ...form, avgTop10PackageHighlight: e.target.value })} placeholder="Top 10% Avg Package (e.g. 14.9 LPA)" className="h-8 px-2.5 rounded-lg border bg-white" />
+                  <input value={form.totalRecruitersHighlight} onChange={(e) => setForm({ ...form, totalRecruitersHighlight: e.target.value })} placeholder="Total Recruiters (e.g. 2225+)" className="h-8 px-2.5 rounded-lg border bg-white" />
+                </div>
+                <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                  <input value={form.researchPublications} onChange={(e) => setForm({ ...form, researchPublications: e.target.value })} placeholder="Research Publications Summary" className="h-8 px-2.5 rounded-lg border bg-white" />
+                  <input value={form.researchPatents} onChange={(e) => setForm({ ...form, researchPatents: e.target.value })} placeholder="Patents & Innovation Highlights" className="h-8 px-2.5 rounded-lg border bg-white" />
+                </div>
               </div>
 
               <div className="border-t pt-3">
@@ -884,13 +1341,99 @@ export default function CourseMasterModal({
                   <input value={form.feeRangeNote} onChange={(e) => setForm({ ...form, feeRangeNote: e.target.value })} className="w-full h-9 px-3 rounded-xl border border-gray-200" />
                 </div>
               </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Registration Fee Note</label>
+                  <input value={form.registrationFeeNote} onChange={(e) => setForm({ ...form, registrationFeeNote: e.target.value })} placeholder="e.g. ₹1,500 one-time registration" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Examination Fee Note</label>
+                  <input value={form.examFeeNote} onChange={(e) => setForm({ ...form, examFeeNote: e.target.value })} placeholder="e.g. ₹4,500 per semester exam fee" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Uniform / Kit Fee Note</label>
+                  <input value={form.uniformFeeNote} onChange={(e) => setForm({ ...form, uniformFeeNote: e.target.value })} placeholder="Optional uniform / lab coat charges" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Fee Lock Guarantee Note</label>
+                  <input value={form.feeLockNote} onChange={(e) => setForm({ ...form, feeLockNote: e.target.value })} placeholder="e.g. Fixed tuition fee locked at admission" className="w-full h-9 px-3 rounded-xl border border-gray-200" />
+                </div>
+              </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">Hostel & Accommodation Note</label>
                 <textarea rows={2} value={form.hostelCostNote} onChange={(e) => setForm({ ...form, hostelCostNote: e.target.value })} className="w-full p-2.5 rounded-xl border border-gray-200" />
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Education Loan & Financial Aid</label>
-                <textarea rows={2} value={form.educationLoanInfo} onChange={(e) => setForm({ ...form, educationLoanInfo: e.target.value })} className="w-full p-2.5 rounded-xl border border-gray-200" />
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Education Loan Info</label>
+                  <textarea rows={2} value={form.educationLoanInfo} onChange={(e) => setForm({ ...form, educationLoanInfo: e.target.value })} className="w-full p-2.5 rounded-xl border border-gray-200" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Financial Aid & Fee Waiver Notes</label>
+                  <textarea rows={2} value={form.financialAidNotes} onChange={(e) => setForm({ ...form, financialAidNotes: e.target.value })} className="w-full p-2.5 rounded-xl border border-gray-200" />
+                </div>
+              </div>
+
+              <div className="border-t pt-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#4A7B5B]">Merit &amp; Entrance Scholarship Slabs (LPU Style Matrix)</span>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, scholarshipSlabs: [...(form.scholarshipSlabs || []), { category: "", cutoffOrCriteria: "", waiverText: "", netFeeNote: "" }] })}
+                    className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold"
+                  >
+                    + Add Slab
+                  </button>
+                </div>
+                {(form.scholarshipSlabs || []).map((sb: any, idx: number) => (
+                  <div key={idx} className="grid sm:grid-cols-4 gap-1.5 p-2 rounded-xl bg-[#F8FAFC] border border-gray-100 text-xs">
+                    <input
+                      value={sb.category || ""}
+                      onChange={(e) => {
+                        const next = [...form.scholarshipSlabs];
+                        next[idx] = { ...next[idx], category: e.target.value };
+                        setForm({ ...form, scholarshipSlabs: next });
+                      }}
+                      placeholder="Category I Merit"
+                      className="h-8 px-2 rounded-lg border bg-white"
+                    />
+                    <input
+                      value={sb.cutoffOrCriteria || ""}
+                      onChange={(e) => {
+                        const next = [...form.scholarshipSlabs];
+                        next[idx] = { ...next[idx], cutoffOrCriteria: e.target.value };
+                        setForm({ ...form, scholarshipSlabs: next });
+                      }}
+                      placeholder=">= 95% 12th / Rank"
+                      className="h-8 px-2 rounded-lg border bg-white"
+                    />
+                    <input
+                      value={sb.waiverText || ""}
+                      onChange={(e) => {
+                        const next = [...form.scholarshipSlabs];
+                        next[idx] = { ...next[idx], waiverText: e.target.value };
+                        setForm({ ...form, scholarshipSlabs: next });
+                      }}
+                      placeholder="40% Fee Waiver"
+                      className="h-8 px-2 rounded-lg border bg-white"
+                    />
+                    <div className="flex gap-1">
+                      <input
+                        value={sb.netFeeNote || ""}
+                        onChange={(e) => {
+                          const next = [...form.scholarshipSlabs];
+                          next[idx] = { ...next[idx], netFeeNote: e.target.value };
+                          setForm({ ...form, scholarshipSlabs: next });
+                        }}
+                        placeholder="Net fee note"
+                        className="flex-1 h-8 px-2 rounded-lg border bg-white"
+                      />
+                      <button type="button" onClick={() => setForm({ ...form, scholarshipSlabs: form.scholarshipSlabs.filter((_: any, i: number) => i !== idx) })} className="text-red-500">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ) : (

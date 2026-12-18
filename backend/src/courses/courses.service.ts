@@ -834,6 +834,12 @@ export class CoursesService {
           semesterFees: dto.semesterFees,
           careerScope: dto.careerScope,
           averageSalary: dto.averageSalary,
+          programmeType: dto.programmeType,
+          brochureUrl: dto.brochureUrl,
+          introVideoUrl: dto.introVideoUrl,
+          highlights: dto.highlights,
+          scholarshipSlabs: dto.scholarshipSlabs,
+          placementHighlights: dto.placementHighlights,
           ...(eligibleLevels.length > 0
             ? {
                 eligibilities: {
@@ -939,6 +945,18 @@ export class CoursesService {
       updateData.outcomeEvidenceUrl = dto.outcomeEvidenceUrl;
     if (dto.specialization !== undefined)
       updateData.specialization = dto.specialization;
+    if (dto.programmeType !== undefined)
+      updateData.programmeType = dto.programmeType;
+    if (dto.brochureUrl !== undefined)
+      updateData.brochureUrl = dto.brochureUrl;
+    if (dto.introVideoUrl !== undefined)
+      updateData.introVideoUrl = dto.introVideoUrl;
+    if (dto.highlights !== undefined)
+      updateData.highlights = dto.highlights;
+    if (dto.scholarshipSlabs !== undefined)
+      updateData.scholarshipSlabs = dto.scholarshipSlabs;
+    if (dto.placementHighlights !== undefined)
+      updateData.placementHighlights = dto.placementHighlights;
 
     if (dto.eligibleLevels !== undefined) {
       // Sync relational CourseEligibility

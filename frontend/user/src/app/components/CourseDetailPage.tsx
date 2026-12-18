@@ -23,6 +23,7 @@ import {
   TrendingUp,
   AlertCircle,
   ChevronDown,
+  Download,
   ExternalLink,
 } from "lucide-react";
 import {
@@ -337,6 +338,93 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 3: WHAT WILL YOU LEARN? */}
+        {/* Programme Highlights & Rankings (LPU Style) */}
+        {((course.highlights && course.highlights.length > 0) ||
+          (course.accreditations && course.accreditations.length > 0) ||
+          (course.rankingHighlights && course.rankingHighlights.length > 0) ||
+          course.programmeType ||
+          course.brochureUrl ||
+          course.introVideoUrl) && (
+          <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-black text-gray-900">
+                  Programme Highlights, Accreditations &amp; Downloads
+                </h2>
+                {course.programmeType && (
+                  <p className="text-xs font-semibold text-[#4A7B5B] mt-0.5">
+                    Programme Format: {course.programmeType}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {course.brochureUrl && (
+                  <a
+                    href={course.brochureUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4A7B5B] text-white text-xs font-bold hover:bg-[#3d684c] transition"
+                  >
+                    <Download size={14} /> Download Brochure PDF
+                  </a>
+                )}
+                {course.introVideoUrl && (
+                  <a
+                    href={course.introVideoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E8F3EC] text-[#4A7B5B] text-xs font-bold border border-[#4A7B5B]/20 hover:bg-[#d8ebdf] transition"
+                  >
+                    <ExternalLink size={14} /> Watch Intro Video
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {course.accreditations && course.accreditations.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {course.accreditations.map((acc: string) => (
+                  <span
+                    key={acc}
+                    className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"
+                  >
+                    {acc}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {course.highlights && course.highlights.length > 0 && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {course.highlights.map((hl: any, i: number) => (
+                  <div key={i} className="p-4 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                    <div className="text-sm font-bold text-[#4A7B5B] mb-1">{hl.title}</div>
+                    {hl.description && (
+                      <p className="text-xs text-gray-600 leading-relaxed">{hl.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {course.rankingHighlights && course.rankingHighlights.length > 0 && (
+              <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100">
+                {course.rankingHighlights.map((rk: any, i: number) => (
+                  <div key={i} className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/70">
+                    <div className="text-xs font-bold text-amber-800">{rk.agency}</div>
+                    <div className="text-base font-black text-gray-900 mt-0.5">{rk.rank}</div>
+                    {(rk.year || rk.scope) && (
+                      <div className="text-[11px] text-gray-600 mt-0.5">
+                        {[rk.scope, rk.year].filter(Boolean).join(" · ")}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         <section id="section-curriculum" className="bg-white rounded-2xl border border-gray-100 p-6">
           <div className="flex items-center gap-2 mb-4">
             <Layers size={18} className="text-[#4A7B5B]" />
@@ -450,6 +538,92 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 4 & 5: CAREER OPPORTUNITIES, INDUSTRIES & JOB ROLES */}
+        {/* Electives, Study Abroad, PEO / PO / PSO */}
+        {((course.electivesOffered && course.electivesOffered.length > 0) ||
+          course.studyAbroadOptions ||
+          (course.peos && course.peos.length > 0) ||
+          (course.programOutcomes && course.programOutcomes.length > 0) ||
+          (course.programSpecificOutcomes && course.programSpecificOutcomes.length > 0)) && (
+          <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+            <h2 className="text-xl font-black text-gray-900">
+              Electives, Global Pathways &amp; Learning Outcomes (PEO / PO / PSO)
+            </h2>
+
+            {course.electivesOffered && course.electivesOffered.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+                  Open Minors &amp; Specialization Electives
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {course.electivesOffered.map((el: string) => (
+                    <span
+                      key={el}
+                      className="px-3 py-1.5 rounded-xl bg-[#E8F3EC]/70 text-[#2E5E3E] text-xs font-semibold border border-[#4A7B5B]/15"
+                    >
+                      {el}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {course.studyAbroadOptions && (
+              <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/70">
+                <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
+                  Study Abroad / International Credit Transfer Pathways
+                </div>
+                <p className="text-sm text-gray-700">{course.studyAbroadOptions}</p>
+              </div>
+            )}
+
+            {course.peos && course.peos.length > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-[#4A7B5B] mb-2">
+                  Programme Educational Objectives (PEOs)
+                </h3>
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {course.peos.map((p: any, i: number) => (
+                    <div key={i} className="p-3 rounded-xl bg-[#F8FAFC] border border-gray-100 text-xs">
+                      <span className="font-bold text-[#4A7B5B] mr-1.5">
+                        {p.code || `PEO-${i + 1}`}{p.title ? ` · ${p.title}` : ""}:
+                      </span>
+                      <span className="text-gray-700">{p.description}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {((course.programOutcomes && course.programOutcomes.length > 0) ||
+              (course.programSpecificOutcomes && course.programSpecificOutcomes.length > 0)) && (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {course.programOutcomes && course.programOutcomes.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-bold text-gray-900">Programme Outcomes (POs)</h3>
+                    {course.programOutcomes.map((po: any, i: number) => (
+                      <div key={i} className="p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
+                        <div className="font-bold text-gray-900">{po.title}</div>
+                        {po.description && <p className="text-gray-600 mt-0.5">{po.description}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {course.programSpecificOutcomes && course.programSpecificOutcomes.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-bold text-gray-900">Programme Specific Outcomes (PSOs)</h3>
+                    {course.programSpecificOutcomes.map((pso: any, i: number) => (
+                      <div key={i} className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-100 text-xs">
+                        <div className="font-bold text-emerald-900">{pso.title}</div>
+                        {pso.description && <p className="text-gray-600 mt-0.5">{pso.description}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
         <section id="section-careers" className="bg-white rounded-2xl border border-gray-100 p-6">
           <div className="flex items-center gap-2 mb-4">
             <Briefcase size={18} className="text-[#4A7B5B]" />
@@ -595,6 +769,76 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 6: ADMISSION PROCESS, ENTRANCE EXAMS & CHECKLIST */}
+        {/* 3-Tier Career Prospects, Entrepreneurship & Research Highlights */}
+        {(course.careerProspects ||
+          (course.entrepreneurshipOptions && course.entrepreneurshipOptions.length > 0) ||
+          course.researchHighlights) && (
+          <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+            <h2 className="text-xl font-black text-gray-900">
+              Career Prospects Hierarchy, Entrepreneurship &amp; Research
+            </h2>
+            {course.careerProspects && (
+              <div className="grid sm:grid-cols-3 gap-3">
+                {course.careerProspects.primary && (
+                  <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">
+                      Primary Prospects (Industry Roles)
+                    </div>
+                    <p className="text-xs text-gray-700 leading-relaxed">{course.careerProspects.primary}</p>
+                  </div>
+                )}
+                {course.careerProspects.secondary && (
+                  <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/70">
+                    <div className="text-xs font-bold uppercase tracking-wider text-blue-800 mb-1">
+                      Secondary Prospects (Higher Studies &amp; R&amp;D)
+                    </div>
+                    <p className="text-xs text-gray-700 leading-relaxed">{course.careerProspects.secondary}</p>
+                  </div>
+                )}
+                {course.careerProspects.tertiary && (
+                  <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200/70">
+                    <div className="text-xs font-bold uppercase tracking-wider text-purple-800 mb-1">
+                      Tertiary Prospects (Startups &amp; Consultancy)
+                    </div>
+                    <p className="text-xs text-gray-700 leading-relaxed">{course.careerProspects.tertiary}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {course.entrepreneurshipOptions && course.entrepreneurshipOptions.length > 0 && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+                  Entrepreneurship &amp; Independent Practice Pathways
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {course.entrepreneurshipOptions.map((opt: string) => (
+                    <span key={opt} className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+                      {opt}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {course.researchHighlights && (
+              <div className="p-4 rounded-xl bg-[#F8FAFC] border border-gray-200 space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#4A7B5B]">
+                  Research, Publications &amp; Innovation Footprint
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3 text-xs text-gray-700">
+                  {course.researchHighlights.publications && (
+                    <div><strong>Publications &amp; Grants:</strong> {course.researchHighlights.publications}</div>
+                  )}
+                  {course.researchHighlights.patents && (
+                    <div><strong>Patents &amp; IP:</strong> {course.researchHighlights.patents}</div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         <section id="section-admissions" className="bg-white rounded-2xl border border-gray-100 p-6">
           <div className="flex items-center gap-2 mb-4">
             <FileText size={18} className="text-[#4A7B5B]" />
@@ -670,6 +914,48 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 7: ANNUAL ENROLLMENT & EMPLOYMENT STATISTICS */}
+        {/* Step-by-Step How to Apply & Important Dates */}
+        {((Array.isArray(course.admissionStages) && course.admissionStages.length > 0) ||
+          (Array.isArray(course.importantDates) && course.importantDates.length > 0)) && (
+          <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+            <h2 className="text-xl font-black text-gray-900">
+              How to Apply &amp; Important Admission Dates
+            </h2>
+            <div className="grid lg:grid-cols-2 gap-5">
+              {Array.isArray(course.admissionStages) && course.admissionStages.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-sm font-bold text-[#4A7B5B]">Step-by-Step Admission Journey</h3>
+                  {course.admissionStages.map((st: any, idx: number) => (
+                    <div key={idx} className="flex gap-3 p-3 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                      <span className="w-6 h-6 rounded-full bg-[#4A7B5B] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="text-xs">
+                        <div className="font-bold text-gray-900">{st.title}</div>
+                        {st.description && <div className="text-gray-600 mt-0.5">{st.description}</div>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {Array.isArray(course.importantDates) && course.importantDates.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-sm font-bold text-[#4A7B5B]">Key Counselling &amp; Application Dates</h3>
+                  <div className="rounded-xl border border-gray-200 overflow-hidden">
+                    {course.importantDates.map((dt: any, idx: number) => (
+                      <div key={idx} className="flex items-center justify-between px-4 py-2.5 text-xs border-b last:border-b-0 border-gray-100 bg-white">
+                        <span className="font-semibold text-gray-800">{dt.label}</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] font-bold">{dt.date}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         <section id="section-outcomes" className="bg-white rounded-2xl border border-gray-100 p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -844,6 +1130,48 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 8: SALARY & PLACEMENT OVERVIEW */}
+        {course.placementHighlights &&
+          (course.placementHighlights.highestPackage ||
+            course.placementHighlights.averageTop10Package ||
+            course.placementHighlights.totalRecruiters) && (
+            <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-black text-gray-900">
+                  Reported Placement &amp; Recruiter Highlights
+                </h2>
+                <span className="text-[11px] font-semibold text-gray-500">
+                  Reported institutional highlights · Varies by college &amp; academic year
+                </span>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {course.placementHighlights.highestPackage && (
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-xs font-semibold text-emerald-800">Highest Reported Package</div>
+                    <div className="text-2xl font-black text-emerald-950 mt-1">
+                      {course.placementHighlights.highestPackage}
+                    </div>
+                  </div>
+                )}
+                {course.placementHighlights.averageTop10Package && (
+                  <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                    <div className="text-xs font-semibold text-blue-800">Top 10% Average Package</div>
+                    <div className="text-2xl font-black text-blue-950 mt-1">
+                      {course.placementHighlights.averageTop10Package}
+                    </div>
+                  </div>
+                )}
+                {course.placementHighlights.totalRecruiters && (
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                    <div className="text-xs font-semibold text-amber-800">Participating Recruiters</div>
+                    <div className="text-2xl font-black text-amber-950 mt-1">
+                      {course.placementHighlights.totalRecruiters}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
         <section id="section-salary" className="bg-white rounded-2xl border border-gray-100 p-6">
           <div className="flex items-center gap-2 mb-4">
             <DollarSign size={18} className="text-[#4A7B5B]" />
@@ -1053,6 +1381,82 @@ export default function CourseDetailPage() {
         </section>
 
         {/* 11: RELATED COURSES & SIDE-BY-SIDE COMPARISON */}
+        {/* Detailed Fee Breakdown & Merit/Cutoff Scholarship Slabs */}
+        {(course.registrationFeeNote ||
+          course.examFeeNote ||
+          course.financialAidNotes ||
+          course.feeBreakdown ||
+          (course.scholarshipSlabs && course.scholarshipSlabs.length > 0)) && (
+          <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+            <h2 className="text-xl font-black text-gray-900">
+              Detailed Fee Structure Notes &amp; Scholarship Cut-off Slabs
+            </h2>
+            {(course.registrationFeeNote ||
+              course.examFeeNote ||
+              course.financialAidNotes ||
+              course.feeBreakdown?.uniformFee ||
+              course.feeBreakdown?.feeLockNote) && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                {course.registrationFeeNote && (
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                    <div className="font-bold text-gray-900 mb-1">Registration Fee</div>
+                    <div className="text-gray-600">{course.registrationFeeNote}</div>
+                  </div>
+                )}
+                {course.examFeeNote && (
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                    <div className="font-bold text-gray-900 mb-1">Examination Fee</div>
+                    <div className="text-gray-600">{course.examFeeNote}</div>
+                  </div>
+                )}
+                {course.feeBreakdown?.uniformFee && (
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-100">
+                    <div className="font-bold text-gray-900 mb-1">Uniform / Kit Fee</div>
+                    <div className="text-gray-600">{course.feeBreakdown.uniformFee}</div>
+                  </div>
+                )}
+                {course.feeBreakdown?.feeLockNote && (
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="font-bold text-emerald-900 mb-1">Fee Lock Policy</div>
+                    <div className="text-emerald-800">{course.feeBreakdown.feeLockNote}</div>
+                  </div>
+                )}
+                {course.financialAidNotes && (
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-gray-100 sm:col-span-2">
+                    <div className="font-bold text-gray-900 mb-1">Financial Aid &amp; Support</div>
+                    <div className="text-gray-600">{course.financialAidNotes}</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {course.scholarshipSlabs && course.scholarshipSlabs.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F8FAFC] text-gray-600 border-b border-gray-200">
+                    <tr>
+                      <th className="py-2.5 px-4 font-bold">Scholarship Category</th>
+                      <th className="py-2.5 px-4 font-bold">Cutoff / Eligibility Score</th>
+                      <th className="py-2.5 px-4 font-bold">Tuition Fee Waiver</th>
+                      <th className="py-2.5 px-4 font-bold">Net Fee Note</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {course.scholarshipSlabs.map((slab: any, idx: number) => (
+                      <tr key={idx} className="bg-white">
+                        <td className="py-2.5 px-4 font-bold text-[#4A7B5B]">{slab.category}</td>
+                        <td className="py-2.5 px-4 text-gray-700">{slab.cutoffOrCriteria}</td>
+                        <td className="py-2.5 px-4 font-semibold text-emerald-700">{slab.waiverText}</td>
+                        <td className="py-2.5 px-4 text-gray-500">{slab.netFeeNote || "Varies by college"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
         <section id="section-compare" className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
           <div className="flex items-center gap-2">
             <Scale size={18} className="text-[#4A7B5B]" />
