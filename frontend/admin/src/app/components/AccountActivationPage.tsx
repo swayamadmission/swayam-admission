@@ -82,6 +82,7 @@ export default function AccountActivationPage() {
       })
       .catch((err: any) => {
         const msg =
+          err?.apiError?.userMessage ||
           err?.response?.data?.message ||
           "This security link is invalid, has expired (valid 24h), or has already been used.";
         setVerifyError(msg);
@@ -123,6 +124,7 @@ export default function AccountActivationPage() {
       toast.success(isReset ? "Password reset successfully! You may now sign in." : "Account successfully activated! You may now sign in.");
     } catch (err: any) {
       const msg =
+        err?.apiError?.userMessage ||
         err?.response?.data?.message ||
         "Failed to update password. The link may have expired or already been consumed.";
       setSubmitError(msg);

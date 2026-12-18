@@ -83,9 +83,11 @@ api.interceptors.response.use(
     const statusCode = error.response?.status;
     const isTransientWakeError =
       (!error.response && (error.code === "ERR_NETWORK" || error.code === "ECONNABORTED")) ||
+      statusCode === 408 ||
       statusCode === 502 ||
       statusCode === 503 ||
-      statusCode === 504;
+      statusCode === 504 ||
+      (typeof statusCode === "number" && statusCode >= 520 && statusCode <= 530);
 
     if (
       config &&
@@ -99,11 +101,14 @@ api.interceptors.response.use(
     }
 
     let errorType: ApiErrorPayload["errorType"] = "UNKNOWN";
-    let userMessage = "An unexpected error occurred. Please try again.";
+    let userMessage = "Unable to complete the request. Please try again.";
 
     if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
       errorType = "TIMEOUT";
       userMessage = "Authentication request timed out. Please try again.";
+    } else if (error.code === "ERR_CANCELED") {
+      errorType = "NETWORK_ERROR";
+      userMessage = "Request was canceled. Please try again.";
     } else if (!error.response && (error.request || error.code === "ERR_NETWORK")) {
       errorType = "NETWORK_ERROR";
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -113,7 +118,14 @@ api.interceptors.response.use(
       }
     } else if (error.response) {
       const status = error.response.status;
-      const serverMsg = error.response.data?.message;
+      const rawData = error.response.data;
+      const rawMsg = rawData?.message ?? rawData?.error ?? (typeof rawData === "string" ? rawData : undefined);
+      const cleanedServerMsg = Array.isArray(rawMsg)
+        ? rawMsg.filter((item: any) => typeof item === "string" && item.trim()).join(", ")
+        : typeof rawMsg === "string" && rawMsg.trim() && !rawMsg.trim().startsWith("<")
+          ? rawMsg.trim()
+          : undefined;
+      const serverMsg = cleanedServerMsg;
 
       switch (status) {
         case 401: {
@@ -226,10 +238,20 @@ api.interceptors.response.use(
           userMessage = typeof serverMsg === "string" ? serverMsg : "Requested service endpoint is unavailable.";
           break;
 
+        case 408:
+          errorType = "TIMEOUT";
+          userMessage = "Authentication request timed out. Please try again.";
+          break;
+
+        case 409:
+          errorType = "VALIDATION_ERROR";
+          userMessage = typeof serverMsg === "string" ? serverMsg : "A conflict occurred with your request.";
+          break;
+
         case 422:
         case 400:
           errorType = "VALIDATION_ERROR";
-          userMessage = Array.isArray(serverMsg) ? serverMsg.join(", ") : (typeof serverMsg === "string" ? serverMsg : "Invalid request parameters.");
+          userMessage = typeof serverMsg === "string" ? serverMsg : "Invalid request parameters.";
           break;
 
         case 423:
@@ -237,21 +259,41 @@ api.interceptors.response.use(
           userMessage = typeof serverMsg === "string" ? serverMsg : "Account is temporarily locked. Please contact administrator.";
           break;
 
+        case 429:
+          errorType = "SERVER_ERROR";
+          userMessage = "Too many attempts. Please wait a few seconds and try again.";
+          break;
+
         case 500:
+        case 501:
         case 502:
         case 503:
         case 504:
+        case 505:
           errorType = "SERVER_ERROR";
           userMessage =
-            status === 503
-              ? "Authentication server is starting up or temporarily unavailable (503). Please wait a few seconds and try again."
-              : "Authentication service encountered an internal error. Please retry shortly.";
+            status === 502 || status === 503 || status === 504
+              ? `Authentication server is starting up or temporarily unavailable (${status}). Please wait a few seconds and try again.`
+              : typeof serverMsg === "string"
+                ? serverMsg
+                : `Authentication service encountered an internal error (${status}). Please retry shortly.`;
           break;
 
         default:
-          userMessage = typeof serverMsg === "string" ? serverMsg : userMessage;
+          if (status >= 500) {
+            errorType = "SERVER_ERROR";
+            userMessage = `Authentication server is temporarily unreachable (${status}). Please wait a few seconds and try again.`;
+          } else {
+            userMessage =
+              typeof serverMsg === "string"
+                ? serverMsg
+                : `Request could not be completed (HTTP ${status}). Please try again.`;
+          }
           break;
       }
+    } else if (error.message) {
+      errorType = "NETWORK_ERROR";
+      userMessage = error.message;
     }
 
     (error as any).apiError = {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
-import { authApi, type AuthUser, type LoginPayload, type SignupPayload } from "../api/auth.api";
+import { authApi, type AuthUser, type LoginPayload, type LoginResponse, type SignupPayload } from "../api/auth.api";
 import {
   clearAdminSession,
   getAdminRefreshToken,
@@ -16,6 +16,7 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   login: (data: LoginPayload) => Promise<boolean>;
+  establishSession: (data: LoginResponse) => void;
   signup: (data: SignupPayload) => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
@@ -28,6 +29,7 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   error: null,
   login: async () => false,
+  establishSession: () => {},
   signup: async () => false,
   logout: () => {},
   clearError: () => {},
@@ -171,22 +173,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshUser]);
 
+  const establishSession = useCallback((data: LoginResponse) => {
+    const accessToken = data.access_token || data.accessToken;
+    const refreshToken = data.refresh_token || data.refreshToken;
+
+    saveAdminSession({
+      accessToken,
+      refreshToken,
+      user: data.user,
+    });
+    if (data.user) {
+      setUser(data.user);
+    }
+    setError(null);
+  }, []);
+
   const login = useCallback(async (data: LoginPayload): Promise<boolean> => {
     setError(null);
     setIsLoading(true);
     try {
       const res = await authApi.login(data);
-      const accessToken = res.data.access_token || res.data.accessToken;
-      const refreshToken = res.data.refresh_token || res.data.refreshToken;
-
-      saveAdminSession({
-        accessToken,
-        refreshToken,
-        user: res.data.user,
-      });
-      if (res.data.user) {
-        setUser(res.data.user);
-      }
+      establishSession(res.data);
       return true;
     } catch (err: any) {
       console.error("[Admin Auth Error]", err);
@@ -196,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [establishSession]);
 
   const signup = useCallback(async (data: SignupPayload): Promise<boolean> => {
     setError(null);
@@ -234,6 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         error,
         login,
+        establishSession,
         signup,
         logout,
         clearError,

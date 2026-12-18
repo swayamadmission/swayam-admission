@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import api from "../../api/axios";
 import { authApi, type LoginPayload, type AuthUser } from "../../api/auth.api";
+import { useAdminAuth } from "../../context/AuthContext";
 import { saveAdminSession } from "../../utils/adminSession";
 import { staffOnboardingApi } from "../../api/staff-onboarding.api";
 import { organizationApi } from "../../api/organization.api";
@@ -46,6 +47,7 @@ export default function LoginPage({
   clearError,
   forcedChangePasswordUser,
 }: LoginPageProps) {
+  const { establishSession } = useAdminAuth();
   // Domain and portal detection
   const isHostAdmin = typeof window !== "undefined" && window.location.hostname.includes("admin.swayamadmission");
   const isHostErp = typeof window !== "undefined" && window.location.hostname.includes("erp.swayamadmission");
@@ -61,7 +63,9 @@ export default function LoginPage({
   const [otpValues, setOtpValues] = useState(["", "", "", "", "", ""]);
   const [otpType, setOtpType] = useState<"mobile" | "email">("mobile");
   const [loginForm, setLoginForm] = useState({ identifier: "", password: "" });
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [regLookupsLoaded, setRegLookupsLoaded] = useState(false);
 
   // First Login Mandatory Setup States
   const [firstLoginUserId, setFirstLoginUserId] = useState<string>(forcedChangePasswordUser?.id || "");
@@ -169,9 +173,15 @@ export default function LoginPage({
   useEffect(() => {
     // Pre-warm backend server when admin login page loads so Render/Neon wake before submit
     api.get("/health/liveness").catch(() => {});
-    fetchAllowedRoles();
-    fetchStates();
   }, []);
+
+  useEffect(() => {
+    if (screen === "register" && !regLookupsLoaded) {
+      setRegLookupsLoaded(true);
+      fetchAllowedRoles();
+      fetchStates();
+    }
+  }, [screen, regLookupsLoaded]);
 
   // Cooldown countdown for first-login OTP
   useEffect(() => {
@@ -244,7 +254,11 @@ export default function LoginPage({
       setFirstLoginOtpCooldown(60);
       toast.success("Verification code sent to your official email.");
     } catch (err: any) {
-      setLocalError(err.response?.data?.message || "Failed to deliver OTP to official email.");
+      setLocalError(
+        err?.apiError?.userMessage ||
+          err.response?.data?.message ||
+          "Failed to deliver OTP to official email."
+      );
     } finally {
       setFirstLoginOtpSending(false);
     }
@@ -293,7 +307,11 @@ export default function LoginPage({
         window.location.reload();
       }, 1200);
     } catch (err: any) {
-      setLocalError(err.response?.data?.message || "Verification or password change failed.");
+      setLocalError(
+        err?.apiError?.userMessage ||
+          err.response?.data?.message ||
+          "Verification or password change failed."
+      );
     } finally {
       setFirstLoginSubmitting(false);
     }
@@ -359,7 +377,10 @@ export default function LoginPage({
       }
       toast.success(res.message || "A 6-digit verification code has been dispatched to your registered personal email.");
     } catch (err: any) {
-      const msg = err.response?.data?.message || "Failed to dispatch verification code. Please try again.";
+      const msg =
+        err?.apiError?.userMessage ||
+        err.response?.data?.message ||
+        "Failed to dispatch verification code. Please try again.";
       setForgotError(msg);
       toast.error(msg);
     } finally {
@@ -388,7 +409,10 @@ export default function LoginPage({
       setForgotStep("password");
       toast.success("Identity verified successfully! Please set your new password.");
     } catch (err: any) {
-      const msg = err.response?.data?.message || "Invalid or expired verification code.";
+      const msg =
+        err?.apiError?.userMessage ||
+        err.response?.data?.message ||
+        "Invalid or expired verification code.";
       setForgotError(msg);
       toast.error(msg);
     } finally {
@@ -428,7 +452,10 @@ export default function LoginPage({
         setForgotError(null);
       }, 2500);
     } catch (err: any) {
-      const msg = err.response?.data?.message || "Failed to update password. Please request a new recovery code.";
+      const msg =
+        err?.apiError?.userMessage ||
+        err.response?.data?.message ||
+        "Failed to update password. Please request a new recovery code.";
       setForgotError(msg);
       toast.error(msg);
     } finally {
@@ -436,8 +463,10 @@ export default function LoginPage({
     }
   };
 
+  const isSigningIn = authLoading || loginSubmitting;
+
   const handleRealLogin = async () => {
-    if (authLoading) return;
+    if (isSigningIn) return;
     setLocalError(null);
     clearError();
     const cleanIdentifier = loginForm.identifier.trim();
@@ -451,9 +480,9 @@ export default function LoginPage({
     }
 
     const targetDomain = loginMode === "admin" ? "ADMIN" : "ERP";
+    setLoginSubmitting(true);
 
     try {
-      // Direct call to check mustChangePassword response
       const res = await authApi.login({
         email: cleanIdentifier,
         password: loginForm.password,
@@ -481,12 +510,15 @@ export default function LoginPage({
         return;
       }
 
-      // Normal login proceeds to onLogin
-      await onLogin({
-        email: cleanIdentifier,
-        password: loginForm.password,
-        domain: targetDomain,
-      });
+      if (establishSession) {
+        establishSession(res.data);
+      } else {
+        await onLogin({
+          email: cleanIdentifier,
+          password: loginForm.password,
+          domain: targetDomain,
+        });
+      }
     } catch (err: any) {
       const serverMsg =
         err?.apiError?.userMessage ||
@@ -494,6 +526,8 @@ export default function LoginPage({
         err.message ||
         "Invalid credentials.";
       setLocalError(serverMsg);
+    } finally {
+      setLoginSubmitting(false);
     }
   };
 
@@ -555,7 +589,9 @@ export default function LoginPage({
       setScreen("otp");
     } catch (err: any) {
       setLocalError(
-        err?.response?.data?.message || "Registration failed. Please verify your details.",
+        err?.apiError?.userMessage ||
+          err?.response?.data?.message ||
+          "Registration failed. Please verify your details.",
       );
     } finally {
       setRegLoading(false);
@@ -586,7 +622,9 @@ export default function LoginPage({
       }, 1500);
     } catch (err: any) {
       setLocalError(
-        err?.response?.data?.message || "Failed to update permanent password.",
+        err?.apiError?.userMessage ||
+          err?.response?.data?.message ||
+          "Failed to update permanent password.",
       );
     } finally {
       setPassChangeLoading(false);
@@ -819,11 +857,11 @@ export default function LoginPage({
 
                 <button
                   onClick={handleRealLogin}
-                  disabled={authLoading}
+                  disabled={isSigningIn}
                   className="w-full h-11 rounded-xl text-white font-medium flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
                   style={{ background: loginMode === "admin" ? "#2D553D" : "#4A7B5B" }}
                 >
-                  {authLoading ? (
+                  {isSigningIn ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" /> Signing in...
                     </>

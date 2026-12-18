@@ -53,9 +53,11 @@ api.interceptors.response.use(
     const statusCode = error.response?.status;
     const isTransientWakeError =
       (!error.response && (error.code === "ERR_NETWORK" || error.code === "ECONNABORTED")) ||
+      statusCode === 408 ||
       statusCode === 502 ||
       statusCode === 503 ||
-      statusCode === 504;
+      statusCode === 504 ||
+      (typeof statusCode === "number" && statusCode >= 520 && statusCode <= 530);
 
     if (
       config &&
@@ -69,11 +71,14 @@ api.interceptors.response.use(
     }
 
     let errorType: ApiErrorPayload["errorType"] = "UNKNOWN";
-    let userMessage = "An unexpected error occurred. Please try again.";
+    let userMessage = "Unable to complete the request. Please try again.";
 
     if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
       errorType = "TIMEOUT";
       userMessage = "Request timed out. The server is taking longer than expected. Please try again.";
+    } else if (error.code === "ERR_CANCELED") {
+      errorType = "NETWORK_ERROR";
+      userMessage = "Request was canceled. Please try again.";
     } else if (!error.response && (error.request || error.code === "ERR_NETWORK")) {
       errorType = "NETWORK_ERROR";
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -83,7 +88,13 @@ api.interceptors.response.use(
       }
     } else if (error.response) {
       const status = error.response.status;
-      const serverMsg = error.response.data?.message;
+      const rawData = error.response.data;
+      const rawMsg = rawData?.message ?? rawData?.error ?? (typeof rawData === "string" ? rawData : undefined);
+      const serverMsg = Array.isArray(rawMsg)
+        ? rawMsg.filter((item: any) => typeof item === "string" && item.trim()).join(", ")
+        : typeof rawMsg === "string" && rawMsg.trim() && !rawMsg.trim().startsWith("<")
+          ? rawMsg.trim()
+          : undefined;
       const requestUrl = error.config?.url || "";
       const isAuthOrPublicRequest =
         requestUrl.includes("/auth/") ||
@@ -144,21 +155,38 @@ api.interceptors.response.use(
           errorType = "VALIDATION_ERROR";
           userMessage = Array.isArray(serverMsg) ? serverMsg.join(", ") : (typeof serverMsg === "string" ? serverMsg : "Invalid request data. Please verify your input.");
           break;
+        case 408:
+          errorType = "TIMEOUT";
+          userMessage = "Request timed out. The server is taking longer than expected. Please try again.";
+          break;
         case 429:
           errorType = "SERVER_ERROR";
           userMessage = "Too many requests. Please wait a moment and try again.";
           break;
         case 500:
+        case 501:
         case 502:
         case 503:
         case 504:
+        case 505:
           errorType = "SERVER_ERROR";
-          userMessage = "Login service is temporarily unavailable. Please try again in a moment.";
+          userMessage = `Server is starting up or temporarily unavailable (${status}). Please try again in a moment.`;
           break;
         default:
-          userMessage = typeof serverMsg === "string" ? serverMsg : userMessage;
+          if (status >= 500) {
+            errorType = "SERVER_ERROR";
+            userMessage = `Server is temporarily unreachable (${status}). Please try again in a moment.`;
+          } else {
+            userMessage =
+              typeof serverMsg === "string"
+                ? serverMsg
+                : `Request could not be completed (HTTP ${status}). Please try again.`;
+          }
           break;
       }
+    } else if (error.message) {
+      errorType = "NETWORK_ERROR";
+      userMessage = error.message;
     }
 
     // Attach parsed payload to error object for clean UI consumption
