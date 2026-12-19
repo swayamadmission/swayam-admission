@@ -591,39 +591,77 @@ export const coursesApi = {
 
   // ── Bulk Course Upload (.xlsx / .csv) ─────────────────────────────────────
   downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx", collegeId?: string) => {
-    try {
-      const res = await api.get("/courses/bulk/template", {
-        params: { format, ...(collegeId ? { collegeId } : {}) },
-        responseType: "blob",
-        timeout: 60000,
-      });
-      const blob = new Blob([res.data], {
-        type:
-          format === "xlsx"
-            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            : "text/csv",
-      });
-      const disposition = (res.headers?.["content-disposition"] as string) || "";
-      const nameMatch = disposition.match(/filename="?([^"]+)"?/i);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nameMatch?.[1] || `swayam_courses_bulk_template.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-      return;
-    } catch (err) {
-      if (!isNotFoundError(err)) throw err;
+    const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+    if (isOnline) {
+      try {
+        const res = await api.get("/courses/bulk/template", {
+          params: { format, ...(collegeId ? { collegeId } : {}) },
+          responseType: "blob",
+          timeout: 15000,
+        });
+        const contentType = String(res.headers?.["content-type"] || "").toLowerCase();
+        const blobData = res.data instanceof Blob ? res.data : new Blob([res.data]);
+        const isInvalidTextPayload =
+          blobData.size === 0 ||
+          contentType.includes("application/json") ||
+          contentType.includes("text/html");
+        if (!isInvalidTextPayload) {
+          const blob = new Blob([blobData], {
+            type:
+              format === "xlsx"
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "text/csv;charset=utf-8;",
+          });
+          const disposition = (res.headers?.["content-disposition"] as string) || "";
+          const nameMatch = disposition.match(/filename="?([^"]+)"?/i);
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = nameMatch?.[1] || `swayam_courses_bulk_template.${format}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          return;
+        }
+      } catch {
+        // Always fall back cleanly to client-side template builder on 404, 502/503 wake delays, timeout, or offline network errors
+      }
     }
 
-    // Client-side fallback when backend has not deployed /courses/bulk/template yet
+    let targetCollegeName = "";
+    let safeCollegeSlug = "";
+    let collegesList: any[] = [];
+    if (isOnline) {
+      try {
+        const colRes = await api.get<{ data?: any[] }>("/colleges", {
+          params: { page: 1, limit: 200 },
+          timeout: 5000,
+        });
+        collegesList = colRes.data?.data ?? [];
+        if (collegeId) {
+          const match = collegesList.find((c: any) => c.id === collegeId);
+          if (match) {
+            targetCollegeName = match.name || collegeId;
+            safeCollegeSlug = `_${String(match.slug || match.name || "college")
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "_")
+              .replace(/^_+|_+$/g, "")}`;
+          }
+        }
+      } catch {
+        // Non-fatal: still generate template without live college list
+      }
+    }
+    const row1College = targetCollegeName || "Government Medical College, Bharatpur";
+    const row2College = targetCollegeName || "Delhi Technological University";
+
+    // Full LPU-enhanced + Student Credit Card + 18-Stream client-side template
     const cols = [
-      ["College Name or ID *", "Government Medical College, Bharatpur", "Delhi Technological University"],
+      ["College Name or ID *", row1College, row2College],
       ["Course Name *", "MBBS", "B.Tech Computer Science and Engineering"],
       ["Course Master ID (Optional)", "", ""],
-      ["Category (ENGINEERING/MANAGEMENT/MEDICAL/LAW/ARTS/SCIENCE/COMMERCE/PHARMACY/NURSING/OTHER)", "MEDICAL", "ENGINEERING"],
+      ["Category (DENTAL/MEDICAL/ENGINEERING/MANAGEMENT/VETERINARY/AYURVEDA/UNANI/HOMEOPATHY/PHARMACY/PARAMEDICAL/AGRICULTURE/NURSING/LAW/SCIENCE/COMPUTER_APPLICATIONS/HOTEL_MANAGEMENT/EDUCATION/COMMERCE/OTHER)", "MEDICAL", "ENGINEERING"],
       ["Level (UG/PG/DIPLOMA/CERTIFICATE/PHD/INTEGRATED)", "UG", "UG"],
       ["Degree Type", "MBBS", "B.Tech"],
       ["Stream", "Medical & Health Sciences", "Computer Science & Engineering"],
@@ -638,12 +676,12 @@ export const coursesApi = {
       ["Semester Fees (INR)", "60000", "118000"],
       ["Application Fee (INR)", "1500", "1500"],
       ["Seats / Intake", "150", "480"],
-      ["Eligibility Criteria", "10+2 PCB with 50% marks + NEET-UG", "10+2 PCM with 60% marks + JEE Main"],
+      ["Eligibility Criteria", "10+2 PCB with 50% marks + NEET-UG qualified", "10+2 PCM with 60% marks + JEE Main"],
       ["Entrance Exam", "NEET-UG", "JEE Main"],
-      ["Cutoff Info", "620+ NEET Score", "JAC Delhi Cutoff"],
+      ["Cutoff Info", "620+ NEET Score", "JAC Delhi Round 1-4 Cutoff"],
       ["Admission Dates / Window", "June - August 2026", "May - July 2026"],
-      ["Course Description", "Undergraduate medical degree with 1 year internship.", "4-year undergraduate engineering degree."],
-      ["Core Subjects / Syllabus (Comma Separated)", "Anatomy, Physiology, Biochemistry, Pathology", "Data Structures, Algorithms, OS, DBMS"],
+      ["Course Description", "Undergraduate medical degree with 1 year rotating internship.", "4-year undergraduate engineering degree in computer science & AI."],
+      ["Core Subjects / Syllabus (Comma Separated)", "Anatomy, Physiology, Biochemistry, Pathology, Pharmacology", "Data Structures, Algorithms, Operating Systems, DBMS, AI/ML"],
       ["Career Scope / Opportunities", "Medical Officer, General Physician, Specialist", "Software Engineer, ML Engineer, Cloud Architect"],
       ["Average Salary (LPA)", "10.5", "15.2"],
       ["Scholarship Info", "Merit & Govt Scholarship Eligible", "Merit & Tuition Fee Waiver"],
@@ -651,12 +689,45 @@ export const coursesApi = {
       ["Outcome Evidence URL", "", ""],
       ["Eligible Education Levels (Comma Separated)", "12th", "12th, Diploma"],
       ["Eligible Streams (Comma Separated)", "Science - PCB", "Science - PCM"],
-      ["Student Credit Card Available (TRUE/FALSE)", "TRUE", "TRUE"],
-      ["Bihar Student Credit Card Yojana (TRUE/FALSE)", "TRUE", "TRUE"],
-      ["Student Credit Card States (Comma Separated)", "Bihar, West Bengal", "Bihar, Jharkhand, West Bengal"],
-      ["Student Credit Card Note", "Covered under BSCCY Scheme", "Up to ₹4L education loan under BSCCY"],
       ["Status (PUBLISHED/DRAFT/ARCHIVED)", "PUBLISHED", "PUBLISHED"],
       ["Featured (TRUE/FALSE)", "FALSE", "TRUE"],
+      ["Programme Type (Regular / Hons. / Integrated / Global Immersion)", "Regular", "Standard Regular / Hons."],
+      ["Brochure PDF URL", "", ""],
+      ["Intro Video URL", "", ""],
+      ["Accreditations (Comma Separated)", "NMC, UGC", "NAAC A++, NBA, AICTE, UGC"],
+      ["Salient Highlights (Title: Description | ...)", "Clinical Exposure: 1200+ bed teaching hospital rotations | Simulation Labs: Modern anatomy & skill labs", "Contemporary Curriculum: Updated yearly with AI & Cloud tracks | Capstone Projects: Mandatory final year project"],
+      ["Electives / Open Minors (Comma Separated)", "Public Health, Medical Informatics, Clinical Research", "Generative AI, Cloud Architecture, Cyber Security, FinTech"],
+      ["Study Abroad / International Transfer Options", "Global clinical observerships & exchange pathways", "2+2 International Credit Transfer & Semester Exchange"],
+      ["Programme Educational Objectives - PEOs (| Separated)", "Deliver ethical patient care | Excel in postgraduate medical research", "Architect scalable software & AI systems | Lead engineering teams globally"],
+      ["Programme Outcomes - POs (Title: Description | ...)", "Clinical Diagnosis: Perform structured patient history and examinations", "Engineering Knowledge: Apply algorithms and CS fundamentals"],
+      ["Programme Specific Outcomes - PSOs (Title: Description | ...)", "Community Health: Manage primary & emergency healthcare cases", "Full-Stack & AI Delivery: Build production cloud-native applications"],
+      ["Primary Career Prospects (Core Industry Roles)", "Junior Resident, Medical Officer, General Physician", "Software Development Engineer, Data Scientist, Cloud Architect"],
+      ["Secondary Career Prospects (Higher Studies / Research)", "MD / MS Specialization, DNB, Clinical Research", "M.Tech / MS in CS, MBA Tech Management, PhD in ML"],
+      ["Tertiary Career Prospects (Entrepreneurship / Consultancy)", "Independent Clinic Practice, Telemedicine Diagnostics", "SaaS Startup Founder, AI Product Studio"],
+      ["Hiring Industries & Sectors (Comma Separated)", "Healthcare, Multi-Specialty Hospitals, Pharma R&D", "Information Technology, SaaS & Cloud, FinTech, E-Commerce"],
+      ["Government Opportunities (Comma Separated)", "UPSC CMS, State Medical Officer, AFMS, AIIMS Residency", "ISRO Scientist, DRDO, NIC, PSU IT Officer (GATE)"],
+      ["Private Opportunities (Comma Separated)", "Apollo Hospitals, Fortis, Max Healthcare, Medanta", "Microsoft, Google, Amazon, TCS Digital, Infosys"],
+      ["Entrepreneurship Options (Comma Separated)", "Private Polyclinic, Diagnostic Lab Venture", "Tech Incubator SaaS Startup, AI Product Studio"],
+      ["Higher Education Pathways (Comma Separated)", "MD / MS via NEET-PG, DNB, MPH, USMLE", "M.Tech (GATE), MS Abroad (GRE), MBA (CAT)"],
+      ["Technical Skills (Comma Separated)", "Clinical Diagnostics, ECG Interpretation, Trauma Care", "Python, C++, Java, TypeScript, React, Kubernetes, AWS, SQL"],
+      ["Professional Skills (Comma Separated)", "Patient Communication, Medical Ethics, Crisis Triage", "System Design, Agile Collaboration, Technical Communication"],
+      ["Certifications (Comma Separated)", "BLS / ACLS Certification, Clinical Research Training", "AWS Solutions Architect, Google Cloud Associate"],
+      ["Highest Reported Package (e.g. 64 LPA)", "18 LPA", "64 LPA"],
+      ["Top 10% Average Package (e.g. 14.9 LPA)", "12.5 LPA", "14.97 LPA"],
+      ["Total Recruiters / Hospitals (e.g. 500+)", "120+", "2225+"],
+      ["Research / Patents & Achievements Summary", "ICMR STS Research Grants & Clinical Case Publications", "4500+ Publications & 1200+ Patents Filed in CSE & AI"],
+      ["Scholarship Slabs (Category | Cutoff | Waiver ; ...)", "State Merit Slab | Top 5% NEET Rank | 50% Tuition Support", "Category I Merit | >= 95% 12th | 40% Tuition Waiver ; Category II | 85%-94.9% | 25% Waiver"],
+      ["Registration / Uniform Fee Note", "One-time admission & kit fee as per state counselling", "₹1,500 Counseling / Uniform Fee Extra"],
+      ["Examination Fee Note", "University exam fee payable per professional year", "₹4,500 Per Semester Examination Fee"],
+      ["Hostel & Mess Cost Note", "AC/Non-AC hostel + mess ₹45,000 - ₹95,000/year", "Hostel + Mess ₹1,10,000 - ₹1,65,000/year"],
+      ["Education Loan Info", "Eligible under PM-Vidyalaxmi & SBI Scholar Education Loan", "100% Education Loan Assistance via Partner Banks"],
+      ["Student Credit Card Available (TRUE/FALSE)", "TRUE", "TRUE"],
+      ["Bihar Student Credit Card Yojana (TRUE/FALSE)", "TRUE", "TRUE"],
+      ["Student Credit Card States (Comma Separated)", "Bihar, West Bengal, Jharkhand", "Bihar, West Bengal, Odisha"],
+      ["Student Credit Card Note", "Eligible under Bihar Student Credit Card Yojana (up to ₹4 Lakhs @ 4% simple interest)", "Covered under Bihar Student Credit Card Yojana (DRCC) & State Loan Schemes"],
+      ["Important Dates (Label: Date | ...)", "NEET-UG Counselling: June 2026 | Classes Start: August 2026", "Application Last Date: 30 April 2026 | Classes Start: August 2026"],
+      ["How to Apply Stages (Title: Description | ...)", "Qualify NEET-UG: Appear & secure qualifying percentile | Counselling: Lock choices & verify docs", "Signup: Complete online form | Entrance: Appear in JEE Main / University Test | Seat Allotment: Lock seat"],
+      ["FAQs (Question :: Answer | ...)", "Is 1 year internship mandatory? :: Yes, 12-month rotating internship.", "Are placements included? :: Yes, dedicated placement labs run from Semester 3."],
     ];
 
     const headers = cols.map((c) => c[0]);
@@ -665,19 +736,26 @@ export const coursesApi = {
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([headers, row1, row2]);
+    ws["!cols"] = headers.map((h) => ({ wch: Math.max(22, Math.min(44, h.length + 4)) }));
     XLSX.utils.book_append_sheet(wb, ws, "Courses Import");
 
-    try {
-      const colRes = await api.get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 200 } });
-      const collegesList = colRes.data?.data ?? [];
-      const refData = [
-        ["COLLEGES REFERENCE (Use exact College Name or ID)"],
-        ["College ID", "College Name", "City", "State"],
-        ...collegesList.map((c: any) => [c.id, c.name, c.city, c.state]),
-      ];
-      const refWs = XLSX.utils.aoa_to_sheet(refData);
-      XLSX.utils.book_append_sheet(wb, refWs, "Colleges Reference");
-    } catch {}
+    const refRows: any[][] = [
+      ["VALID OPTIONS & REFERENCE", "Allowed Values / Notes"],
+      ...(targetCollegeName ? [["Target College", `${targetCollegeName} (ID: ${collegeId})`]] : []),
+      ["18 Stream Categories", "DENTAL, MEDICAL, ENGINEERING, MANAGEMENT, VETERINARY, AYURVEDA, UNANI, HOMEOPATHY (Homeopath), PHARMACY, PARAMEDICAL, AGRICULTURE, NURSING, LAW, SCIENCE (Sciences), COMPUTER_APPLICATIONS, HOTEL_MANAGEMENT, EDUCATION, COMMERCE, ARTS, DESIGN, OTHER"],
+      ["Level", "UG, PG, DIPLOMA, CERTIFICATE, PHD, INTEGRATED"],
+      ["Duration Type", "YEARS, MONTHS, SEMESTERS"],
+      ["Mode", "FULL_TIME, PART_TIME, DISTANCE, ONLINE, HYBRID"],
+      ["Student Credit Card", "Set TRUE + list comma-separated states (e.g. Bihar, West Bengal). Set Bihar Student Credit Card Yojana = TRUE for automatic Bihar BSCCY tagging."],
+      ["Status", "PUBLISHED, DRAFT, ARCHIVED"],
+      [],
+      ["COLLEGES REFERENCE (Use exact College Name or ID)"],
+      ["College ID", "College Name", "City", "State"],
+      ...collegesList.map((c: any) => [c.id, c.name, c.city, c.state]),
+    ];
+    const refWs = XLSX.utils.aoa_to_sheet(refRows);
+    refWs["!cols"] = [{ wch: 28 }, { wch: 46 }, { wch: 22 }, { wch: 22 }];
+    XLSX.utils.book_append_sheet(wb, refWs, "Valid Options & Reference");
 
     if (format === "csv") {
       const csv = XLSX.utils.sheet_to_csv(ws);
@@ -685,7 +763,7 @@ export const coursesApi = {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "swayam_courses_bulk_template.csv";
+      a.download = `swayam${safeCollegeSlug}_courses_bulk_template.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -693,7 +771,18 @@ export const coursesApi = {
       return;
     }
 
-    XLSX.writeFile(wb, "swayam_courses_bulk_template.xlsx");
+    const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([out], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `swayam${safeCollegeSlug}_courses_bulk_template.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
   },
 
   validateBulkUpload: async (file: File, collegeId?: string) => {
@@ -773,6 +862,8 @@ export const coursesApi = {
     const previewRows: BulkCoursePreviewRow[] = [];
     const errorsList: Array<{ row: number; field: string; message: string }> = [];
     const uniqueKeys = new Set<string>();
+    const seenCollegeCourseInFile = new Map<string, number>();
+    const lockedCollege = collegeId ? colById.get(collegeId) : undefined;
 
     for (let i = 1; i < matrix.length; i++) {
       const cells = matrix[i];
@@ -782,10 +873,11 @@ export const coursesApi = {
 
       const rowIndex = i + 1;
       const errs: string[] = [];
-      const collegeInput = String(obj.college ?? "").trim();
+      const rawCollegeInput = String(obj.college ?? "").trim();
+      const collegeInput = rawCollegeInput || lockedCollege?.name || "";
       const courseName = String(obj.name ?? "").trim();
 
-      if (!collegeInput) {
+      if (!collegeInput && !lockedCollege) {
         errs.push("College Name or ID is required");
         errorsList.push({ row: rowIndex, field: "college", message: "Required" });
       }
@@ -794,13 +886,22 @@ export const coursesApi = {
         errorsList.push({ row: rowIndex, field: "name", message: "Required" });
       }
 
-      const resolvedCollege =
-        colById.get(collegeInput) ||
-        colBySlug.get(collegeInput.toLowerCase()) ||
-        colByName.get(collegeInput.toLowerCase());
-      if (collegeInput && !resolvedCollege) {
-        errs.push(`College "${collegeInput}" not found`);
-        errorsList.push({ row: rowIndex, field: "college", message: `Not found: ${collegeInput}` });
+      const matchedFromInput = rawCollegeInput
+        ? colById.get(rawCollegeInput) ||
+          colBySlug.get(rawCollegeInput.toLowerCase()) ||
+          colByName.get(rawCollegeInput.toLowerCase())
+        : undefined;
+      const resolvedCollege = lockedCollege
+        ? rawCollegeInput && matchedFromInput && matchedFromInput.id !== lockedCollege.id
+          ? undefined
+          : lockedCollege
+        : matchedFromInput;
+      if (lockedCollege && rawCollegeInput && !resolvedCollege) {
+        errs.push(`Row targets another college, but this upload is scoped to "${lockedCollege.name}"`);
+        errorsList.push({ row: rowIndex, field: "college", message: `Expected ${lockedCollege.name}` });
+      } else if (!lockedCollege && rawCollegeInput && !resolvedCollege) {
+        errs.push(`College "${rawCollegeInput}" not found`);
+        errorsList.push({ row: rowIndex, field: "college", message: `Not found: ${rawCollegeInput}` });
       }
 
       const parseNum = (v: any) => {
@@ -834,12 +935,30 @@ export const coursesApi = {
           )
         : undefined;
 
-      const action: "CREATE" | "UPDATE" | "INVALID" =
-        errs.length > 0 ? "INVALID" : existing ? "UPDATE" : "CREATE";
+      const fileDedupKey = resolvedCollege
+        ? `${resolvedCollege.id}::${normKey}::${String(obj.campus || "").trim().toLowerCase()}`
+        : undefined;
+      const firstRow = fileDedupKey ? seenCollegeCourseInFile.get(fileDedupKey) : undefined;
+      const isDuplicate = Boolean(errs.length === 0 && fileDedupKey && firstRow !== undefined);
+      if (errs.length === 0 && fileDedupKey && firstRow === undefined) {
+        seenCollegeCourseInFile.set(fileDedupKey, rowIndex);
+      }
+      if (isDuplicate) {
+        errs.push(`Duplicate course in file (first listed at Row ${firstRow}). Only listed once.`);
+      }
+
+      const action: "CREATE" | "UPDATE" | "DUPLICATE" | "INVALID" = isDuplicate
+        ? "DUPLICATE"
+        : errs.length > 0
+          ? "INVALID"
+          : existing
+            ? "UPDATE"
+            : "CREATE";
 
       previewRows.push({
         rowIndex,
         action,
+        duplicateOfRow: firstRow,
         collegeInput,
         collegeId: resolvedCollege?.id,
         collegeName: resolvedCollege?.name,
@@ -904,8 +1023,9 @@ export const coursesApi = {
         success: true,
         data: {
           totalRows: previewRows.length,
-          validRows: previewRows.filter((p) => p.action !== "INVALID").length,
+          validRows: previewRows.filter((p) => p.action === "CREATE" || p.action === "UPDATE").length,
           invalidRows: previewRows.filter((p) => p.action === "INVALID").length,
+          duplicateRows: previewRows.filter((p) => p.action === "DUPLICATE").length,
           rowsToCreate: previewRows.filter((p) => p.action === "CREATE").length,
           rowsToUpdate: previewRows.filter((p) => p.action === "UPDATE").length,
           uniqueMastersCount: uniqueKeys.size,
