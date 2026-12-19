@@ -15,7 +15,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { coursesApi, type CourseMaster } from "../../api/courses.api";
+import {
+  coursesApi,
+  ADMIN_COURSE_CATEGORIES,
+  ADMIN_CATEGORY_LABELS,
+  type CourseMaster,
+} from "../../api/courses.api";
+import { StudentCreditCardFields } from "./StudentCreditCardFields";
 
 interface CourseMasterModalProps {
   isOpen: boolean;
@@ -32,23 +38,7 @@ type MasterTab =
   | "fees"
   | "seo";
 
-const CATEGORIES = [
-  "ENGINEERING",
-  "MANAGEMENT",
-  "MEDICAL",
-  "LAW",
-  "ARTS",
-  "SCIENCE",
-  "COMMERCE",
-  "PHARMACY",
-  "EDUCATION",
-  "DESIGN",
-  "AGRICULTURE",
-  "COMPUTER_APPLICATIONS",
-  "HOTEL_MANAGEMENT",
-  "NURSING",
-  "OTHER",
-];
+const CATEGORIES = [...ADMIN_COURSE_CATEGORIES];
 const LEVELS = ["UG", "PG", "DIPLOMA", "CERTIFICATE", "PHD", "INTEGRATED"];
 const MODES = ["FULL_TIME", "PART_TIME", "DISTANCE", "ONLINE", "HYBRID"];
 const DURATION_TYPES = ["YEARS", "MONTHS", "SEMESTERS"];
@@ -151,6 +141,9 @@ export default function CourseMasterModal({
     feeLockNote: "",
     educationLoanInfo: "",
     financialAidNotes: "",
+    studentCreditCardAvailable: false,
+    studentCreditCardStates: [] as string[],
+    studentCreditCardNote: "",
     scholarships: [] as Array<{ name: string; criteria: string; benefit: string }>,
     scholarshipSlabs: [] as Array<{ category: string; cutoffOrCriteria: string; waiverText: string; netFeeNote: string }>,
     seoTitle: "",
@@ -282,6 +275,9 @@ export default function CourseMasterModal({
         feeLockNote: masterDetail.feeBreakdown?.feeLockNote || "",
         educationLoanInfo: masterDetail.educationLoanInfo || "",
         financialAidNotes: masterDetail.financialAidNotes || "",
+        studentCreditCardAvailable: Boolean(masterDetail.studentCreditCardAvailable),
+        studentCreditCardStates: Array.isArray(masterDetail.studentCreditCardStates) ? masterDetail.studentCreditCardStates : [],
+        studentCreditCardNote: masterDetail.studentCreditCardNote || "",
         scholarships: Array.isArray(masterDetail.scholarships) ? masterDetail.scholarships : [],
         scholarshipSlabs: Array.isArray(masterDetail.scholarshipSlabs) ? masterDetail.scholarshipSlabs : [],
         seoTitle: masterDetail.seoTitle || "",
@@ -334,6 +330,9 @@ export default function CourseMasterModal({
         uniformFeeNote: "",
         feeLockNote: "",
         financialAidNotes: "",
+        studentCreditCardAvailable: false,
+        studentCreditCardStates: [],
+        studentCreditCardNote: "",
         scholarships: [],
         scholarshipSlabs: [],
         jobRoles: [],
@@ -460,6 +459,9 @@ export default function CourseMasterModal({
         scholarshipSlabs: form.scholarshipSlabs,
         educationLoanInfo: form.educationLoanInfo || undefined,
         financialAidNotes: form.financialAidNotes || undefined,
+        studentCreditCardAvailable: Boolean(form.studentCreditCardAvailable),
+        studentCreditCardStates: Array.isArray(form.studentCreditCardStates) ? form.studentCreditCardStates : [],
+        studentCreditCardNote: form.studentCreditCardNote || undefined,
         seoTitle: form.seoTitle || undefined,
         seoDescription: form.seoDescription || undefined,
         seoKeywords: parseCsv(form.seoKeywordsText),
@@ -652,7 +654,7 @@ export default function CourseMasterModal({
                     className="w-full h-9 px-2.5 rounded-xl border border-gray-200 bg-white"
                   >
                     {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>{ADMIN_CATEGORY_LABELS[c] || c}</option>
                     ))}
                   </select>
                 </div>
@@ -732,11 +734,19 @@ export default function CourseMasterModal({
                         checked={form.featured}
                         onChange={(e) => setForm({ ...form, featured: e.target.checked })}
                       />
-                      Featured
+                      Popular / Featured
                     </label>
                   </div>
                 </div>
               </div>
+
+              <StudentCreditCardFields
+                available={Boolean(form.studentCreditCardAvailable)}
+                states={Array.isArray(form.studentCreditCardStates) ? form.studentCreditCardStates : []}
+                note={form.studentCreditCardNote || ""}
+                onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+                compact
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-[#334155] mb-1">Aliases / Synonyms (comma-separated)</label>
@@ -1373,6 +1383,13 @@ export default function CourseMasterModal({
                   <textarea rows={2} value={form.financialAidNotes} onChange={(e) => setForm({ ...form, financialAidNotes: e.target.value })} className="w-full p-2.5 rounded-xl border border-gray-200" />
                 </div>
               </div>
+
+              <StudentCreditCardFields
+                available={Boolean(form.studentCreditCardAvailable)}
+                states={Array.isArray(form.studentCreditCardStates) ? form.studentCreditCardStates : []}
+                note={form.studentCreditCardNote || ""}
+                onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+              />
 
               <div className="border-t pt-3 space-y-2">
                 <div className="flex items-center justify-between">

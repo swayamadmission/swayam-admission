@@ -2,11 +2,15 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CourseMasterService } from '../courses/course-master.service';
-import { inferCourseCategory } from '../courses/course-canonical.util';
+import {
+  inferCourseCategory,
+  normalizeStudentCreditCardStates,
+} from '../courses/course-canonical.util';
 import {
   CollegeOwnership,
   CollegeType,
   CollegeStatus,
+  CourseCategory,
   CourseLevel,
 } from '@prisma/client';
 import * as XLSX from 'xlsx';
@@ -593,6 +597,42 @@ const TEMPLATE_COLUMNS = [
     example:
       '10+2 with minimum 60% in Physics, Chemistry, Maths & JEE Main Rank',
   },
+  {
+    key: 'defaultCourseCategory',
+    label: 'Primary Course Stream / Category',
+    required: false,
+    example: 'ENGINEERING',
+  },
+  {
+    key: 'defaultCourseCreditCard',
+    label: 'Student Credit Card Available (YES/NO)',
+    required: false,
+    example: 'YES',
+  },
+  {
+    key: 'defaultCourseBiharCreditCard',
+    label: 'Bihar Student Credit Card Yojana (YES/NO)',
+    required: false,
+    example: 'YES',
+  },
+  {
+    key: 'defaultCourseCreditCardStates',
+    label: 'Student Credit Card States (Comma Separated)',
+    required: false,
+    example: 'Bihar, West Bengal, Jharkhand',
+  },
+  {
+    key: 'defaultCourseCreditCardNote',
+    label: 'Student Credit Card Note',
+    required: false,
+    example: 'Eligible under Bihar Student Credit Card Yojana & State Loan Schemes',
+  },
+  {
+    key: 'defaultCourseFeatured',
+    label: 'Popular Primary Course (YES/NO)',
+    required: false,
+    example: 'YES',
+  },
 ];
 
 @Injectable()
@@ -826,6 +866,8 @@ export class CollegesBulkService {
         normalized.brochureUrl = cleanVal;
       } else if (cleanKey.includes('gallery')) {
         normalized.galleryUrls = cleanVal;
+      } else if (cleanKey.includes('popular primary course') || cleanKey.includes('popular course')) {
+        normalized.defaultCourseFeatured = cleanVal;
       } else if (cleanKey.includes('featured')) {
         normalized.featured = cleanVal;
       } else if (cleanKey.includes('verified')) {
@@ -838,6 +880,16 @@ export class CollegesBulkService {
         normalized.seoDescription = cleanVal;
       } else if (cleanKey.includes('seo keyword')) {
         normalized.seoKeywords = cleanVal;
+      } else if (cleanKey.includes('bihar student credit card') || cleanKey.includes('bihar credit card')) {
+        normalized.defaultCourseBiharCreditCard = cleanVal;
+      } else if (cleanKey.includes('student credit card state') || cleanKey.includes('credit card state')) {
+        normalized.defaultCourseCreditCardStates = cleanVal;
+      } else if (cleanKey.includes('student credit card note') || cleanKey.includes('credit card note')) {
+        normalized.defaultCourseCreditCardNote = cleanVal;
+      } else if (cleanKey.includes('student credit card') || cleanKey.includes('credit card available')) {
+        normalized.defaultCourseCreditCard = cleanVal;
+      } else if (cleanKey.includes('course stream') || cleanKey.includes('course category') || cleanKey.includes('primary course stream')) {
+        normalized.defaultCourseCategory = cleanVal;
       } else if (cleanKey.includes('course name') || cleanKey.includes('primary course')) {
         normalized.defaultCourseName = cleanVal;
       } else if (cleanKey.includes('course level') || cleanKey.includes('degree') || cleanKey.includes('level')) {
@@ -1038,14 +1090,45 @@ export class CollegesBulkService {
       seoDescription: row.seoDescription ? String(row.seoDescription).trim() : `Information about ${collegeName}, ${city}, ${state}.`,
       seoKeywords: this.parseStringArray(row.seoKeywords),
       defaultCourse: row.defaultCourseName
-        ? {
-            name: String(row.defaultCourseName).trim(),
-            level: courseLevel,
-            duration: row.defaultCourseDuration ? String(row.defaultCourseDuration).trim() : '4 Years',
-            totalFees: this.parseNumber(row.defaultCourseFees),
-            seats: this.parseNumber(row.defaultCourseSeats),
-            eligibility: row.defaultCourseEligibility ? String(row.defaultCourseEligibility).trim() : undefined,
-          }
+        ? (() => {
+            const biharCc = this.parseBoolean(row.defaultCourseBiharCreditCard);
+            const ccStates = normalizeStudentCreditCardStates(
+              row.defaultCourseCreditCardStates,
+              biharCc,
+            );
+            const ccAvail =
+              this.parseBoolean(row.defaultCourseCreditCard) ||
+              biharCc ||
+              ccStates.length > 0;
+            const rawCat = row.defaultCourseCategory
+              ? String(row.defaultCourseCategory).trim().toUpperCase().replace(/[\s-]+/g, '_')
+              : '';
+            const mappedCat =
+              rawCat === 'SCIENCES'
+                ? CourseCategory.SCIENCE
+                : rawCat === 'HOMEOPATH' || rawCat === 'HOMOEOPATHY'
+                  ? CourseCategory.HOMEOPATHY
+                  : rawCat === 'HOSPITALITY'
+                    ? CourseCategory.HOTEL_MANAGEMENT
+                    : Object.values(CourseCategory).includes(rawCat as CourseCategory)
+                      ? (rawCat as CourseCategory)
+                      : undefined;
+            return {
+              name: String(row.defaultCourseName).trim(),
+              category: mappedCat,
+              level: courseLevel,
+              duration: row.defaultCourseDuration ? String(row.defaultCourseDuration).trim() : '4 Years',
+              totalFees: this.parseNumber(row.defaultCourseFees),
+              seats: this.parseNumber(row.defaultCourseSeats),
+              eligibility: row.defaultCourseEligibility ? String(row.defaultCourseEligibility).trim() : undefined,
+              studentCreditCardAvailable: ccAvail,
+              studentCreditCardStates: ccStates,
+              studentCreditCardNote: row.defaultCourseCreditCardNote
+                ? String(row.defaultCourseCreditCardNote).trim()
+                : undefined,
+              featured: this.parseBoolean(row.defaultCourseFeatured),
+            };
+          })()
         : undefined,
     };
   }
@@ -1230,9 +1313,14 @@ export class CollegesBulkService {
               ? 'PUBLISHED, DRAFT, ACTIVE'
               : c.key === 'defaultCourseLevel'
                 ? 'UG, PG, DIPLOMA, CERTIFICATE, PHD, INTEGRATED'
-                : c.key.includes('Available') ||
-                    c.key === 'featured' ||
-                    c.key === 'verified'
+                : c.key === 'defaultCourseCategory'
+                  ? Object.values(CourseCategory).join(', ')
+                  : c.key.includes('Available') ||
+                      c.key === 'featured' ||
+                      c.key === 'verified' ||
+                      c.key === 'defaultCourseCreditCard' ||
+                      c.key === 'defaultCourseBiharCreditCard' ||
+                      c.key === 'defaultCourseFeatured'
                   ? 'YES, NO, true, false, 1, 0'
                   : [
                         'rankingHighlights',
@@ -2400,7 +2488,10 @@ export class CollegesBulkService {
 
             // Update or add default course if provided
             if (row.defaultCourse && row.defaultCourse.name) {
-              const inferredCat = inferCourseCategory(row.defaultCourse.name);
+              const inferredCat = inferCourseCategory(
+                row.defaultCourse.name,
+                row.defaultCourse.category,
+              );
               const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
                 this.prisma,
                 {
@@ -2409,6 +2500,9 @@ export class CollegesBulkService {
                   level: row.defaultCourse.level || CourseLevel.UG,
                   duration: row.defaultCourse.duration || '4 Years',
                   eligibility: row.defaultCourse.eligibility,
+                  studentCreditCardAvailable: row.defaultCourse.studentCreditCardAvailable,
+                  studentCreditCardStates: row.defaultCourse.studentCreditCardStates,
+                  studentCreditCardNote: row.defaultCourse.studentCreditCardNote,
                   publishMaster: true,
                 },
               );
@@ -2432,6 +2526,16 @@ export class CollegesBulkService {
                     seats: row.defaultCourse.seats,
                     eligibility: row.defaultCourse.eligibility,
                     duration: row.defaultCourse.duration,
+                    ...(row.defaultCourse.studentCreditCardAvailable !== undefined
+                      ? { studentCreditCardAvailable: row.defaultCourse.studentCreditCardAvailable }
+                      : {}),
+                    ...(row.defaultCourse.studentCreditCardStates?.length
+                      ? { studentCreditCardStates: row.defaultCourse.studentCreditCardStates }
+                      : {}),
+                    ...(row.defaultCourse.studentCreditCardNote
+                      ? { studentCreditCardNote: row.defaultCourse.studentCreditCardNote }
+                      : {}),
+                    ...(row.defaultCourse.featured ? { featured: true } : {}),
                   },
                 });
               } else {
@@ -2455,6 +2559,10 @@ export class CollegesBulkService {
                     totalFees: row.defaultCourse.totalFees,
                     seats: row.defaultCourse.seats,
                     eligibility: row.defaultCourse.eligibility,
+                    studentCreditCardAvailable: Boolean(row.defaultCourse.studentCreditCardAvailable),
+                    studentCreditCardStates: row.defaultCourse.studentCreditCardStates || [],
+                    studentCreditCardNote: row.defaultCourse.studentCreditCardNote,
+                    featured: Boolean(row.defaultCourse.featured),
                     status: 'PUBLISHED',
                   },
                 });
@@ -2598,7 +2706,10 @@ export class CollegesBulkService {
 
             // Create default course if provided
             if (row.defaultCourse && row.defaultCourse.name) {
-              const inferredCat = inferCourseCategory(row.defaultCourse.name);
+              const inferredCat = inferCourseCategory(
+                row.defaultCourse.name,
+                row.defaultCourse.category,
+              );
               const master = await this.courseMasterService.findOrCreateCanonicalMasterTx(
                 this.prisma,
                 {
@@ -2607,6 +2718,9 @@ export class CollegesBulkService {
                   level: row.defaultCourse.level || CourseLevel.UG,
                   duration: row.defaultCourse.duration || '4 Years',
                   eligibility: row.defaultCourse.eligibility,
+                  studentCreditCardAvailable: row.defaultCourse.studentCreditCardAvailable,
+                  studentCreditCardStates: row.defaultCourse.studentCreditCardStates,
+                  studentCreditCardNote: row.defaultCourse.studentCreditCardNote,
                   publishMaster: true,
                 },
               );
@@ -2631,6 +2745,10 @@ export class CollegesBulkService {
                   totalFees: row.defaultCourse.totalFees,
                   seats: row.defaultCourse.seats,
                   eligibility: row.defaultCourse.eligibility,
+                  studentCreditCardAvailable: Boolean(row.defaultCourse.studentCreditCardAvailable),
+                  studentCreditCardStates: row.defaultCourse.studentCreditCardStates || [],
+                  studentCreditCardNote: row.defaultCourse.studentCreditCardNote,
+                  featured: Boolean(row.defaultCourse.featured),
                   status: 'PUBLISHED',
                 },
               });

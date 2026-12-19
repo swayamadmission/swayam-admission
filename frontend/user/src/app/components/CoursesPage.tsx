@@ -18,24 +18,50 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { coursesApi, CourseQueryParams } from "../../api/courses.api";
+import { geographyApi } from "../../api/geography.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { PageBannerSlider } from "./common/PageBannerSlider";
 import { CourseCardGridSkeleton } from "./common/SkeletonLoaders";
 import { Skeleton } from "./ui/skeleton";
 
 const CATEGORIES = [
-  { id: "all", label: "All Courses", icon: BookOpen },
-  { id: "engineering", label: "Engineering", icon: Cpu },
-  { id: "management", label: "Management", icon: TrendingUp },
-  { id: "law", label: "Law", icon: Scale },
-  { id: "medical", label: "Medical", icon: Stethoscope },
-  { id: "hospitality", label: "Hospitality", icon: Hotel },
-  { id: "polytechnic", label: "Polytechnic", icon: Wrench },
+  { id: "all", label: "All Courses" },
+  { id: "dental", label: "Dental" },
+  { id: "medical", label: "Medical" },
+  { id: "engineering", label: "Engineering" },
+  { id: "management", label: "Management" },
+  { id: "veterinary", label: "Veterinary" },
+  { id: "ayurveda", label: "Ayurveda" },
+  { id: "unani", label: "Unani" },
+  { id: "homeopathy", label: "Homeopath" },
+  { id: "pharmacy", label: "Pharmacy" },
+  { id: "paramedical", label: "Paramedical" },
+  { id: "agriculture", label: "Agriculture" },
+  { id: "nursing", label: "Nursing" },
+  { id: "law", label: "Law" },
+  { id: "science", label: "Sciences" },
+  { id: "computer_applications", label: "Computer Applications" },
+  { id: "hotel_management", label: "Hotel Management" },
+  { id: "education", label: "Education" },
+  { id: "commerce", label: "Commerce" },
+];
+
+const DEFAULT_CREDIT_CARD_STATES = [
+  "Bihar",
+  "West Bengal",
+  "Jharkhand",
+  "Odisha",
+  "Uttar Pradesh",
+  "Madhya Pradesh",
+  "Delhi",
+  "Rajasthan",
+  "Maharashtra",
+  "Karnataka",
 ];
 
 const FEE_RANGES = ["All Fees", "Under ₹1L", "₹1L–₹3L", "₹3L–₹5L", "Above ₹5L"];
 const DURATIONS = ["All Duration", "1 Year", "2 Years", "3 Years", "4+ Years"];
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 24;
 
 function formatDurationLabel(duration?: string | null, durationType?: string | null): string {
   if (!duration || !String(duration).trim()) return "Varies";
@@ -81,12 +107,32 @@ export default function CoursesPage() {
   );
   const [search, setSearch] = useState(initialSearch);
   const [feeRange, setFeeRange] = useState("All Fees");
+  const [minBudget, setMinBudget] = useState(searchParams.get("minBudget") || "");
+  const [maxBudget, setMaxBudget] = useState(searchParams.get("maxBudget") || "");
+  const [creditCardOnly, setCreditCardOnly] = useState(searchParams.get("creditCard") === "true");
+  const [creditCardState, setCreditCardState] = useState(searchParams.get("ccState") || "all");
+  const [biharCreditCard, setBiharCreditCard] = useState(searchParams.get("biharCreditCard") === "true");
+  const [popularOnly, setPopularOnly] = useState(searchParams.get("popular") === "true");
   const [duration, setDuration] = useState("All Duration");
   const [page, setPage] = useState<number>(initialPage);
 
   const debouncedSearch = useDebounce(search, 500);
+  const debouncedMinBudget = useDebounce(minBudget, 350);
+  const debouncedMaxBudget = useDebounce(maxBudget, 350);
 
-  // Reset to page 1 when section, search, fee, or duration filter changes
+  const { data: statesData } = useQuery({
+    queryKey: ["geography_states_courses"],
+    queryFn: () => geographyApi.getStates(),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const creditCardStateOptions = React.useMemo(() => {
+    const names = (statesData || []).map((s) => s.name).filter(Boolean);
+    const merged = Array.from(new Set([...DEFAULT_CREDIT_CARD_STATES, ...names]));
+    return merged.sort((a, b) => (a === "Bihar" ? -1 : b === "Bihar" ? 1 : a.localeCompare(b)));
+  }, [statesData]);
+
+  // Reset to page 1 when section, search, fee, budget, credit card, or duration filter changes
   const isFirstFilterRun = useRef(true);
   useEffect(() => {
     if (isFirstFilterRun.current) {
@@ -94,24 +140,68 @@ export default function CoursesPage() {
       return;
     }
     setPage(1);
-  }, [activeCategory, debouncedSearch, feeRange, duration]);
+  }, [
+    activeCategory,
+    debouncedSearch,
+    feeRange,
+    debouncedMinBudget,
+    debouncedMaxBudget,
+    creditCardOnly,
+    creditCardState,
+    biharCreditCard,
+    popularOnly,
+    duration,
+  ]);
 
-  // Keep category & page synced in URL
+  // Keep filters & page synced in URL
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     if (activeCategory !== "all") next.set("category", activeCategory);
     else next.delete("category");
     if (page > 1) next.set("page", String(page));
     else next.delete("page");
+    if (creditCardOnly) next.set("creditCard", "true");
+    else next.delete("creditCard");
+    if (creditCardState !== "all") next.set("ccState", creditCardState);
+    else next.delete("ccState");
+    if (biharCreditCard) next.set("biharCreditCard", "true");
+    else next.delete("biharCreditCard");
+    if (popularOnly) next.set("popular", "true");
+    else next.delete("popular");
+    if (minBudget.trim()) next.set("minBudget", minBudget.trim());
+    else next.delete("minBudget");
+    if (maxBudget.trim()) next.set("maxBudget", maxBudget.trim());
+    else next.delete("maxBudget");
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [activeCategory, page, searchParams, setSearchParams]);
+  }, [
+    activeCategory,
+    page,
+    creditCardOnly,
+    creditCardState,
+    biharCreditCard,
+    popularOnly,
+    minBudget,
+    maxBudget,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const queryParams: CourseQueryParams = { page, limit: PAGE_SIZE };
   if (debouncedSearch) queryParams.q = debouncedSearch;
   if (activeCategory !== "all") queryParams.category = activeCategory.toUpperCase();
   if (feeRange !== "All Fees") queryParams.feeRange = feeRange;
+  if (debouncedMinBudget.trim() && !isNaN(Number(debouncedMinBudget))) {
+    queryParams.minBudget = Number(debouncedMinBudget);
+  }
+  if (debouncedMaxBudget.trim() && !isNaN(Number(debouncedMaxBudget))) {
+    queryParams.maxBudget = Number(debouncedMaxBudget);
+  }
+  if (creditCardOnly) queryParams.creditCardAvailable = true;
+  if (creditCardState !== "all") queryParams.creditCardState = creditCardState;
+  if (biharCreditCard) queryParams.biharCreditCard = true;
+  if (popularOnly) queryParams.popular = true;
   if (duration !== "All Duration") queryParams.duration = duration;
 
   const { data: coursesRes, isLoading, isError, refetch } = useQuery({
@@ -133,7 +223,16 @@ export default function CoursesPage() {
   const endIndex = Math.min(page * PAGE_SIZE, totalCourses);
 
   const hasActiveFilters =
-    activeCategory !== "all" || search.trim() !== "" || feeRange !== "All Fees" || duration !== "All Duration";
+    activeCategory !== "all" ||
+    search.trim() !== "" ||
+    feeRange !== "All Fees" ||
+    minBudget.trim() !== "" ||
+    maxBudget.trim() !== "" ||
+    creditCardOnly ||
+    creditCardState !== "all" ||
+    biharCreditCard ||
+    popularOnly ||
+    duration !== "All Duration";
 
   const handlePageChange = (nextPage: number) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
@@ -170,54 +269,144 @@ export default function CoursesPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {/* Search + filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <div className="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3">
-            <Search size={16} className="text-gray-400 shrink-0" />
-            <input
-              type="text"
-              placeholder="Search courses or colleges..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-transparent border-none outline-none text-sm text-gray-700 placeholder:text-gray-400"
-            />
+        {/* Search + Quick Filters */}
+        <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-5 space-y-3 shadow-xs">
+          <div className="flex flex-col lg:flex-row gap-3">
+            <div className="flex-1 flex items-center gap-2 bg-[#F8FAFC] border border-gray-200 rounded-xl px-3.5 py-2.5">
+              <Search size={16} className="text-gray-400 shrink-0" />
+              <input
+                type="text"
+                placeholder="Search course name, specialization, or college..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="flex-1 bg-transparent border-none outline-none text-sm text-gray-700 placeholder:text-gray-400"
+              />
+            </div>
+
+            {/* Budget Range Min to Max */}
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-gray-200 rounded-xl px-3 py-2">
+                <span className="text-xs font-semibold text-gray-500">Min ₹</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={minBudget}
+                  onChange={(e) => setMinBudget(e.target.value)}
+                  placeholder="e.g. 50000"
+                  aria-label="Minimum budget in rupees"
+                  className="w-24 bg-transparent text-xs text-gray-800 outline-none"
+                />
+              </div>
+              <span className="text-xs text-gray-400 font-medium">to</span>
+              <div className="flex items-center gap-1.5 bg-[#F8FAFC] border border-gray-200 rounded-xl px-3 py-2">
+                <span className="text-xs font-semibold text-gray-500">Max ₹</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={maxBudget}
+                  onChange={(e) => setMaxBudget(e.target.value)}
+                  placeholder="e.g. 400000"
+                  aria-label="Maximum budget in rupees"
+                  className="w-24 bg-transparent text-xs text-gray-800 outline-none"
+                />
+              </div>
+            </div>
+
+            <select
+              value={feeRange}
+              onChange={(e) => setFeeRange(e.target.value)}
+              aria-label="Filter by fee range"
+              className="px-3.5 py-2.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-xs font-medium text-gray-700 focus:outline-none focus:border-[#4A7B5B]"
+            >
+              {FEE_RANGES.map((f) => <option key={f}>{f}</option>)}
+            </select>
+            <select
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              aria-label="Filter by course duration"
+              className="px-3.5 py-2.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-xs font-medium text-gray-700 focus:outline-none focus:border-[#4A7B5B]"
+            >
+              {DURATIONS.map((d) => <option key={d}>{d}</option>)}
+            </select>
           </div>
-          <select
-            value={feeRange}
-            onChange={(e) => setFeeRange(e.target.value)}
-            aria-label="Filter by fee range"
-            className="px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:border-[#4A7B5B]"
-          >
-            {FEE_RANGES.map((f) => <option key={f}>{f}</option>)}
-          </select>
-          <select
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            aria-label="Filter by course duration"
-            className="px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:border-[#4A7B5B]"
-          >
-            {DURATIONS.map((d) => <option key={d}>{d}</option>)}
-          </select>
+
+          {/* Credit Card, State Credit Card, Bihar Yojana & Popular Filters */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setCreditCardOnly((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                creditCardOnly
+                  ? "bg-[#4A7B5B] text-white border-[#4A7B5B]"
+                  : "bg-[#F8FAFC] text-gray-700 border-gray-200 hover:border-[#4A7B5B]"
+              }`}
+            >
+              💳 {creditCardOnly ? "✓ Credit Card Available" : "Credit Card"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBiharCreditCard((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                biharCreditCard
+                  ? "bg-amber-600 text-white border-amber-600"
+                  : "bg-amber-50/70 text-amber-900 border-amber-200 hover:border-amber-400"
+              }`}
+            >
+              🎓 {biharCreditCard ? "✓ Bihar Student Credit Card Yojana" : "Bihar Student Credit Card Yojana"}
+            </button>
+
+            <select
+              value={creditCardState}
+              onChange={(e) => setCreditCardState(e.target.value)}
+              aria-label="Filter by Student Credit Card State"
+              className="px-3 py-1.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-xs font-medium text-gray-700 focus:outline-none focus:border-[#4A7B5B]"
+            >
+              <option value="all">Credit Card by State: All States</option>
+              {creditCardStateOptions.map((st) => (
+                <option key={st} value={st}>
+                  {st} Student Credit Card
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setPopularOnly((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                popularOnly
+                  ? "bg-[#4A7B5B] text-white border-[#4A7B5B]"
+                  : "bg-[#F8FAFC] text-gray-700 border-gray-200 hover:border-[#4A7B5B]"
+              }`}
+            >
+              ⭐ {popularOnly ? "✓ Popular Courses" : "Popular Courses"}
+            </button>
+          </div>
         </div>
 
-        {/* Category / Section tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-7 no-scrollbar">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setActiveCategory(cat.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all shrink-0 ${
-                activeCategory === cat.id
-                  ? "bg-[#4A7B5B] text-white shadow-sm"
-                  : "bg-white border border-gray-200 text-gray-600 hover:border-[#4A7B5B] hover:text-[#4A7B5B]"
-              }`}
-              style={{ fontWeight: activeCategory === cat.id ? 600 : 400 }}
-            >
-              <cat.icon size={14} />
-              {cat.label}
-            </button>
-          ))}
+        {/* 18 Stream Category Filters */}
+        <div className="mb-6">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2">
+            Browse by Stream
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all ${
+                  activeCategory === cat.id
+                    ? "bg-[#4A7B5B] text-white shadow-sm font-semibold"
+                    : "bg-white border border-gray-200 text-gray-600 hover:border-[#4A7B5B] hover:text-[#4A7B5B] font-medium"
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Results count & Clear filters */}
@@ -239,6 +428,12 @@ export default function CoursesPage() {
                   setActiveCategory("all");
                   setSearch("");
                   setFeeRange("All Fees");
+                  setMinBudget("");
+                  setMaxBudget("");
+                  setCreditCardOnly(false);
+                  setCreditCardState("all");
+                  setBiharCreditCard(false);
+                  setPopularOnly(false);
                   setDuration("All Duration");
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 hover:text-red-700"
@@ -298,7 +493,23 @@ export default function CoursesPage() {
                             {course.level}
                           </span>
                         )}
+                        {course.featured && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                            ⭐ Popular
+                          </span>
+                        )}
                       </div>
+                      {(course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0)) && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800"
+                          style={{ fontSize: "10px", fontWeight: 600 }}
+                        >
+                          💳 Credit Card
+                          {course.studentCreditCardStates && course.studentCreditCardStates.length > 0
+                            ? `: ${course.studentCreditCardStates.slice(0, 2).join(", ")}${course.studentCreditCardStates.length > 2 ? ` +${course.studentCreditCardStates.length - 2}` : ""}`
+                            : " Available"}
+                        </span>
+                      )}
                       {offeringCount > 0 && (
                         <span
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[#2D5A3D] bg-[#E8F3EC] border border-[#C2DEC9]"

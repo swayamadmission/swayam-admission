@@ -665,6 +665,18 @@ export class CoursesController {
 }
 
 // ─── Pure helper (no class needed) ──────────────────────────────────────────
+function parseOptionalBool(val: unknown): boolean | undefined {
+  if (val === 'true' || val === true) return true;
+  if (val === 'false' || val === false) return false;
+  return undefined;
+}
+
+function parseOptionalNumber(val: unknown): number | undefined {
+  if (val === undefined || val === null || val === '') return undefined;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : undefined;
+}
+
 function parseQueryFilters(query: CourseQueryDto) {
   return {
     q: query.q,
@@ -676,16 +688,17 @@ function parseQueryFilters(query: CourseQueryDto) {
     collegeId: query.collegeId,
     state: query.state,
     status: query.status,
-    featured:
-      query.featured === 'true' || (query.featured as any) === true
-        ? true
-        : query.featured === 'false' || (query.featured as any) === false
-          ? false
-          : undefined,
+    featured: parseOptionalBool(query.featured),
+    popular: parseOptionalBool(query.popular),
+    creditCardAvailable: parseOptionalBool(query.creditCardAvailable),
+    creditCardState: query.creditCardState,
+    biharCreditCard: parseOptionalBool(query.biharCreditCard),
     educationLevel: query.educationLevel,
     stream: query.stream,
     entryType: query.entryType,
     feeRange: query.feeRange,
+    minBudget: parseOptionalNumber(query.minBudget),
+    maxBudget: parseOptionalNumber(query.maxBudget),
     duration: query.duration,
     sortBy: query.sortBy,
     sortOrder: query.sortOrder,

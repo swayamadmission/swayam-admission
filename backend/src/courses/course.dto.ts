@@ -335,6 +335,19 @@ export class CreateCourseDto {
   educationLoanInfo?: string;
 
   @IsOptional()
+  @IsBoolean()
+  studentCreditCardAvailable?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  studentCreditCardStates?: string[];
+
+  @IsOptional()
+  @IsString()
+  studentCreditCardNote?: string;
+
+  @IsOptional()
   faqs?: any;
 }
 
@@ -644,6 +657,19 @@ export class UpdateCourseDto {
   educationLoanInfo?: string;
 
   @IsOptional()
+  @IsBoolean()
+  studentCreditCardAvailable?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  studentCreditCardStates?: string[];
+
+  @IsOptional()
+  @IsString()
+  studentCreditCardNote?: string;
+
+  @IsOptional()
   faqs?: any;
 }
 
@@ -707,6 +733,30 @@ export class CourseQueryDto {
   @IsOptional()
   @IsString()
   feeRange?: string;
+
+  @IsOptional()
+  @IsString()
+  minBudget?: string;
+
+  @IsOptional()
+  @IsString()
+  maxBudget?: string;
+
+  @IsOptional()
+  @IsString()
+  creditCardAvailable?: string;
+
+  @IsOptional()
+  @IsString()
+  creditCardState?: string;
+
+  @IsOptional()
+  @IsString()
+  biharCreditCard?: string;
+
+  @IsOptional()
+  @IsString()
+  popular?: string;
 
   @IsOptional()
   @IsString()
@@ -1175,6 +1225,19 @@ export class CreateCourseMasterDto {
   @IsOptional()
   @IsString()
   disclaimer?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  studentCreditCardAvailable?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  studentCreditCardStates?: string[];
+
+  @IsOptional()
+  @IsString()
+  studentCreditCardNote?: string;
 
   @IsOptional()
   @IsBoolean()

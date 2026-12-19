@@ -159,4 +159,39 @@ describe('CoursesBulkService (LPU-Enhanced Course Template & Importer)', () => {
     expect(createdCoursePayloads[0].programmeType).toBe('Hons.');
     expect(createdCoursePayloads[0].highlights).toHaveLength(1);
   });
+
+  it('normalizes Student Credit Card states, Bihar Student Credit Card Yojana flag, and all new stream categories', async () => {
+    const validation = await service.validateUpload([
+      {
+        college: 'Lovely Professional University',
+        name: 'BDS Dental Surgery',
+        category: 'DENTAL',
+        level: 'UG',
+        duration: '5',
+        biharStudentCreditCard: 'TRUE',
+        studentCreditCardStates: 'west bengal, jharkhand',
+        studentCreditCardNote: 'Covered under BSCCY DRCC loan portal',
+      },
+      {
+        college: 'Lovely Professional University',
+        name: 'BHMS Homoeopathic Medicine',
+        category: 'Homeopath',
+        level: 'UG',
+        duration: '5.5',
+        studentCreditCardAvailable: 'TRUE',
+        studentCreditCardStates: 'Bihar',
+      },
+    ]);
+
+    expect(validation.validRows).toBe(2);
+    const bds = validation.previewRows[0].sanitizedData;
+    const bhms = validation.previewRows[1].sanitizedData;
+    expect(bds.category).toBe('DENTAL');
+    expect(bds.studentCreditCardAvailable).toBe(true);
+    expect(bds.studentCreditCardStates).toEqual(['West Bengal', 'Jharkhand', 'Bihar']);
+    expect(bds.studentCreditCardNote).toBe('Covered under BSCCY DRCC loan portal');
+    expect(bhms.category).toBe('HOMEOPATHY');
+    expect(bhms.studentCreditCardAvailable).toBe(true);
+    expect(bhms.studentCreditCardStates).toEqual(['Bihar']);
+  });
 });

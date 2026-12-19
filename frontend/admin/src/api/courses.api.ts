@@ -86,6 +86,54 @@ export interface CourseApplication {
   };
 }
 
+export const ADMIN_COURSE_CATEGORIES = [
+  "DENTAL",
+  "MEDICAL",
+  "ENGINEERING",
+  "MANAGEMENT",
+  "VETERINARY",
+  "AYURVEDA",
+  "UNANI",
+  "HOMEOPATHY",
+  "PHARMACY",
+  "PARAMEDICAL",
+  "AGRICULTURE",
+  "NURSING",
+  "LAW",
+  "SCIENCE",
+  "COMPUTER_APPLICATIONS",
+  "HOTEL_MANAGEMENT",
+  "EDUCATION",
+  "COMMERCE",
+  "ARTS",
+  "DESIGN",
+  "OTHER",
+] as const;
+
+export const ADMIN_CATEGORY_LABELS: Record<string, string> = {
+  DENTAL: "Dental",
+  MEDICAL: "Medical",
+  ENGINEERING: "Engineering",
+  MANAGEMENT: "Management",
+  VETERINARY: "Veterinary",
+  AYURVEDA: "Ayurveda",
+  UNANI: "Unani",
+  HOMEOPATHY: "Homeopath",
+  PHARMACY: "Pharmacy",
+  PARAMEDICAL: "Paramedical",
+  AGRICULTURE: "Agriculture",
+  NURSING: "Nursing",
+  LAW: "Law",
+  SCIENCE: "Sciences",
+  COMPUTER_APPLICATIONS: "Computer Applications",
+  HOTEL_MANAGEMENT: "Hotel Management",
+  EDUCATION: "Education",
+  COMMERCE: "Commerce",
+  ARTS: "Arts",
+  DESIGN: "Design",
+  OTHER: "Other",
+};
+
 export interface CourseBranch {
   id: string;
   courseId: string;
@@ -128,6 +176,9 @@ export interface Course {
   highlights?: Array<{ title: string; description?: string }>;
   scholarshipSlabs?: Array<{ category: string; cutoffOrCriteria: string; waiverText: string; netFeeNote?: string }>;
   placementHighlights?: { highestPackage?: string; averageTop10Package?: string; dreamOffers?: string; totalRecruiters?: string };
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -232,6 +283,9 @@ export interface CourseMaster {
   scholarshipSlabs?: Array<{ category: string; cutoffOrCriteria: string; waiverText: string; netFeeNote?: string }>;
   educationLoanInfo?: string | null;
   financialAidNotes?: string | null;
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string | null;
   relatedCourseSlugs?: string[];
   faqs?: Array<{ question: string; answer: string }>;
   seoTitle?: string | null;
@@ -289,6 +343,12 @@ export interface CourseQueryParams {
   state?: string;
   status?: string;
   featured?: boolean;
+  popular?: boolean;
+  creditCardAvailable?: boolean;
+  creditCardState?: string;
+  biharCreditCard?: boolean;
+  minBudget?: number;
+  maxBudget?: number;
   sortBy?: string;
   sortOrder?: string;
 }
@@ -323,6 +383,9 @@ export type CreateCoursePayload = {
   highlights?: any;
   scholarshipSlabs?: any;
   placementHighlights?: any;
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string;
 };
 
 export type UpdateCoursePayload = Partial<CreateCoursePayload>;
@@ -588,6 +651,10 @@ export const coursesApi = {
       ["Outcome Evidence URL", "", ""],
       ["Eligible Education Levels (Comma Separated)", "12th", "12th, Diploma"],
       ["Eligible Streams (Comma Separated)", "Science - PCB", "Science - PCM"],
+      ["Student Credit Card Available (TRUE/FALSE)", "TRUE", "TRUE"],
+      ["Bihar Student Credit Card Yojana (TRUE/FALSE)", "TRUE", "TRUE"],
+      ["Student Credit Card States (Comma Separated)", "Bihar, West Bengal", "Bihar, Jharkhand, West Bengal"],
+      ["Student Credit Card Note", "Covered under BSCCY Scheme", "Up to ₹4L education loan under BSCCY"],
       ["Status (PUBLISHED/DRAFT/ARCHIVED)", "PUBLISHED", "PUBLISHED"],
       ["Featured (TRUE/FALSE)", "FALSE", "TRUE"],
     ];
@@ -681,6 +748,10 @@ export const coursesApi = {
       if (["syllabus", "core subjects syllabus", "core subjects"].includes(cl)) return "syllabus";
       if (["career scope", "career scope opportunities", "career opportunities"].includes(cl)) return "careerScope";
       if (["average salary", "avg salary"].includes(cl)) return "averageSalary";
+      if (["bihar student credit card yojana", "bihar student credit card", "bihar credit card", "bsccy"].includes(cl)) return "biharStudentCreditCard";
+      if (["student credit card states", "credit card states"].includes(cl)) return "studentCreditCardStates";
+      if (["student credit card note", "credit card note"].includes(cl)) return "studentCreditCardNote";
+      if (["student credit card available", "student credit card", "credit card available", "credit card"].includes(cl)) return "studentCreditCardAvailable";
       if (["status"].includes(cl)) return "status";
       if (["featured"].includes(cl)) return "featured";
       return cl.replace(/\s+/g, "");
@@ -810,6 +881,17 @@ export const coursesApi = {
                 syllabus: String(obj.syllabus || "").split(",").map((s) => s.trim()).filter(Boolean),
                 careerScope: obj.careerScope ? String(obj.careerScope).trim() : undefined,
                 averageSalary: Number.isNaN(averageSalary) ? undefined : averageSalary,
+                studentCreditCardStates: (() => {
+                  const raw = String(obj.studentCreditCardStates || "").split(",").map((s) => s.trim()).filter(Boolean);
+                  const bihar = ["TRUE", "YES", "1"].includes(String(obj.biharStudentCreditCard || "").trim().toUpperCase());
+                  if (bihar && !raw.some((x) => x.toLowerCase() === "bihar")) raw.push("Bihar");
+                  return raw;
+                })(),
+                studentCreditCardAvailable:
+                  ["TRUE", "YES", "1"].includes(String(obj.studentCreditCardAvailable || "").trim().toUpperCase()) ||
+                  ["TRUE", "YES", "1"].includes(String(obj.biharStudentCreditCard || "").trim().toUpperCase()) ||
+                  Boolean(String(obj.studentCreditCardStates || "").trim()),
+                studentCreditCardNote: obj.studentCreditCardNote ? String(obj.studentCreditCardNote).trim() : undefined,
                 status,
                 featured: ["TRUE", "YES", "1"].includes(String(obj.featured || "").trim().toUpperCase()),
               }

@@ -468,7 +468,14 @@ export default function BulkCourseUploadModal({
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-gray-600">{r.level}</td>
+                          <td className="px-3 py-2 text-gray-600">
+                            <div>{r.level}</div>
+                            {(r.sanitizedData?.studentCreditCardAvailable || (r.sanitizedData?.studentCreditCardStates || []).length > 0) && (
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                💳 {(r.sanitizedData?.studentCreditCardStates || []).slice(0, 2).join(", ") || "Credit Card"}
+                              </span>
+                            )}
+                          </td>
                           <td className="px-3 py-2 text-gray-700">
                             {typeof r.totalFees === "number" ? `₹${r.totalFees.toLocaleString("en-IN")}` : "—"}
                           </td>

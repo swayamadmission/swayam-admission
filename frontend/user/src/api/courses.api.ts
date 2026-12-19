@@ -83,6 +83,9 @@ export interface Course {
   industries?: string[];
   status: string;
   featured?: boolean;
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string | null;
   rating?: number;
   students?: string;
   badge?: string;
@@ -183,6 +186,9 @@ export interface RecommendedCollegeOffering {
   entranceExam?: string | null;
   duration?: string;
   mode?: string;
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string | null;
   campuses?: string[];
   score?: number;
   reasons?: string[];
@@ -252,6 +258,9 @@ export interface CourseMasterDetail extends Course {
   dataSources: CourseDataSource[];
   recommendedColleges: RecommendedCollegeOffering[];
   relatedCourses: Course[];
+  studentCreditCardAvailable?: boolean;
+  studentCreditCardStates?: string[];
+  studentCreditCardNote?: string | null;
   intelligenceAvailability?: {
     hasCareerData: boolean;
     hasCurriculumData: boolean;
@@ -317,10 +326,16 @@ export interface CourseQueryParams {
   state?: string;
   status?: string;
   featured?: boolean;
+  popular?: boolean;
+  creditCardAvailable?: boolean;
+  creditCardState?: string;
+  biharCreditCard?: boolean;
   educationLevel?: string;
   stream?: string;
   entryType?: string;
   feeRange?: string;
+  minBudget?: number;
+  maxBudget?: number;
   duration?: string;
   sortBy?: string;
   sortOrder?: string;
@@ -484,33 +499,32 @@ const parseFeeInRupeesFromCourse = (c: any): number | null => {
 };
 
 const matchesCategoryFilter = (c: any, category: string): boolean => {
-  const cat = category.trim().toUpperCase();
+  const cat = category.trim().toUpperCase().replace(/[\s-]+/g, "_");
   if (!cat || cat === "ALL") return true;
   const cCat = String(c.category || "").toUpperCase();
   const cLevel = String(c.level || "").toUpperCase();
   const cName = String(c.name || "").toLowerCase();
-  if (cat === "HOSPITALITY") {
-    return (
-      cCat === "HOTEL_MANAGEMENT" ||
-      cName.includes("hotel") ||
-      cName.includes("hospitality")
-    );
-  }
-  if (cat === "POLYTECHNIC") {
+  const aliasMap: Record<string, string> = {
+    SCIENCES: "SCIENCE",
+    HOMEOPATH: "HOMEOPATHY",
+    HOSPITALITY: "HOTEL_MANAGEMENT",
+  };
+  const resolved = aliasMap[cat] || cat;
+  if (resolved === "POLYTECHNIC") {
     return (
       cLevel === "DIPLOMA" ||
       cName.includes("diploma") ||
       cName.includes("polytechnic")
     );
   }
-  if (cat === "ENGINEERING") {
+  if (cCat === resolved) return true;
+  if (resolved === "ENGINEERING") {
     return (
-      cCat === "ENGINEERING" ||
       cCat === "COMPUTER_APPLICATIONS" ||
       /\bb\.?\s*tech\b|\bm\.?\s*tech\b|\bb\.?\s*e\.?\b|\bbca\b|\bmca\b/i.test(cName)
     );
   }
-  return cCat === cat;
+  return false;
 };
 
 const matchesFeeRangeFilter = (fees: number[], feeRange: string): boolean => {
@@ -621,6 +635,9 @@ function buildCanonicalGroupsFromLegacy(rawRows: any[], includeDrafts = false) {
           careerOpportunities: c.careerScope,
           status: "PUBLISHED",
           featured: Boolean(c.featured),
+          studentCreditCardAvailable: Boolean(c.studentCreditCardAvailable),
+          studentCreditCardStates: Array.isArray(c.studentCreditCardStates) ? c.studentCreditCardStates : [],
+          studentCreditCardNote: c.studentCreditCardNote || null,
           offeringCount: 0,
           campusOfferingCount: 0,
           statesCount: 0,
@@ -639,6 +656,12 @@ function buildCanonicalGroupsFromLegacy(rawRows: any[], includeDrafts = false) {
     grp.offerings.push(c);
     grp.master.campusOfferingCount = grp.offerings.length;
     if (c.featured) grp.master.featured = true;
+    if (c.studentCreditCardAvailable) grp.master.studentCreditCardAvailable = true;
+    if (Array.isArray(c.studentCreditCardStates) && c.studentCreditCardStates.length > 0) {
+      grp.master.studentCreditCardStates = Array.from(
+        new Set([...(grp.master.studentCreditCardStates || []), ...c.studentCreditCardStates]),
+      );
+    }
     if (!grp.master.eligibility && c.eligibility) {
       grp.master.eligibility = c.eligibility;
       grp.master.eligibilitySummary = c.eligibility;
@@ -762,6 +785,27 @@ export const coursesApi = {
       const m = g.master;
       if (params?.featured !== undefined && Boolean(m.featured) !== Boolean(params.featured)) {
         return false;
+      }
+      if (params?.popular && !m.featured) {
+        return false;
+      }
+      if (params?.creditCardAvailable && !m.studentCreditCardAvailable && !(m.studentCreditCardStates || []).length) {
+        return false;
+      }
+      const ccTargetState = params?.biharCreditCard ? "bihar" : params?.creditCardState?.trim().toLowerCase();
+      if (ccTargetState && ccTargetState !== "all") {
+        const states = (m.studentCreditCardStates || []).map((s: string) => s.trim().toLowerCase());
+        if (!states.includes(ccTargetState)) return false;
+      }
+      if (params?.minBudget !== undefined || params?.maxBudget !== undefined) {
+        const feesList = g.fees.length > 0 ? g.fees : (m.indicativeTuitionFee ? [Number(m.indicativeTuitionFee)] : []);
+        if (feesList.length === 0) return false;
+        const fits = feesList.some((f) => {
+          if (params.minBudget !== undefined && f < params.minBudget) return false;
+          if (params.maxBudget !== undefined && f > params.maxBudget) return false;
+          return true;
+        });
+        if (!fits) return false;
       }
       if (params?.level && params.level !== "ALL" && m.level !== params.level) {
         return false;

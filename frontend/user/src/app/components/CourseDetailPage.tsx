@@ -215,6 +215,14 @@ export default function CourseDetailPage() {
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8F3EC] border border-[#C2DEC9] text-[#2D5A3D] text-xs font-semibold">
                   <Building2 size={12} /> {course.offeringCount || 0} Published Colleges Offering
                 </span>
+                {(course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0)) && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                    💳 Student Credit Card
+                    {course.studentCreditCardStates && course.studentCreditCardStates.length > 0
+                      ? `: ${course.studentCreditCardStates.slice(0, 3).join(", ")}${course.studentCreditCardStates.length > 3 ? ` +${course.studentCreditCardStates.length - 3}` : ""}`
+                      : " Eligible"}
+                  </span>
+                )}
               </div>
 
               <h1 style={{ fontSize: "30px", fontWeight: 800, color: "#4A7B5B", lineHeight: 1.2 }}>
@@ -1298,6 +1306,14 @@ export default function CourseDetailPage() {
                       {rec.totalFees ? ` · ₹${rec.totalFees.toLocaleString("en-IN")}` : ""}
                       {rec.seats ? ` · ${rec.seats} seats` : ""}
                     </div>
+                    {rec.studentCreditCardAvailable && (
+                      <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
+                        💳 Credit Card
+                        {rec.studentCreditCardStates && rec.studentCreditCardStates.length > 0
+                          ? ` (${rec.studentCreditCardStates.join(", ")})`
+                          : " Available"}
+                      </div>
+                    )}
                     {rec.reasons && rec.reasons.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {rec.reasons.slice(0, 3).map((rsn, i) => (
@@ -1365,6 +1381,47 @@ export default function CourseDetailPage() {
                 {course.educationLoanInfo || course.financialAidNotes || "Eligible students at recognized colleges can apply for Central/State scholarship portals (NSP) & bank education loans."}
               </div>
             </div>
+          </div>
+
+          {/* Student Credit Card & State Coverage Banner */}
+          <div className={`mb-4 p-4 rounded-xl border ${course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0) ? "bg-emerald-50/70 border-emerald-200" : "bg-[#F8FAFC] border-gray-100"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-[#2D5A3D]">
+                  💳 Student Credit Card Availability:
+                </span>
+                {course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0) ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                    Available
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-gray-200 text-gray-700 text-xs font-semibold">
+                    Check State / Bank Eligibility
+                  </span>
+                )}
+              </div>
+              {course.studentCreditCardStates?.some((s) => s.toLowerCase() === "bihar") && (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
+                  ✓ Covered under Bihar Student Credit Card Yojana (BSCCY)
+                </span>
+              )}
+            </div>
+            {course.studentCreditCardStates && course.studentCreditCardStates.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                <span className="text-xs font-semibold text-gray-600 mr-1">Eligible States:</span>
+                {course.studentCreditCardStates.map((st) => (
+                  <span
+                    key={st}
+                    className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[#2D5A3D] text-xs font-semibold"
+                  >
+                    {st} Student Credit Card
+                  </span>
+                ))}
+              </div>
+            )}
+            {course.studentCreditCardNote && (
+              <p className="text-xs text-gray-700 mt-2">{course.studentCreditCardNote}</p>
+            )}
           </div>
 
           {course.scholarships && course.scholarships.length > 0 && (

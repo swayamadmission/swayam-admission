@@ -623,6 +623,9 @@ export class CollegesService {
       'feeBreakdown',
       'educationLoanInfo',
       'faqs',
+      'studentCreditCardAvailable',
+      'studentCreditCardStates',
+      'studentCreditCardNote',
     ];
     for (const key of optionalPassThrough) {
       if (c[key] !== undefined) {

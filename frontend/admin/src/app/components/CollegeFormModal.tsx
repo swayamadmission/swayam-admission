@@ -28,6 +28,8 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ADMIN_COURSE_CATEGORIES, ADMIN_CATEGORY_LABELS } from "../../api/courses.api";
+import { StudentCreditCardFields } from "./StudentCreditCardFields";
 import { collegesApi, College } from "../../api/colleges.api";
 import { materialsApi, StudyMaterial } from "../../api/materials.api";
 import { organizationApi, StateItem, DistrictItem } from "../../api/organization.api";
@@ -63,7 +65,12 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
   // Course item draft for adding / editing course
   const emptyCourseDraft = {
     name: "",
+    category: "OTHER",
     level: "UG",
+    featured: false,
+    studentCreditCardAvailable: false,
+    studentCreditCardStates: [] as string[],
+    studentCreditCardNote: "",
     duration: "4 Years",
     totalFees: 0,
     semesterFees: 0,
@@ -526,7 +533,16 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       ...(existingCourse || {}),
       id: existingCourse?.id || `temp-${Date.now()}`,
       name: newCourse.name.trim(),
+      category: newCourse.category || "OTHER",
       level: newCourse.level,
+      featured: Boolean(newCourse.featured),
+      studentCreditCardAvailable:
+        Boolean(newCourse.studentCreditCardAvailable) ||
+        (Array.isArray(newCourse.studentCreditCardStates) && newCourse.studentCreditCardStates.length > 0),
+      studentCreditCardStates: Array.isArray(newCourse.studentCreditCardStates)
+        ? newCourse.studentCreditCardStates
+        : [],
+      studentCreditCardNote: newCourse.studentCreditCardNote.trim() || undefined,
       duration: newCourse.duration,
       totalFees: Number(newCourse.totalFees) || 0,
       semesterFees: Number(newCourse.semesterFees) || 0,
@@ -618,7 +634,12 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         : "";
     setNewCourse({
       name: c.name || "",
+      category: c.category || "OTHER",
       level: c.level || "UG",
+      featured: Boolean(c.featured),
+      studentCreditCardAvailable: Boolean(c.studentCreditCardAvailable),
+      studentCreditCardStates: Array.isArray(c.studentCreditCardStates) ? c.studentCreditCardStates : [],
+      studentCreditCardNote: c.studentCreditCardNote || "",
       duration: c.duration || "4 Years",
       totalFees: Number(c.totalFees || c.fees || 0),
       semesterFees: Number(c.semesterFees || 0),
@@ -1744,6 +1765,18 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                         />
                       </div>
                       <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Stream / Category</label>
+                        <select
+                          value={newCourse.category}
+                          onChange={(e) => setNewCourse((prev) => ({ ...prev, category: e.target.value }))}
+                          className="w-full h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white focus:border-[#4A7B5B] outline-none"
+                        >
+                          {ADMIN_COURSE_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>{ADMIN_CATEGORY_LABELS[c] || c}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
                         <label className="block font-semibold text-gray-700 mb-1">Level</label>
                         <select
                           value={newCourse.level}
@@ -1862,7 +1895,26 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           placeholder="Up to 100% merit scholarship | Software & R&D Roles"
                         />
                       </div>
+                      <div className="flex items-end pb-1">
+                        <label className="inline-flex items-center gap-2 font-semibold text-gray-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(newCourse.featured)}
+                            onChange={(e) => setNewCourse((prev) => ({ ...prev, featured: e.target.checked }))}
+                            className="rounded border-gray-300 text-[#4A7B5B]"
+                          />
+                          Popular Course (Featured)
+                        </label>
+                      </div>
                     </div>
+
+                    <StudentCreditCardFields
+                      available={Boolean(newCourse.studentCreditCardAvailable)}
+                      states={Array.isArray(newCourse.studentCreditCardStates) ? newCourse.studentCreditCardStates : []}
+                      note={newCourse.studentCreditCardNote || ""}
+                      onChange={(patch) => setNewCourse((prev) => ({ ...prev, ...patch }))}
+                      compact
+                    />
 
                     {/* Collapsible LPU-Style College Program Details */}
                     <div className="border border-gray-200 rounded-xl overflow-hidden">
@@ -2083,6 +2135,11 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                                 {(c.highlights?.length > 0 || c.scholarshipSlabs?.length > 0 || c.placementHighlights) && (
                                   <span className="px-2 py-0.5 bg-amber-50 text-amber-700 rounded text-[10px] font-semibold">
                                     LPU Details Ready
+                                  </span>
+                                )}
+                                {c.studentCreditCardAvailable && (
+                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[10px] font-semibold">
+                                    Credit Card{Array.isArray(c.studentCreditCardStates) && c.studentCreditCardStates.length > 0 ? `: ${c.studentCreditCardStates.join(", ")}` : ""}
                                   </span>
                                 )}
                               </div>

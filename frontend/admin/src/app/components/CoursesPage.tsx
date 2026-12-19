@@ -6,7 +6,13 @@ import {
   ChevronDown, Filter, Layers, GitMerge, CheckCircle2, XCircle, Building2, Upload,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { coursesApi, type Course, type CourseMaster, type CourseQueryParams } from "../../api/courses.api";
+import {
+  coursesApi,
+  ADMIN_CATEGORY_LABELS,
+  type Course,
+  type CourseMaster,
+  type CourseQueryParams,
+} from "../../api/courses.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import CourseFormModal from "./CourseFormModal";
 import CourseDetailDrawer from "./CourseDetailDrawer";
@@ -16,32 +22,31 @@ import BulkCourseUploadModal from "./BulkCourseUploadModal";
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const CATEGORY_LABELS: Record<string, string> = {
-  ENGINEERING: "Engineering",
-  MANAGEMENT: "Management",
-  MEDICAL: "Medical",
-  LAW: "Law",
-  ARTS: "Arts",
-  SCIENCE: "Science",
-  COMMERCE: "Commerce",
-  PHARMACY: "Pharmacy",
-  EDUCATION: "Education",
-  DESIGN: "Design",
-  AGRICULTURE: "Agriculture",
+  ...ADMIN_CATEGORY_LABELS,
   COMPUTER_APPLICATIONS: "Computer Apps",
   HOTEL_MANAGEMENT: "Hotel Mgmt",
-  NURSING: "Nursing",
-  OTHER: "Other",
 };
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
+  DENTAL: { bg: "#FCE7F3", text: "#BE185D" },
+  MEDICAL: { bg: "#FEE2E2", text: "#DC2626" },
   ENGINEERING: { bg: "#DBEAFE", text: "#2563EB" },
   MANAGEMENT: { bg: "#F3E8FF", text: "#7C3AED" },
-  MEDICAL: { bg: "#FEE2E2", text: "#DC2626" },
+  VETERINARY: { bg: "#FEF9C3", text: "#A16207" },
+  AYURVEDA: { bg: "#DCFCE7", text: "#15803D" },
+  UNANI: { bg: "#CCFBF1", text: "#0F766E" },
+  HOMEOPATHY: { bg: "#E0E7FF", text: "#4338CA" },
+  PARAMEDICAL: { bg: "#FFE4E6", text: "#E11D48" },
   LAW: { bg: "#FEF3C7", text: "#D97706" },
   ARTS: { bg: "#E0F2FE", text: "#0284C7" },
   SCIENCE: { bg: "#D1FAE5", text: "#059669" },
   COMMERCE: { bg: "#FED7AA", text: "#EA580C" },
   PHARMACY: { bg: "#E8F3EC", text: "#4A7B5B" },
+  NURSING: { bg: "#FCE7F3", text: "#9D174D" },
+  AGRICULTURE: { bg: "#ECFCCB", text: "#4D7C0F" },
+  EDUCATION: { bg: "#F3E8FF", text: "#6D28D9" },
+  COMPUTER_APPLICATIONS: { bg: "#E0F2FE", text: "#0369A1" },
+  HOTEL_MANAGEMENT: { bg: "#FFEDD5", text: "#C2410C" },
   OTHER: { bg: "#F1F5F9", text: "#64748B" },
 };
 
@@ -85,6 +90,7 @@ export default function CoursesPage() {
   const [mode, setMode] = useState("");
   const [status, setStatus] = useState("");
   const [featured, setFeatured] = useState("");
+  const [creditCardFilter, setCreditCardFilter] = useState("");
   const [selectedMasterFilter, setSelectedMasterFilter] = useState<{ id?: string; name: string } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -115,6 +121,8 @@ export default function CoursesPage() {
     ...(mode && { mode }),
     ...(status && { status }),
     ...(featured && { featured: featured === "true" }),
+    ...(creditCardFilter === "any" && { creditCardAvailable: true }),
+    ...(creditCardFilter === "bihar" && { biharCreditCard: true }),
   };
 
   const { data: statsRes } = useQuery({
@@ -236,12 +244,12 @@ export default function CoursesPage() {
 
   const resetFilters = () => {
     setCategory(""); setLevel(""); setMode("");
-    setStatus(""); setFeatured(""); setSearch("");
+    setStatus(""); setFeatured(""); setCreditCardFilter(""); setSearch("");
     setSelectedMasterFilter(null);
     setPage(1);
   };
 
-  const hasActiveFilters = !!(category || level || mode || status || featured || dSearch || selectedMasterFilter);
+  const hasActiveFilters = !!(category || level || mode || status || featured || creditCardFilter || dSearch || selectedMasterFilter);
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
@@ -567,20 +575,28 @@ export default function CoursesPage() {
               </div>
             </div>
 
-            {/* Featured */}
+            {/* Featured / Credit Card */}
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1">Featured</label>
-              <div className="relative">
+              <label className="block text-xs font-medium text-[#374151] mb-1">Credit Card / Popular</label>
+              <div className="flex gap-1.5">
                 <select
                   value={featured}
                   onChange={(e) => { setFeatured(e.target.value); setPage(1); }}
                   className="w-full h-8 px-2 rounded-lg border border-[#E2E8F0] text-xs bg-white appearance-none focus:outline-none focus:border-[#4A7B5B]"
                 >
-                  <option value="">All</option>
-                  <option value="true">Featured Only</option>
-                  <option value="false">Not Featured</option>
+                  <option value="">All Popularity</option>
+                  <option value="true">Popular Only</option>
+                  <option value="false">Standard</option>
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[#94A3B8] pointer-events-none" />
+                <select
+                  value={creditCardFilter}
+                  onChange={(e) => { setCreditCardFilter(e.target.value); setPage(1); }}
+                  className="w-full h-8 px-2 rounded-lg border border-[#E2E8F0] text-xs bg-white appearance-none focus:outline-none focus:border-[#4A7B5B]"
+                >
+                  <option value="">All Credit Cards</option>
+                  <option value="any">Credit Card Avail.</option>
+                  <option value="bihar">Bihar Yojana</option>
+                </select>
               </div>
             </div>
           </div>
@@ -683,6 +699,11 @@ export default function CoursesPage() {
                             {CATEGORY_LABELS[m.category] ?? m.category}
                           </span>
                           {m.stream && <div className="text-[11px] text-[#64748B] mt-0.5">{m.stream}</div>}
+                          {(m.studentCreditCardAvailable || (Array.isArray(m.studentCreditCardStates) && m.studentCreditCardStates.length > 0)) && (
+                            <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                              💳 Credit Card{(m.studentCreditCardStates || []).length > 0 ? `: ${m.studentCreditCardStates.slice(0, 2).join(", ")}` : ""}
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-xs text-[#475569]">{LEVEL_LABELS[m.level] ?? m.level}</td>
                         <td className="px-4 py-3">
@@ -874,6 +895,11 @@ export default function CoursesPage() {
                             </div>
                             {course.featured && (
                               <span className="text-xs text-[#D97706]">⭐ Featured</span>
+                            )}
+                            {(course.studentCreditCardAvailable || (Array.isArray(course.studentCreditCardStates) && course.studentCreditCardStates.length > 0)) && (
+                              <div className="mt-0.5 text-[10px] font-semibold text-emerald-700">
+                                💳 {(course.studentCreditCardStates || []).length > 0 ? course.studentCreditCardStates.join(", ") : "Student Credit Card"}
+                              </div>
                             )}
                           </div>
                         </div>

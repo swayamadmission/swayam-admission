@@ -1635,6 +1635,9 @@ model Course {
   hostelCostNote         String?
   feeBreakdown           Json?
   educationLoanInfo      String?
+  studentCreditCardAvailable Boolean               @default(false)
+  studentCreditCardStates    String[]              @default([])
+  studentCreditCardNote      String?
   faqs                   Json?                     @default("[]")
   createdAt              DateTime                  @default(now())
   updatedAt              DateTime                  @default(now()) @updatedAt
@@ -4496,6 +4499,12 @@ enum CourseCategory {
   ENGINEERING
   MANAGEMENT
   MEDICAL
+  DENTAL
+  VETERINARY
+  AYURVEDA
+  UNANI
+  HOMEOPATHY
+  PARAMEDICAL
   LAW
   ARTS
   SCIENCE
@@ -6395,6 +6404,9 @@ model CourseMaster {
   altText                String?
   methodologySummary     String?
   disclaimer             String?
+  studentCreditCardAvailable Boolean               @default(false)
+  studentCreditCardStates    String[]              @default([])
+  studentCreditCardNote      String?
   featured               Boolean                   @default(false)
   status                 CollegeStatus             @default(DRAFT)
   verificationStatus     CourseVerificationStatus  @default(DRAFT)

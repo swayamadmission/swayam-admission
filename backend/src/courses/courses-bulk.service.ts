@@ -7,6 +7,7 @@ import {
   buildCourseSlug,
   findDuplicateCourseCandidates,
   inferCourseCategory,
+  normalizeStudentCreditCardStates,
 } from './course-canonical.util';
 import {
   CollegeStatus,
@@ -281,6 +282,26 @@ const COURSE_TEMPLATE_COLUMNS = [
   { key: 'hostelCostNote', label: 'Hostel & Mess Cost Note', example: 'AC/Non-AC hostel + mess ₹45,000 - ₹95,000/year' },
   { key: 'educationLoanInfo', label: 'Education Loan Info', example: 'Eligible under PM-Vidyalaxmi & SBI Scholar Education Loan' },
   {
+    key: 'studentCreditCardAvailable',
+    label: 'Student Credit Card Available (TRUE/FALSE)',
+    example: 'TRUE',
+  },
+  {
+    key: 'biharStudentCreditCard',
+    label: 'Bihar Student Credit Card Yojana (TRUE/FALSE)',
+    example: 'TRUE',
+  },
+  {
+    key: 'studentCreditCardStates',
+    label: 'Student Credit Card States (Comma Separated)',
+    example: 'Bihar, West Bengal, Jharkhand',
+  },
+  {
+    key: 'studentCreditCardNote',
+    label: 'Student Credit Card Note',
+    example: 'Eligible under Bihar Student Credit Card Yojana (up to ₹4 Lakhs @ 4% simple interest)',
+  },
+  {
     key: 'importantDates',
     label: 'Important Dates (Label: Date | ...)',
     example: 'NEET-UG Counselling Registration: June 2026 | Academic Session Begins: August 2026',
@@ -369,6 +390,10 @@ const COURSE_EXAMPLE_ROW_2: Record<string, string> = {
   examFeeNote: '₹4,500 Per Semester Examination Fee',
   hostelCostNote: 'Hostel + Mess ₹1,10,000 - ₹1,65,000/year',
   educationLoanInfo: '100% Education Loan Assistance via Nationalized & Private Partner Banks',
+  studentCreditCardAvailable: 'TRUE',
+  biharStudentCreditCard: 'TRUE',
+  studentCreditCardStates: 'Bihar, West Bengal, Odisha',
+  studentCreditCardNote: 'Covered under Bihar Student Credit Card Yojana (DRCC) & State Loan Schemes',
   importantDates:
     'Application Last Date: 30 April 2026 | Entrance / Merit List: May 2026 | Classes Start: August 2026',
   admissionStages:
@@ -463,6 +488,8 @@ export class CoursesBulkService {
           ]
         : []),
       ['Category', Object.values(CourseCategory).join(', ')],
+      ['Streams Supported', 'DENTAL, MEDICAL, ENGINEERING, MANAGEMENT, VETERINARY, AYURVEDA, UNANI, HOMEOPATHY (or Homeopath), PHARMACY, PARAMEDICAL, AGRICULTURE, NURSING, LAW, SCIENCE (or Sciences), COMPUTER_APPLICATIONS, HOTEL_MANAGEMENT, EDUCATION, COMMERCE, ARTS, DESIGN, OTHER'],
+      ['Student Credit Card', 'Set Student Credit Card Available = TRUE and list eligible states in Student Credit Card States (e.g. "Bihar, West Bengal"). Set Bihar Student Credit Card Yojana = TRUE for automatic Bihar BSCCY tagging.'],
       ['Level', Object.values(CourseLevel).join(', ')],
       ['Duration Type', Object.values(CourseDurationType).join(', ')],
       ['Mode', Object.values(CourseMode).join(', ')],
@@ -571,6 +598,18 @@ export class CoursesBulkService {
     if (clean === 'examination fee note' || clean === 'exam fee note') return 'examFeeNote';
     if (clean === 'hostel mess cost note' || clean === 'hostel cost note') return 'hostelCostNote';
     if (clean === 'education loan info' || clean === 'loan info') return 'educationLoanInfo';
+    if (clean === 'bihar student credit card yojana' || clean === 'bihar student credit card' || clean === 'bihar credit card' || clean === 'bsccy') {
+      return 'biharStudentCreditCard';
+    }
+    if (clean === 'student credit card states' || clean === 'credit card states' || clean === 'student credit card state' || clean === 'credit card state') {
+      return 'studentCreditCardStates';
+    }
+    if (clean === 'student credit card note' || clean === 'credit card note') {
+      return 'studentCreditCardNote';
+    }
+    if (clean === 'student credit card available' || clean === 'student credit card' || clean === 'credit card available' || clean === 'credit card') {
+      return 'studentCreditCardAvailable';
+    }
     if (clean === 'important dates') return 'importantDates';
     if (clean === 'how to apply stages' || clean === 'admission stages') return 'admissionStages';
     if (clean === 'faqs' || clean === 'faq') return 'faqs';
@@ -690,6 +729,15 @@ export class CoursesBulkService {
     }
     if (text === 'COMPUTER_APPS' || text === 'IT') {
       return CourseCategory.COMPUTER_APPLICATIONS;
+    }
+    if (text === 'SCIENCES') {
+      return CourseCategory.SCIENCE;
+    }
+    if (text === 'HOMEOPATH' || text === 'HOMOEOPATHY' || text === 'HOMOEOPATH') {
+      return CourseCategory.HOMEOPATHY;
+    }
+    if (text === 'MEDICAL_AND_ALLIED') {
+      return CourseCategory.MEDICAL;
     }
     if (VALID_CATEGORIES.has(text)) return text as CourseCategory;
     return inferCourseCategory(courseName);
@@ -1067,6 +1115,23 @@ export class CoursesBulkService {
               examFeeNote: r.examFeeNote ? String(r.examFeeNote).trim() : undefined,
               hostelCostNote: r.hostelCostNote ? String(r.hostelCostNote).trim() : undefined,
               educationLoanInfo: r.educationLoanInfo ? String(r.educationLoanInfo).trim() : undefined,
+              studentCreditCardStates: normalizeStudentCreditCardStates(
+                r.studentCreditCardStates,
+                ['TRUE', 'YES', '1'].includes(
+                  String(r.biharStudentCreditCard || '').trim().toUpperCase(),
+                ),
+              ),
+              studentCreditCardAvailable:
+                ['TRUE', 'YES', '1'].includes(
+                  String(r.studentCreditCardAvailable || '').trim().toUpperCase(),
+                ) ||
+                ['TRUE', 'YES', '1'].includes(
+                  String(r.biharStudentCreditCard || '').trim().toUpperCase(),
+                ) ||
+                normalizeStudentCreditCardStates(r.studentCreditCardStates).length > 0,
+              studentCreditCardNote: r.studentCreditCardNote
+                ? String(r.studentCreditCardNote).trim()
+                : undefined,
               importantDates: this.parseStructuredItems(r.importantDates, 'labelDate'),
               admissionStages: this.parseStructuredItems(r.admissionStages, 'titleDesc'),
               faqs: this.parseStructuredItems(r.faqs, 'faq'),
@@ -1186,6 +1251,9 @@ export class CoursesBulkService {
               eligibleLevels: row.eligibleLevels || [],
               eligibleStreams: row.eligibleStreams || [],
               careerScope: row.careerScope,
+              studentCreditCardAvailable: row.studentCreditCardAvailable,
+              studentCreditCardStates: row.studentCreditCardStates,
+              studentCreditCardNote: row.studentCreditCardNote,
               enrichMissingFields: false,
               publishMaster: (row.status || CollegeStatus.PUBLISHED) === CollegeStatus.PUBLISHED,
               allowNewMasterCreation: true,
@@ -1268,6 +1336,16 @@ export class CoursesBulkService {
             examFeeNote: row.examFeeNote ?? existing?.examFeeNote,
             hostelCostNote: row.hostelCostNote ?? existing?.hostelCostNote,
             educationLoanInfo: row.educationLoanInfo ?? existing?.educationLoanInfo,
+            studentCreditCardAvailable:
+              row.studentCreditCardAvailable !== undefined
+                ? Boolean(row.studentCreditCardAvailable) ||
+                  Boolean(row.studentCreditCardStates?.length)
+                : existing?.studentCreditCardAvailable,
+            studentCreditCardStates: row.studentCreditCardStates?.length
+              ? row.studentCreditCardStates
+              : existing?.studentCreditCardStates ?? [],
+            studentCreditCardNote:
+              row.studentCreditCardNote ?? existing?.studentCreditCardNote,
             importantDates: row.importantDates?.length
               ? row.importantDates
               : existing?.importantDates,

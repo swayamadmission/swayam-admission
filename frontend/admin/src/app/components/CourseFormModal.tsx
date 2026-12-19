@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { X, Save, Loader2, BookOpen, GraduationCap, IndianRupee, Briefcase, ChevronDown, Plus } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { coursesApi, type Course, type CreateCoursePayload } from "../../api/courses.api";
+import {
+  coursesApi,
+  ADMIN_COURSE_CATEGORIES,
+  ADMIN_CATEGORY_LABELS,
+  type Course,
+  type CreateCoursePayload,
+} from "../../api/courses.api";
 import { collegesApi } from "../../api/colleges.api";
+import { StudentCreditCardFields } from "./StudentCreditCardFields";
 
 interface CourseFormModalProps {
   isOpen: boolean;
@@ -12,11 +19,7 @@ interface CourseFormModalProps {
 
 type Tab = "basic" | "academic" | "fees" | "career";
 
-const CATEGORIES = [
-  "ENGINEERING", "MANAGEMENT", "MEDICAL", "LAW", "ARTS", "SCIENCE",
-  "COMMERCE", "PHARMACY", "EDUCATION", "DESIGN", "AGRICULTURE",
-  "COMPUTER_APPLICATIONS", "HOTEL_MANAGEMENT", "NURSING", "OTHER",
-];
+const CATEGORIES = [...ADMIN_COURSE_CATEGORIES];
 
 const LEVELS = ["UG", "PG", "DIPLOMA", "CERTIFICATE", "PHD", "INTEGRATED"];
 const MODES = ["FULL_TIME", "PART_TIME", "DISTANCE", "ONLINE", "HYBRID"];
@@ -31,7 +34,7 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
 ];
 
 const labelFmt = (s: string) =>
-  s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  ADMIN_CATEGORY_LABELS[s] || s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function CourseFormModal({ isOpen, onClose, course }: CourseFormModalProps) {
   const queryClient = useQueryClient();
@@ -115,6 +118,9 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
         brochureUrl: course.brochureUrl ?? "",
         introVideoUrl: course.introVideoUrl ?? "",
         placementHighlights: course.placementHighlights ?? {},
+        studentCreditCardAvailable: Boolean(course.studentCreditCardAvailable),
+        studentCreditCardStates: Array.isArray(course.studentCreditCardStates) ? course.studentCreditCardStates : [],
+        studentCreditCardNote: course.studentCreditCardNote ?? "",
       });
     } else {
       setForm({
@@ -140,6 +146,9 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
         brochureUrl: "",
         introVideoUrl: "",
         placementHighlights: {},
+        studentCreditCardAvailable: false,
+        studentCreditCardStates: [],
+        studentCreditCardNote: "",
       });
     }
   }, [course, isOpen]);
@@ -498,10 +507,18 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
                           className="sr-only peer"
                         />
                         <div className="w-10 h-5 bg-gray-200 rounded-full peer peer-checked:bg-[#4A7B5B] peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
-                        <span className="ml-2 text-xs font-medium text-[#374151]">Featured</span>
+                        <span className="ml-2 text-xs font-medium text-[#374151]">Popular Course (Featured)</span>
                       </label>
                     </div>
                   </div>
+
+                  <StudentCreditCardFields
+                    available={Boolean((form as any).studentCreditCardAvailable)}
+                    states={Array.isArray((form as any).studentCreditCardStates) ? (form as any).studentCreditCardStates : []}
+                    note={(form as any).studentCreditCardNote || ""}
+                    onChange={(patch) => setForm((prev: any) => ({ ...prev, ...patch }))}
+                    compact
+                  />
                 </>
               )}
 
@@ -654,6 +671,14 @@ export default function CourseFormModal({ isOpen, onClose, course }: CourseFormM
                       </div>
                     </div>
                   )}
+
+                  <StudentCreditCardFields
+                    available={Boolean((form as any).studentCreditCardAvailable)}
+                    states={Array.isArray((form as any).studentCreditCardStates) ? (form as any).studentCreditCardStates : []}
+                    note={(form as any).studentCreditCardNote || ""}
+                    onChange={(patch) => setForm((prev: any) => ({ ...prev, ...patch }))}
+                    compact
+                  />
                 </>
               )}
 

@@ -22,11 +22,14 @@ import { DataScopeService } from '../auth/data-scope.service';
 import {
   analyzeCanonicalCourse,
   buildCourseSlug,
+  buildStateMatchVariants,
   findDuplicateCourseCandidates,
   getEligibleCategoriesForStream,
   getStreamFilterAliases,
   getTargetCourseLevelsForEducation,
   inferDefaultEligibilityTags,
+  normalizeStudentCreditCardStates,
+  resolveCategoryFilterSpec,
   CourseMasterMatchCandidate,
 } from './course-canonical.util';
 import {
@@ -121,6 +124,9 @@ export class CourseMasterService {
       scholarshipSlabs?: any;
       educationLoanInfo?: string;
       financialAidNotes?: string;
+      studentCreditCardAvailable?: boolean;
+      studentCreditCardStates?: string[];
+      studentCreditCardNote?: string;
       faqs?: any;
       enrichMissingFields?: boolean;
       publishMaster?: boolean;
@@ -246,6 +252,9 @@ export class CourseMasterService {
             scholarshipSlabs: input.scholarshipSlabs,
             educationLoanInfo: input.educationLoanInfo,
             financialAidNotes: input.financialAidNotes,
+            studentCreditCardAvailable: input.studentCreditCardAvailable || undefined,
+            studentCreditCardStates: input.studentCreditCardStates,
+            studentCreditCardNote: input.studentCreditCardNote,
             faqs: input.faqs,
           };
           for (const [key, val] of Object.entries(candidateMap)) {
@@ -364,6 +373,11 @@ export class CourseMasterService {
         scholarshipSlabs: input.scholarshipSlabs ?? [],
         educationLoanInfo: input.educationLoanInfo,
         financialAidNotes: input.financialAidNotes,
+        studentCreditCardAvailable:
+          Boolean(input.studentCreditCardAvailable) ||
+          (Array.isArray(input.studentCreditCardStates) && input.studentCreditCardStates.length > 0),
+        studentCreditCardStates: normalizeStudentCreditCardStates(input.studentCreditCardStates),
+        studentCreditCardNote: input.studentCreditCardNote,
         faqs: input.faqs ?? [],
         status: input.publishMaster ? CollegeStatus.PUBLISHED : CollegeStatus.DRAFT,
         verificationStatus: input.publishMaster
@@ -388,7 +402,13 @@ export class CourseMasterService {
     educationLevel?: string;
     stream?: string;
     featured?: boolean;
+    popular?: boolean;
+    creditCardAvailable?: boolean;
+    creditCardState?: string;
+    biharCreditCard?: boolean;
     feeRange?: string;
+    minBudget?: number;
+    maxBudget?: number;
     duration?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
@@ -403,7 +423,13 @@ export class CourseMasterService {
       educationLevel,
       stream,
       featured,
+      popular,
+      creditCardAvailable,
+      creditCardState,
+      biharCreditCard,
       feeRange,
+      minBudget,
+      maxBudget,
       duration,
       sortBy = 'offerings',
       sortOrder = 'desc',
@@ -455,9 +481,84 @@ export class CourseMasterService {
       if (catFilter) andConditions.push(catFilter);
     }
 
+    if (popular === true) {
+      andConditions.push({
+        OR: [
+          { featured: true },
+          {
+            offerings: {
+              some: {
+                featured: true,
+                status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+                college: { status: { not: CollegeStatus.ARCHIVED } },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    if (creditCardAvailable === true) {
+      andConditions.push({
+        OR: [
+          { studentCreditCardAvailable: true },
+          {
+            offerings: {
+              some: {
+                studentCreditCardAvailable: true,
+                status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+                college: { status: { not: CollegeStatus.ARCHIVED } },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    const effectiveCcState = biharCreditCard === true ? 'Bihar' : creditCardState?.trim();
+    if (effectiveCcState && effectiveCcState.toUpperCase() !== 'ALL') {
+      const variants = buildStateMatchVariants(effectiveCcState);
+      if (variants.length > 0) {
+        andConditions.push({
+          OR: [
+            { studentCreditCardStates: { hasSome: variants } },
+            {
+              offerings: {
+                some: {
+                  studentCreditCardStates: { hasSome: variants },
+                  status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+                  college: { status: { not: CollegeStatus.ARCHIVED } },
+                },
+              },
+            },
+          ],
+        });
+      }
+    }
+
     if (feeRange && feeRange.toLowerCase() !== 'all fees') {
       const feeCond = this.buildMasterFeeOfferingFilter(feeRange);
       if (feeCond) andConditions.push(feeCond);
+    }
+
+    if (minBudget !== undefined || maxBudget !== undefined) {
+      const budgetFilter: Prisma.FloatNullableFilter = { gt: 0 };
+      if (minBudget !== undefined && minBudget > 0) budgetFilter.gte = minBudget;
+      if (maxBudget !== undefined && maxBudget > 0) budgetFilter.lte = maxBudget;
+      andConditions.push({
+        OR: [
+          {
+            offerings: {
+              some: {
+                status: { in: [CollegeStatus.PUBLISHED, CollegeStatus.ACTIVE] },
+                college: { status: { not: CollegeStatus.ARCHIVED } },
+                totalFees: budgetFilter,
+              },
+            },
+          },
+          { indicativeTuitionFee: budgetFilter },
+        ],
+      });
     }
 
     if (duration && duration.toLowerCase() !== 'all duration') {
@@ -532,6 +633,10 @@ export class CourseMasterService {
               seats: true,
               eligibility: true,
               entranceExam: true,
+              featured: true,
+              studentCreditCardAvailable: true,
+              studentCreditCardStates: true,
+              studentCreditCardNote: true,
               college: {
                 select: {
                   id: true,
@@ -572,6 +677,11 @@ export class CourseMasterService {
     const examsSet = new Set<string>(m.entranceExams || []);
     let fallbackEligibility = m.eligibilitySummary || m.minimumQualification || null;
 
+    const creditCardStatesSet = new Set<string>(
+      normalizeStudentCreditCardStates(m.studentCreditCardStates),
+    );
+    let hasCreditCardOffering = Boolean(m.studentCreditCardAvailable);
+
     for (const off of m.offerings || []) {
       if (off.college) {
         uniqueColleges.set(off.college.id, off.college);
@@ -579,6 +689,12 @@ export class CourseMasterService {
       }
       if (typeof off.totalFees === 'number' && off.totalFees > 0) {
         reliableFees.push(off.totalFees);
+      }
+      if (off.studentCreditCardAvailable) {
+        hasCreditCardOffering = true;
+      }
+      for (const st of normalizeStudentCreditCardStates(off.studentCreditCardStates)) {
+        creditCardStatesSet.add(st);
       }
       if (off.entranceExam) {
         off.entranceExam
@@ -625,6 +741,9 @@ export class CourseMasterService {
       featured: m.featured,
       status: m.status,
       verificationStatus: m.verificationStatus,
+      studentCreditCardAvailable: hasCreditCardOffering || creditCardStatesSet.size > 0,
+      studentCreditCardStates: Array.from(creditCardStatesSet),
+      studentCreditCardNote: m.studentCreditCardNote || null,
       offeringCount: offeringColleges.length,
       campusOfferingCount: (m.offerings || []).length,
       minFee,
@@ -745,6 +864,15 @@ export class CourseMasterService {
           entranceExam: off.entranceExam || (master.entranceExams || []).join(', ') || null,
           duration: off.duration || master.duration,
           mode: off.mode || master.mode,
+          studentCreditCardAvailable: Boolean(
+            off.studentCreditCardAvailable ?? master.studentCreditCardAvailable,
+          ),
+          studentCreditCardStates:
+            (off.studentCreditCardStates || []).length > 0
+              ? off.studentCreditCardStates
+              : master.studentCreditCardStates || [],
+          studentCreditCardNote:
+            off.studentCreditCardNote || master.studentCreditCardNote || null,
           campuses: off.campus ? [off.campus] : [],
         });
       } else {
@@ -2050,6 +2178,9 @@ export class CourseMasterService {
       'altText',
       'methodologySummary',
       'disclaimer',
+      'studentCreditCardAvailable',
+      'studentCreditCardStates',
+      'studentCreditCardNote',
       'featured',
       'status',
       'verificationStatus',
@@ -2099,60 +2230,21 @@ export class CourseMasterService {
   private buildMasterCategoryFilter(
     rawCategory: string,
   ): Prisma.CourseMasterWhereInput | null {
-    const key = rawCategory.trim().toUpperCase();
-    if (!key || key === 'ALL') return null;
-
-    const validEnums = new Set<string>(Object.values(CourseCategory));
+    const spec = resolveCategoryFilterSpec(rawCategory);
+    const key = rawCategory.trim().toUpperCase().replace(/[\s-]+/g, '_');
     const orList: Prisma.CourseMasterWhereInput[] = [];
 
-    const addKw = (keywords: string[]) => {
-      for (const kw of keywords) {
-        orList.push({ name: { contains: kw, mode: 'insensitive' } });
-        orList.push({ stream: { contains: kw, mode: 'insensitive' } });
-        orList.push({ specialization: { contains: kw, mode: 'insensitive' } });
-      }
-    };
-
-    if (validEnums.has(key)) {
-      orList.push({ category: key as CourseCategory });
+    if (spec.enumCategory) {
+      orList.push({ category: spec.enumCategory });
     }
-
-    switch (key) {
-      case 'ENGINEERING':
-        addKw(['B.Tech', 'B.E.', 'M.Tech', 'Engineering', 'Technology', 'B.Arch']);
-        break;
-      case 'MANAGEMENT':
-        addKw(['MBA', 'BBA', 'PGDM', 'PGP', 'Management', 'Business']);
-        break;
-      case 'LAW':
-        addKw(['LL.B', 'LLB', 'LL.M', 'Law', 'Legal']);
-        break;
-      case 'MEDICAL':
-        orList.push({ category: CourseCategory.PHARMACY });
-        orList.push({ category: CourseCategory.NURSING });
-        addKw(['MBBS', 'BDS', 'BAMS', 'BHMS', 'MD ', 'Doctor of Medicine', 'Medical', 'Nursing', 'Pharm']);
-        break;
-      case 'HOSPITALITY':
-      case 'HOTEL_MANAGEMENT':
-        orList.push({ category: CourseCategory.HOTEL_MANAGEMENT });
-        addKw(['Hotel', 'Hospitality', 'Culinary', 'BHM', 'Tourism']);
-        break;
-      case 'POLYTECHNIC':
-        orList.push({ level: CourseLevel.DIPLOMA });
-        orList.push({ stream: { equals: 'Polytechnic', mode: 'insensitive' } });
-        addKw(['Polytechnic', 'Diploma']);
-        break;
-      case 'COMMERCE':
-        addKw(['B.Com', 'M.Com', 'Commerce']);
-        break;
-      case 'ARTS':
-        addKw(['B.A.', 'Arts', 'Humanities', 'Economics', 'English']);
-        break;
-      case 'SCIENCE':
-        addKw(['B.Sc', 'M.Sc', 'B.S.', 'Science']);
-        break;
-      default:
-        break;
+    if (key === 'POLYTECHNIC') {
+      orList.push({ level: CourseLevel.DIPLOMA });
+      orList.push({ stream: { equals: 'Polytechnic', mode: 'insensitive' } });
+    }
+    for (const kw of spec.keywords) {
+      orList.push({ name: { contains: kw, mode: 'insensitive' } });
+      orList.push({ stream: { contains: kw, mode: 'insensitive' } });
+      orList.push({ specialization: { contains: kw, mode: 'insensitive' } });
     }
 
     return orList.length > 0 ? { OR: orList } : null;

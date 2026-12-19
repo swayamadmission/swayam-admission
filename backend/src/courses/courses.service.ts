@@ -5,11 +5,14 @@ import { CreateCourseDto, UpdateCourseDto } from './course.dto';
 import { CourseMasterService } from './course-master.service';
 import {
   analyzeCanonicalCourse,
+  buildStateMatchVariants,
   getEligibleCategoriesForStream,
   getPdfDepartmentsForCourse,
   getStreamFilterAliases,
   getTargetCourseLevelsForEducation,
   inferCourseCategory,
+  normalizeStudentCreditCardStates,
+  resolveCategoryFilterSpec,
 } from './course-canonical.util';
 import {
   Prisma,
@@ -270,10 +273,16 @@ export class CoursesService {
     state?: string;
     status?: string;
     featured?: boolean;
+    popular?: boolean;
+    creditCardAvailable?: boolean;
+    creditCardState?: string;
+    biharCreditCard?: boolean;
     educationLevel?: string;
     stream?: string;
     entryType?: string;
     feeRange?: string;
+    minBudget?: number;
+    maxBudget?: number;
     duration?: string;
     sortBy?: string;
     sortOrder?: string;
@@ -289,7 +298,13 @@ export class CoursesService {
         educationLevel: filters.educationLevel,
         stream: filters.stream,
         featured: filters.featured,
+        popular: filters.popular,
+        creditCardAvailable: filters.creditCardAvailable,
+        creditCardState: filters.creditCardState,
+        biharCreditCard: filters.biharCreditCard,
         feeRange: filters.feeRange,
+        minBudget: filters.minBudget,
+        maxBudget: filters.maxBudget,
         duration: filters.duration,
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder === 'asc' ? 'asc' : 'desc',
@@ -311,10 +326,16 @@ export class CoursesService {
     state?: string;
     status?: string;
     featured?: boolean;
+    popular?: boolean;
+    creditCardAvailable?: boolean;
+    creditCardState?: string;
+    biharCreditCard?: boolean;
     educationLevel?: string;
     stream?: string;
     entryType?: string;
     feeRange?: string;
+    minBudget?: number;
+    maxBudget?: number;
     duration?: string;
     sortBy?: string;
     sortOrder?: string;
@@ -331,10 +352,16 @@ export class CoursesService {
       state,
       status,
       featured,
+      popular,
+      creditCardAvailable,
+      creditCardState,
+      biharCreditCard,
       educationLevel,
       stream,
       entryType,
       feeRange,
+      minBudget,
+      maxBudget,
       duration,
       sortBy = 'createdAt',
       sortOrder = 'desc',
@@ -377,6 +404,25 @@ export class CoursesService {
     if (feeRange) {
       const feeCond = this.buildFeeRangeFilter(feeRange);
       if (feeCond) addAndCondition(feeCond);
+    }
+    if (minBudget !== undefined || maxBudget !== undefined) {
+      const budgetFilter: Prisma.FloatNullableFilter = { gt: 0 };
+      if (minBudget !== undefined && minBudget > 0) budgetFilter.gte = minBudget;
+      if (maxBudget !== undefined && maxBudget > 0) budgetFilter.lte = maxBudget;
+      addAndCondition({ totalFees: budgetFilter });
+    }
+    if (creditCardAvailable === true) {
+      where.studentCreditCardAvailable = true;
+    }
+    const effectiveCcState = biharCreditCard === true ? 'Bihar' : creditCardState?.trim();
+    if (effectiveCcState && effectiveCcState.toUpperCase() !== 'ALL') {
+      const variants = buildStateMatchVariants(effectiveCcState);
+      if (variants.length > 0) {
+        addAndCondition({ studentCreditCardStates: { hasSome: variants } });
+      }
+    }
+    if (popular === true) {
+      where.featured = true;
     }
     if (duration) {
       const durationCond = this.buildDurationFilter(duration);
@@ -519,110 +565,19 @@ export class CoursesService {
   }
 
   private buildSectionCategoryFilter(rawCategory: string): Prisma.CourseWhereInput | null {
-    const key = rawCategory.trim().toUpperCase();
-    if (!key || key === 'ALL') return null;
-
-    const validEnums = new Set<string>(Object.values(CourseCategory));
+    const spec = resolveCategoryFilterSpec(rawCategory);
+    const key = rawCategory.trim().toUpperCase().replace(/[\s-]+/g, '_');
     const orList: Prisma.CourseWhereInput[] = [];
 
-    const addNameKeywords = (keywords: string[]) => {
-      for (const kw of keywords) {
-        orList.push({ name: { contains: kw, mode: 'insensitive' } });
-        orList.push({ specialization: { contains: kw, mode: 'insensitive' } });
-      }
-    };
-
-    if (validEnums.has(key)) {
-      orList.push({ category: key as CourseCategory });
+    if (spec.enumCategory) {
+      orList.push({ category: spec.enumCategory });
     }
-
-    switch (key) {
-      case 'ENGINEERING':
-        addNameKeywords([
-          'B.Tech',
-          'B.E.',
-          'B.E ',
-          'M.Tech',
-          'M.E.',
-          'Engineering',
-          'Technology',
-          'B.Arch',
-          'M.Arch',
-          'B.S. (Research)',
-        ]);
-        break;
-      case 'MANAGEMENT':
-        addNameKeywords([
-          'MBA',
-          'BBA',
-          'PGDM',
-          'PGP',
-          'Management',
-          'Business Administration',
-          'BBM',
-          'BMS',
-        ]);
-        break;
-      case 'LAW':
-        addNameKeywords(['LL.B', 'LLB', 'LL.M', 'LLM', 'Law', 'Legal', 'Juris']);
-        break;
-      case 'MEDICAL':
-        orList.push({ category: CourseCategory.PHARMACY });
-        orList.push({ category: CourseCategory.NURSING });
-        addNameKeywords([
-          'MBBS',
-          'BDS',
-          'MDS',
-          'BAMS',
-          'BHMS',
-          'BUMS',
-          'MD ',
-          'MD(',
-          'Doctor of Medicine',
-          'Medical',
-          'Medicine',
-          'Nursing',
-          'Pharm',
-          'Physiotherapy',
-          'BPT',
-          'MPT',
-          'Paramedical',
-          'DMLT',
-          'BMLT',
-        ]);
-        break;
-      case 'HOSPITALITY':
-      case 'HOTEL_MANAGEMENT':
-        orList.push({ category: CourseCategory.HOTEL_MANAGEMENT });
-        addNameKeywords([
-          'Hotel',
-          'Hospitality',
-          'Culinary',
-          'Catering',
-          'BHM',
-          'BHMCT',
-          'MHM',
-          'Tourism',
-        ]);
-        break;
-      case 'POLYTECHNIC':
-        orList.push({ level: CourseLevel.DIPLOMA });
-        addNameKeywords(['Polytechnic', 'Diploma']);
-        break;
-      case 'COMPUTER_APPLICATIONS':
-        addNameKeywords(['BCA', 'MCA', 'Computer Application', 'Data Science', 'Cyber']);
-        break;
-      case 'COMMERCE':
-        addNameKeywords(['B.Com', 'M.Com', 'Commerce', 'Accounting', 'Finance']);
-        break;
-      case 'ARTS':
-        addNameKeywords(['B.A.', 'BA ', 'M.A.', 'MA ', 'Arts', 'Humanities', 'English', 'Economics', 'Psychology']);
-        break;
-      case 'SCIENCE':
-        addNameKeywords(['B.Sc', 'M.Sc', 'B.S.', 'Science', 'Physics', 'Chemistry', 'Biotech']);
-        break;
-      default:
-        break;
+    if (key === 'POLYTECHNIC') {
+      orList.push({ level: CourseLevel.DIPLOMA });
+    }
+    for (const kw of spec.keywords) {
+      orList.push({ name: { contains: kw, mode: 'insensitive' } });
+      orList.push({ specialization: { contains: kw, mode: 'insensitive' } });
     }
 
     if (orList.length === 0) return null;
@@ -913,6 +868,11 @@ export class CoursesService {
           hostelCostNote: dto.hostelCostNote,
           feeBreakdown: dto.feeBreakdown,
           educationLoanInfo: dto.educationLoanInfo,
+          studentCreditCardAvailable:
+            Boolean(dto.studentCreditCardAvailable) ||
+            (Array.isArray(dto.studentCreditCardStates) && dto.studentCreditCardStates.length > 0),
+          studentCreditCardStates: normalizeStudentCreditCardStates(dto.studentCreditCardStates),
+          studentCreditCardNote: dto.studentCreditCardNote,
           faqs: dto.faqs ?? [],
           ...(eligibleLevels.length > 0
             ? {
@@ -1101,6 +1061,18 @@ export class CoursesService {
       updateData.feeBreakdown = dto.feeBreakdown;
     if (dto.educationLoanInfo !== undefined)
       updateData.educationLoanInfo = dto.educationLoanInfo;
+    if (dto.studentCreditCardStates !== undefined) {
+      const normalizedStates = normalizeStudentCreditCardStates(dto.studentCreditCardStates);
+      updateData.studentCreditCardStates = normalizedStates;
+      if (dto.studentCreditCardAvailable === undefined && normalizedStates.length > 0) {
+        updateData.studentCreditCardAvailable = true;
+      }
+    }
+    if (dto.studentCreditCardAvailable !== undefined) {
+      updateData.studentCreditCardAvailable = dto.studentCreditCardAvailable;
+    }
+    if (dto.studentCreditCardNote !== undefined)
+      updateData.studentCreditCardNote = dto.studentCreditCardNote;
     if (dto.faqs !== undefined) updateData.faqs = dto.faqs;
 
     if (dto.eligibleLevels !== undefined) {

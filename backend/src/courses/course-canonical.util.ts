@@ -45,22 +45,40 @@ const DEGREE_PREFIX_RULES: Array<{
     defaultCategory: CourseCategory.MEDICAL,
   },
   {
-    pattern: /^(b\.?\s*d\.?\s*s\.?|bachelor\s+of\s+dental\s+surgery)\b/i,
+    pattern: /^(b\.?\s*d\.?\s*s\.?|m\.?\s*d\.?\s*s\.?|bachelor\s+of\s+dental\s+surgery|master\s+of\s+dental\s+surgery)\b/i,
     degreeType: 'BDS',
     defaultLevel: CourseLevel.UG,
-    defaultCategory: CourseCategory.MEDICAL,
+    defaultCategory: CourseCategory.DENTAL,
   },
   {
-    pattern: /^(b\.?\s*a\.?\s*m\.?\s*s\.?)\b/i,
+    pattern: /^(b\.?\s*v\.?\s*sc\.?|m\.?\s*v\.?\s*sc\.?|bachelor\s+of\s+veterinary)\b/i,
+    degreeType: 'B.V.Sc',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.VETERINARY,
+  },
+  {
+    pattern: /^(b\.?\s*a\.?\s*m\.?\s*s\.?|bachelor\s+of\s+ayurvedic)\b/i,
     degreeType: 'BAMS',
     defaultLevel: CourseLevel.UG,
-    defaultCategory: CourseCategory.MEDICAL,
+    defaultCategory: CourseCategory.AYURVEDA,
   },
   {
-    pattern: /^(b\.?\s*h\.?\s*m\.?\s*s\.?)\b/i,
+    pattern: /^(b\.?\s*u\.?\s*m\.?\s*s\.?|bachelor\s+of\s+unani)\b/i,
+    degreeType: 'BUMS',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.UNANI,
+  },
+  {
+    pattern: /^(b\.?\s*h\.?\s*m\.?\s*s\.?|bachelor\s+of\s+homeopath)/i,
     degreeType: 'BHMS',
     defaultLevel: CourseLevel.UG,
-    defaultCategory: CourseCategory.MEDICAL,
+    defaultCategory: CourseCategory.HOMEOPATHY,
+  },
+  {
+    pattern: /^(b\.?\s*p\.?\s*t\.?|m\.?\s*p\.?\s*t\.?|b\.?\s*m\.?\s*l\.?\s*t\.?|d\.?\s*m\.?\s*l\.?\s*t\.?|b\.?\s*o\.?\s*t\.?)\b/i,
+    degreeType: 'Paramedical',
+    defaultLevel: CourseLevel.UG,
+    defaultCategory: CourseCategory.PARAMEDICAL,
   },
   {
     pattern: /^(m\.?\s*d\.?\s*(?:\(doctor\s+of\s+medicine\))?|doctor\s+of\s+medicine)\b/i,
@@ -311,9 +329,17 @@ export function inferCourseCategory(
     }
   }
 
+  if (/dental|\bbds\b|\bmds\b/.test(lower)) return CourseCategory.DENTAL;
+  if (/veterinary|\bb\.?v\.?sc\b|\bm\.?v\.?sc\b/.test(lower)) return CourseCategory.VETERINARY;
+  if (/ayurved|\bbams\b/.test(lower)) return CourseCategory.AYURVEDA;
+  if (/unani|\bbums\b/.test(lower)) return CourseCategory.UNANI;
+  if (/homeopath|\bhomoeopath|\bbhms\b/.test(lower)) return CourseCategory.HOMEOPATHY;
+  if (/paramedical|physiotherapy|\bbpt\b|\bmpt\b|dmlt|bmlt|optometry|radiology|dialysis/.test(lower)) {
+    return CourseCategory.PARAMEDICAL;
+  }
   if (/nursing|gnm|anm|midwifery/.test(lower)) return CourseCategory.NURSING;
   if (/pharm|b\.?pharm|m\.?pharm|d\.?pharm/.test(lower)) return CourseCategory.PHARMACY;
-  if (/mbbs|md\b|ms\b|bds|bams|bhms|medical|surgery|medicine|physiotherapy|bpt/.test(lower)) {
+  if (/mbbs|md\b|ms\b|medical|surgery|medicine/.test(lower)) {
     return CourseCategory.MEDICAL;
   }
   if (/b\.?tech|m\.?tech|\bb\.?e\b|engineering|polytechnic|diploma in|computer\s+engineering/.test(lower)) {
@@ -350,12 +376,24 @@ export function inferStreamLabel(category: CourseCategory, level: CourseLevel): 
       return 'Management';
     case CourseCategory.MEDICAL:
       return 'Medical';
+    case CourseCategory.DENTAL:
+      return 'Dental';
+    case CourseCategory.VETERINARY:
+      return 'Veterinary';
+    case CourseCategory.AYURVEDA:
+      return 'Ayurveda';
+    case CourseCategory.UNANI:
+      return 'Unani';
+    case CourseCategory.HOMEOPATHY:
+      return 'Homeopath';
+    case CourseCategory.PARAMEDICAL:
+      return 'Paramedical';
     case CourseCategory.LAW:
       return 'Law';
     case CourseCategory.COMMERCE:
       return 'Commerce';
     case CourseCategory.SCIENCE:
-      return 'Science';
+      return 'Sciences';
     case CourseCategory.ARTS:
       return 'Arts & Humanities';
     case CourseCategory.PHARMACY:
@@ -363,7 +401,7 @@ export function inferStreamLabel(category: CourseCategory, level: CourseLevel): 
     case CourseCategory.NURSING:
       return 'Nursing';
     case CourseCategory.HOTEL_MANAGEMENT:
-      return 'Hospitality';
+      return 'Hotel Management';
     case CourseCategory.COMPUTER_APPLICATIONS:
       return 'Computer Applications';
     case CourseCategory.DESIGN:
@@ -627,6 +665,12 @@ export function getEligibleCategoriesForStream(
   if (st.includes('pcb') && !st.includes('pcmb')) {
     return [
       CourseCategory.MEDICAL,
+      CourseCategory.DENTAL,
+      CourseCategory.VETERINARY,
+      CourseCategory.AYURVEDA,
+      CourseCategory.UNANI,
+      CourseCategory.HOMEOPATHY,
+      CourseCategory.PARAMEDICAL,
       CourseCategory.PHARMACY,
       CourseCategory.NURSING,
       CourseCategory.AGRICULTURE,
@@ -1231,6 +1275,12 @@ export function inferDefaultEligibilityTags(
       );
       break;
     case CourseCategory.MEDICAL:
+    case CourseCategory.DENTAL:
+    case CourseCategory.VETERINARY:
+    case CourseCategory.AYURVEDA:
+    case CourseCategory.UNANI:
+    case CourseCategory.HOMEOPATHY:
+    case CourseCategory.PARAMEDICAL:
     case CourseCategory.NURSING:
       ['Science', 'Science - PCB', 'Medical & Allied Health', 'Medical / Paramedical'].forEach((s) =>
         streams.add(s),
@@ -1277,5 +1327,90 @@ export function inferDefaultEligibilityTags(
   return {
     eligibleLevels,
     eligibleStreams: Array.from(streams),
+  };
+}
+
+/** Normalize comma-separated or array student credit card states into Title Case unique values. */
+export function normalizeStudentCreditCardStates(
+  input?: string[] | string | null,
+  includeBihar?: boolean,
+): string[] {
+  const rawList: string[] = Array.isArray(input)
+    ? input
+    : typeof input === 'string'
+      ? input.split(/[,;|/]+/)
+      : [];
+  const seen = new Map<string, string>();
+  for (const raw of rawList) {
+    const trimmed = String(raw || '').trim().replace(/\s+/g, ' ');
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    const formatted = trimmed.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+    if (!seen.has(key)) seen.set(key, formatted);
+  }
+  if (includeBihar && !seen.has('bihar')) {
+    seen.set('bihar', 'Bihar');
+  }
+  return Array.from(seen.values());
+}
+
+/** Return case variants for PostgreSQL String[] array `hasSome` matching. */
+export function buildStateMatchVariants(state: string): string[] {
+  const trimmed = (state || '').trim().replace(/\s+/g, ' ');
+  if (!trimmed) return [];
+  const title = trimmed.replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+  return Array.from(
+    new Set([trimmed, title, trimmed.toLowerCase(), trimmed.toUpperCase()]),
+  );
+}
+
+/** Map any stream label / enum slug to normalized category token + keyword aliases for filtering. */
+export function resolveCategoryFilterSpec(rawCategory?: string | null): {
+  enumCategory?: CourseCategory;
+  keywords: string[];
+} {
+  if (!rawCategory) return { keywords: [] };
+  const cleaned = rawCategory.trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (!cleaned || cleaned === 'ALL') return { keywords: [] };
+
+  const aliasToEnum: Record<string, CourseCategory> = {
+    SCIENCES: CourseCategory.SCIENCE,
+    HOMEOPATH: CourseCategory.HOMEOPATHY,
+    HOSPITALITY: CourseCategory.HOTEL_MANAGEMENT,
+    MEDICAL_AND_ALLIED: CourseCategory.MEDICAL,
+  };
+  const resolvedEnum =
+    aliasToEnum[cleaned] ||
+    (Object.values(CourseCategory).includes(cleaned as CourseCategory)
+      ? (cleaned as CourseCategory)
+      : undefined);
+
+  const keywordMap: Record<string, string[]> = {
+    ENGINEERING: ['B.Tech', 'B.E.', 'M.Tech', 'Engineering', 'Technology', 'B.Arch'],
+    MANAGEMENT: ['MBA', 'BBA', 'PGDM', 'PGP', 'Management', 'Business'],
+    MEDICAL: ['MBBS', 'MD ', 'MD(', 'MS ', 'Doctor of Medicine', 'Medical', 'Medicine'],
+    DENTAL: ['BDS', 'MDS', 'Dental'],
+    VETERINARY: ['Veterinary', 'B.V.Sc', 'M.V.Sc', 'BVSc'],
+    AYURVEDA: ['Ayurveda', 'Ayurvedic', 'BAMS'],
+    UNANI: ['Unani', 'BUMS'],
+    HOMEOPATHY: ['Homeopath', 'Homoeopath', 'BHMS'],
+    PARAMEDICAL: ['Paramedical', 'Physiotherapy', 'BPT', 'MPT', 'DMLT', 'BMLT', 'Optometry', 'Radiology'],
+    PHARMACY: ['Pharmacy', 'B.Pharm', 'M.Pharm', 'D.Pharm', 'Pharm.D'],
+    NURSING: ['Nursing', 'B.Sc Nursing', 'GNM', 'ANM', 'Midwifery'],
+    AGRICULTURE: ['Agriculture', 'Agri', 'Horticulture', 'Forestry'],
+    LAW: ['LL.B', 'LLB', 'LL.M', 'LLM', 'Law', 'Legal'],
+    SCIENCE: ['B.Sc', 'M.Sc', 'B.S.', 'Science', 'Physics', 'Chemistry', 'Biotech'],
+    COMPUTER_APPLICATIONS: ['BCA', 'MCA', 'Computer Application', 'Data Science', 'Cyber'],
+    HOTEL_MANAGEMENT: ['Hotel', 'Hospitality', 'Culinary', 'BHM', 'BHMCT', 'Tourism'],
+    EDUCATION: ['B.Ed', 'M.Ed', 'D.El.Ed', 'Education', 'Teaching'],
+    COMMERCE: ['B.Com', 'M.Com', 'Commerce', 'Accounting', 'Finance'],
+    ARTS: ['B.A.', 'M.A.', 'Arts', 'Humanities', 'Economics', 'English'],
+    POLYTECHNIC: ['Polytechnic', 'Diploma'],
+  };
+
+  const lookupKey = resolvedEnum || cleaned;
+  return {
+    enumCategory: resolvedEnum,
+    keywords: keywordMap[lookupKey] || [],
   };
 }
