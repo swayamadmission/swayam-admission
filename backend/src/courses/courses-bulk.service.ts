@@ -1464,13 +1464,17 @@ export class CoursesBulkService {
         });
       } catch (err: any) {
         failed++;
+        const rawErrMsg = err?.response?.message ?? err?.message;
+        const safeErrMsg = Array.isArray(rawErrMsg)
+          ? rawErrMsg.map((m) => String(m ?? '')).filter(Boolean).join('; ')
+          : String(rawErrMsg ?? 'Import error');
         items.push({
           row: rowNumber,
-          collegeName: row.collegeName || row.collegeId || 'Unknown',
-          courseName: row.name || 'Unknown',
-          canonicalCourseName: row.name || 'Unknown',
+          collegeName: String(row.collegeName || row.collegeId || 'Unknown'),
+          courseName: String(row.name || 'Unknown'),
+          canonicalCourseName: String(row.name || 'Unknown'),
           status: 'FAILED',
-          message: err?.message || 'Import error',
+          message: safeErrMsg || 'Import error',
         });
       }
     }
@@ -1496,11 +1500,11 @@ export class CoursesBulkService {
       ...items.map((it) =>
         [
           it.row,
-          `"${(it.collegeName || '').replace(/"/g, '""')}"`,
-          `"${(it.courseName || '').replace(/"/g, '""')}"`,
-          `"${(it.canonicalCourseName || '').replace(/"/g, '""')}"`,
+          `"${String(it.collegeName ?? '').replace(/"/g, '""')}"`,
+          `"${String(it.courseName ?? '').replace(/"/g, '""')}"`,
+          `"${String(it.canonicalCourseName ?? '').replace(/"/g, '""')}"`,
           it.status,
-          `"${(it.message || '').replace(/"/g, '""')}"`,
+          `"${String(it.message ?? '').replace(/"/g, '""')}"`,
         ].join(','),
       ),
     ];

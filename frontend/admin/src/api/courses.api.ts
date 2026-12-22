@@ -395,6 +395,73 @@ export type UpdateCoursePayload = Partial<CreateCoursePayload>;
 const isNotFoundError = (err: unknown) =>
   (err as { response?: { status?: number } })?.response?.status === 404;
 
+const VALID_FALLBACK_CATEGORIES = new Set([
+  "ENGINEERING", "MANAGEMENT", "MEDICAL", "DENTAL", "VETERINARY", "AYURVEDA",
+  "UNANI", "HOMEOPATHY", "PARAMEDICAL", "LAW", "ARTS", "SCIENCE", "COMMERCE",
+  "PHARMACY", "EDUCATION", "DESIGN", "AGRICULTURE", "COMPUTER_APPLICATIONS",
+  "HOTEL_MANAGEMENT", "NURSING", "OTHER",
+]);
+const VALID_FALLBACK_LEVELS = new Set(["UG", "PG", "DIPLOMA", "CERTIFICATE", "PHD", "INTEGRATED"]);
+const VALID_FALLBACK_MODES = new Set(["FULL_TIME", "PART_TIME", "DISTANCE", "ONLINE", "HYBRID"]);
+
+const normalizeFallbackCategory = (raw: any): string => {
+  const t = String(raw || "OTHER").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  if (t === "HOSPITALITY" || t === "HOTEL_MGMT") return "HOTEL_MANAGEMENT";
+  if (t === "COMPUTER_APPS" || t === "IT") return "COMPUTER_APPLICATIONS";
+  if (t === "SCIENCES") return "SCIENCE";
+  if (t === "HOMEOPATH" || t === "HOMOEOPATHY" || t === "HOMOEOPATH") return "HOMEOPATHY";
+  if (t === "MEDICAL_AND_ALLIED") return "MEDICAL";
+  return VALID_FALLBACK_CATEGORIES.has(t) ? t : "OTHER";
+};
+
+const normalizeFallbackLevel = (raw: any): string => {
+  const t = String(raw || "UG").trim().toUpperCase().replace(/[.\s-]+/g, "");
+  if (t === "UNDERGRADUATE") return "UG";
+  if (t === "POSTGRADUATE") return "PG";
+  if (t === "POLYTECHNIC") return "DIPLOMA";
+  if (t === "PHD" || t === "DOCTORATE") return "PHD";
+  const upper = String(raw || "UG").trim().toUpperCase();
+  return VALID_FALLBACK_LEVELS.has(upper) ? upper : "UG";
+};
+
+const normalizeFallbackDurationType = (raw: any): string => {
+  const t = String(raw || "YEARS").trim().toUpperCase();
+  if (t.startsWith("MONTH")) return "MONTHS";
+  if (t.startsWith("SEM")) return "SEMESTERS";
+  return "YEARS";
+};
+
+const normalizeFallbackMode = (raw: any): string => {
+  const t = String(raw || "FULL_TIME").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  return VALID_FALLBACK_MODES.has(t) ? t : "FULL_TIME";
+};
+
+const normalizeFallbackStatus = (raw: any): string => {
+  const t = String(raw || "PUBLISHED").trim().toUpperCase();
+  if (t === "DRAFT" || t === "ARCHIVED" || t === "PUBLISHED") return t;
+  return "PUBLISHED";
+};
+
+const formatBulkErrorMessage = (err: any, fallback = "Import error"): string => {
+  const raw = err?.response?.data?.message ?? err?.apiError?.userMessage ?? err?.message;
+  if (Array.isArray(raw)) {
+    const joined = raw.map((item) => (typeof item === "string" ? item.trim() : JSON.stringify(item))).filter(Boolean).join("; ");
+    return joined || fallback;
+  }
+  if (typeof raw === "string") return raw.trim() || fallback;
+  if (raw && typeof raw === "object") {
+    try {
+      return JSON.stringify(raw);
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
+};
+
+const csvCell = (val: unknown): string =>
+  `"${String(val ?? "").replace(/"/g, '""')}"`;
+
 const normalizeFallbackName = (name?: string) =>
   (name || "")
     .toLowerCase()
@@ -954,17 +1021,17 @@ export const coursesApi = {
       const semesterFees = parseNum(obj.semesterFees);
       const seats = parseNum(obj.seats);
       const averageSalary = parseNum(obj.averageSalary);
-      if (Number.isNaN(totalFees)) errs.push("Invalid Total Fees");
-      if (Number.isNaN(semesterFees)) errs.push("Invalid Semester Fees");
-      if (Number.isNaN(seats)) errs.push("Invalid Seats");
-      if (Number.isNaN(averageSalary)) errs.push("Invalid Average Salary");
+      if (Number.isNaN(totalFees) || (typeof totalFees === "number" && totalFees < 0)) errs.push("Invalid Total Fees");
+      if (Number.isNaN(semesterFees) || (typeof semesterFees === "number" && semesterFees < 0)) errs.push("Invalid Semester Fees");
+      if (Number.isNaN(seats) || (typeof seats === "number" && seats < 0)) errs.push("Invalid Seats");
+      if (Number.isNaN(averageSalary) || (typeof averageSalary === "number" && averageSalary < 0)) errs.push("Invalid Average Salary");
 
-      const category = String(obj.category || "OTHER").trim().toUpperCase().replace(/[\s-]+/g, "_");
-      const level = String(obj.level || "UG").trim().toUpperCase();
+      const category = normalizeFallbackCategory(obj.category);
+      const level = normalizeFallbackLevel(obj.level);
       const duration = String(obj.duration || "3").trim();
-      const durationType = String(obj.durationType || "YEARS").trim().toUpperCase();
-      const mode = String(obj.mode || "FULL_TIME").trim().toUpperCase().replace(/[\s-]+/g, "_");
-      const status = String(obj.status || "PUBLISHED").trim().toUpperCase();
+      const durationType = normalizeFallbackDurationType(obj.durationType);
+      const mode = normalizeFallbackMode(obj.mode);
+      const status = normalizeFallbackStatus(obj.status);
       const normKey = `${normalizeFallbackName(courseName)}::${level}`;
       uniqueKeys.add(normKey);
 
@@ -1155,11 +1222,11 @@ export const coursesApi = {
         failed++;
         items.push({
           row: rowNum,
-          collegeName: row.collegeName || row.collegeId || "Unknown",
-          courseName: row.name || "Unknown",
-          canonicalCourseName: row.name || "Unknown",
+          collegeName: String(row.collegeName || row.collegeId || "Unknown"),
+          courseName: String(row.name || "Unknown"),
+          canonicalCourseName: String(row.name || "Unknown"),
           status: "FAILED",
-          message: e?.response?.data?.message || e?.message || "Import error",
+          message: formatBulkErrorMessage(e, "Import error"),
         });
       }
     }
@@ -1169,11 +1236,11 @@ export const coursesApi = {
       ...items.map((it) =>
         [
           it.row,
-          `"${(it.collegeName || "").replace(/"/g, '""')}"`,
-          `"${(it.courseName || "").replace(/"/g, '""')}"`,
-          `"${(it.canonicalCourseName || "").replace(/"/g, '""')}"`,
+          csvCell(it.collegeName),
+          csvCell(it.courseName),
+          csvCell(it.canonicalCourseName),
           it.status,
-          `"${(it.message || "").replace(/"/g, '""')}"`,
+          csvCell(it.message),
         ].join(","),
       ),
     ].join("\n");

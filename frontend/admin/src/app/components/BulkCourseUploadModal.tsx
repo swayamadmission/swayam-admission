@@ -198,10 +198,13 @@ export default function BulkCourseUploadModal({
       setStep("RESULT");
       onSuccess();
     } catch (err: any) {
-      alert(
-        "Import failed: " +
-          (err?.response?.data?.message || err?.message || "Server error during import"),
-      );
+      const rawMsg = err?.response?.data?.message;
+      const msg = Array.isArray(rawMsg)
+        ? rawMsg.map((m: any) => String(m ?? "")).filter(Boolean).join("; ")
+        : typeof rawMsg === "string"
+          ? rawMsg
+          : err?.apiError?.userMessage || err?.message || "Server error during import";
+      alert("Import failed: " + msg);
     } finally {
       setIsImporting(false);
       setImportProgress(null);
