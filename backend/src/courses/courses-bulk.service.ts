@@ -76,7 +76,7 @@ export interface BulkCourseImportResult {
 const COURSE_TEMPLATE_COLUMNS = [
   {
     key: 'college',
-    label: 'College Name or ID *',
+    label: 'College Name or ID (Optional if Target College selected)',
     example: 'Government Medical College, Bharatpur',
   },
   { key: 'name', label: 'Course Name *', example: 'MBBS' },
@@ -87,7 +87,7 @@ const COURSE_TEMPLATE_COLUMNS = [
   },
   {
     key: 'category',
-    label: 'Category (ENGINEERING/MANAGEMENT/MEDICAL/LAW/ARTS/SCIENCE/COMMERCE/PHARMACY/NURSING/OTHER)',
+    label: 'Category (DENTAL/MEDICAL/ENGINEERING/MANAGEMENT/VETERINARY/AYURVEDA/UNANI/HOMEOPATHY/PHARMACY/PARAMEDICAL/AGRICULTURE/NURSING/LAW/SCIENCE/COMPUTER_APPLICATIONS/HOTEL_MANAGEMENT/EDUCATION/COMMERCE/ARTS/DESIGN/OTHER)',
     example: 'MEDICAL',
   },
   {
@@ -431,19 +431,17 @@ export class CoursesBulkService {
       });
     }
 
-    const headers = COURSE_TEMPLATE_COLUMNS.map((c) => c.label);
-    const example1 = COURSE_TEMPLATE_COLUMNS.map((c) =>
-      c.key === 'college' && targetCollege ? targetCollege.name : c.example,
-    );
-    const example2 = COURSE_TEMPLATE_COLUMNS.map((c) =>
-      c.key === 'college' && targetCollege
-        ? targetCollege.name
-        : (COURSE_EXAMPLE_ROW_2[c.key] ?? ''),
-    );
+    const activeColumns = targetCollege
+      ? COURSE_TEMPLATE_COLUMNS.filter((c) => c.key !== 'college')
+      : COURSE_TEMPLATE_COLUMNS;
+
+    const headers = activeColumns.map((c) => c.label);
+    const example1 = activeColumns.map((c) => c.example);
+    const example2 = activeColumns.map((c) => COURSE_EXAMPLE_ROW_2[c.key] ?? '');
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([headers, example1, example2]);
-    ws['!cols'] = COURSE_TEMPLATE_COLUMNS.map((c) => ({
+    ws['!cols'] = activeColumns.map((c) => ({
       wch: Math.max(c.label.length + 4, 22),
     }));
     XLSX.utils.book_append_sheet(wb, ws, 'Courses Import');
@@ -483,7 +481,7 @@ export class CoursesBulkService {
             ['Target College', `${targetCollege.name} (ID: ${targetCollege.id})`],
             [
               'College Scope Note',
-              'College-specific fees, highlights, placements, scholarships & FAQs save ONLY on this college course. Common CourseMaster stays clean and duplicate-free.',
+              `All courses in this sheet upload directly into "${targetCollege.name}" (no College Name or ID column needed). Common CourseMaster stays clean and duplicate-free.`,
             ],
           ]
         : []),
@@ -495,10 +493,14 @@ export class CoursesBulkService {
       ['Mode', Object.values(CourseMode).join(', ')],
       ['Status', 'PUBLISHED, DRAFT, ARCHIVED'],
       ['Note', 'Same Course Name across multiple colleges automatically links to ONE Canonical CourseMaster (zero duplicate courses per college or on website).'],
-      [],
-      ['COLLEGES DIRECTORY REFERENCE (Use Name or ID in College Name or ID * column)'],
-      ['College ID', 'College Name', 'City', 'State'],
-      ...colleges.map((c) => [c.id, c.name, c.city, c.state]),
+      ...(targetCollege
+        ? []
+        : [
+            [],
+            ['COLLEGES DIRECTORY REFERENCE (Optional if Target College is selected in the upload modal)'],
+            ['College ID', 'College Name', 'City', 'State'],
+            ...colleges.map((c) => [c.id, c.name, c.city, c.state]),
+          ]),
       [],
       ['CANONICAL COURSE MASTERS REFERENCE'],
       ['Course Master ID', 'Canonical Name', 'Category', 'Level', 'Slug'],
@@ -877,46 +879,26 @@ export class CoursesBulkService {
       const errors: string[] = [];
 
       const rawCollegeInput = String(r.college ?? r.collegeId ?? r.collegeName ?? '').trim();
-      const collegeInput = rawCollegeInput || (lockedCollege ? lockedCollege.name : '');
+      const collegeInput = lockedCollege ? lockedCollege.name : rawCollegeInput;
       const courseName = String(r.name ?? r.courseName ?? '').trim();
       const rawDuration = String(r.duration ?? '3').trim();
 
-      if (!collegeInput) {
-        errors.push('College Name or ID is required');
-        flatErrors.push({ row: rowNumber, field: 'college', message: 'College Name or ID is required' });
+      if (!lockedCollege && !collegeInput) {
+        errors.push('Please select a Target College or fill College Name / ID in the sheet');
+        flatErrors.push({ row: rowNumber, field: 'college', message: 'College is required when no Target College is selected' });
       }
       if (!courseName || courseName.length < 2) {
         errors.push('Course Name is required');
         flatErrors.push({ row: rowNumber, field: 'name', message: 'Course Name is required' });
       }
 
-      const matchedFromInput =
-        collegeById.get(collegeInput) ||
-        collegeBySlug.get(collegeInput.toLowerCase()) ||
-        collegeByName.get(collegeInput.toLowerCase());
+      const resolvedCollege = lockedCollege
+        ? lockedCollege
+        : collegeById.get(collegeInput) ||
+          collegeBySlug.get(collegeInput.toLowerCase()) ||
+          collegeByName.get(collegeInput.toLowerCase());
 
-      let resolvedCollege = matchedFromInput;
-      if (lockedCollege) {
-        if (rawCollegeInput && matchedFromInput && matchedFromInput.id !== lockedCollege.id) {
-          errors.push(`Row targets "${matchedFromInput.name}", but this upload is scoped to "${lockedCollege.name}"`);
-          flatErrors.push({
-            row: rowNumber,
-            field: 'college',
-            message: `College mismatch (expected ${lockedCollege.name})`,
-          });
-          resolvedCollege = undefined;
-        } else if (rawCollegeInput && !matchedFromInput) {
-          errors.push(`College "${rawCollegeInput}" does not match "${lockedCollege.name}"`);
-          flatErrors.push({
-            row: rowNumber,
-            field: 'college',
-            message: `College mismatch (expected ${lockedCollege.name})`,
-          });
-          resolvedCollege = undefined;
-        } else {
-          resolvedCollege = lockedCollege;
-        }
-      } else if (collegeInput && !resolvedCollege) {
+      if (!lockedCollege && collegeInput && !resolvedCollege) {
         errors.push(`College "${collegeInput}" not found in directory`);
         flatErrors.push({
           row: rowNumber,
@@ -1202,9 +1184,6 @@ export class CoursesBulkService {
         const effectiveCollegeId = scopedCollegeId || row.collegeId;
         if (!effectiveCollegeId) {
           throw new BadRequestException('College ID is required for import.');
-        }
-        if (scopedCollegeId && row.collegeId && row.collegeId !== scopedCollegeId) {
-          throw new BadRequestException('Row college does not match target college.');
         }
 
         const analysis = analyzeCanonicalCourse({

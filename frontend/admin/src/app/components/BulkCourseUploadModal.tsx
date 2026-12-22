@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   X,
   UploadCloud,
@@ -10,7 +10,9 @@ import {
   ArrowRight,
   Layers,
   BookOpen,
+  Building2,
 } from "lucide-react";
+import api from "../../api/axios";
 import {
   coursesApi,
   BulkCourseValidationResponse,
@@ -43,9 +45,33 @@ export default function BulkCourseUploadModal({
   const [updateStrategy, setUpdateStrategy] = useState<"UPDATE_EXISTING" | "SKIP_EXISTING">("UPDATE_EXISTING");
   const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState<string | null>(null);
+  const [selectedCollegeId, setSelectedCollegeId] = useState<string>("");
+  const [collegeOptions, setCollegeOptions] = useState<Array<{ id: string; name: string; city?: string; state?: string }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!isOpen || collegeId) return;
+    api
+      .get<{ data?: any[] }>("/colleges/options")
+      .then((res) => {
+        const list = res.data?.data ?? [];
+        setCollegeOptions(list);
+      })
+      .catch(() => {
+        api
+          .get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 500 } })
+          .then((res) => setCollegeOptions(res.data?.data ?? []))
+          .catch(() => {});
+      });
+  }, [isOpen, collegeId]);
+
   if (!isOpen) return null;
+
+  const effectiveCollegeId = collegeId || selectedCollegeId || undefined;
+  const effectiveCollegeName =
+    collegeName ||
+    collegeOptions.find((c) => c.id === selectedCollegeId)?.name ||
+    undefined;
 
   const handleReset = () => {
     setStep("UPLOAD");
@@ -55,6 +81,9 @@ export default function BulkCourseUploadModal({
     setIsValidating(false);
     setIsImporting(false);
     setImportProgress(null);
+    if (!collegeId) {
+      setSelectedCollegeId("");
+    }
   };
 
   const handleClose = () => {
@@ -65,7 +94,7 @@ export default function BulkCourseUploadModal({
   const handleDownloadTemplate = async (format: "xlsx" | "csv") => {
     try {
       setIsDownloadingTemplate(format);
-      await coursesApi.downloadBulkTemplate(format, collegeId);
+      await coursesApi.downloadBulkTemplate(format, effectiveCollegeId);
     } catch (err: any) {
       alert("Failed to download template: " + (err?.apiError?.userMessage || err?.message || "Unknown error"));
     } finally {
@@ -90,7 +119,7 @@ export default function BulkCourseUploadModal({
     if (!selectedFile) return;
     try {
       setIsValidating(true);
-      const res = await coursesApi.validateBulkUpload(selectedFile, collegeId);
+      const res = await coursesApi.validateBulkUpload(selectedFile, effectiveCollegeId);
       if (res.data?.data) {
         setValidationResult(res.data.data);
         setStep("PREVIEW");
@@ -138,7 +167,7 @@ export default function BulkCourseUploadModal({
 
       for (let i = 0; i < total; i += BATCH_SIZE) {
         const chunk = validRowsToImport.slice(i, i + BATCH_SIZE);
-        const res = await coursesApi.executeBulkImport(chunk, updateStrategy, collegeId);
+        const res = await coursesApi.executeBulkImport(chunk, updateStrategy, effectiveCollegeId);
         const batch = res.data?.data;
         if (batch) {
           aggregated.totalProcessed += batch.totalProcessed ?? chunk.length;
@@ -196,32 +225,32 @@ export default function BulkCourseUploadModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-xs">
       <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden border border-[#E2E8F0]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC]">
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#E8F3EC] flex items-center justify-center text-[#4A7B5B]">
+            <div className="w-10 h-10 rounded-2xl bg-[#E8F3EC] flex items-center justify-center text-[#4A7B5B] shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-[#4A7B5B]">
-                {collegeName ? `Bulk Upload Courses — ${collegeName}` : "Bulk Upload Courses (.xlsx / .csv)"}
+                {effectiveCollegeName ? `Bulk Upload Courses — ${effectiveCollegeName}` : "Bulk Upload Courses (.xlsx / .csv)"}
               </h2>
               <p className="text-xs text-gray-500">
-                {collegeId
-                  ? "Upload LPU-detailed courses directly into this college (zero duplicates; common CourseMaster stays separate)"
+                {effectiveCollegeId
+                  ? "Upload LPU-detailed courses directly into this college (no College Name/ID column needed; zero duplicates)"
                   : "Upload multiple college courses at once with full details & automatic canonical deduplication"}
               </p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full hover:bg-gray-200 text-gray-400 hover:text-gray-600 flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Stepper */}
-        <div className="px-6 py-3 bg-white border-b border-gray-100 flex items-center justify-between text-xs font-semibold">
+        <div className="px-6 py-3 bg-white border-b border-gray-100 flex items-center justify-between text-xs font-semibold shrink-0 overflow-x-auto">
           <div className="flex items-center gap-2">
             <span
               className={`w-6 h-6 rounded-full flex items-center justify-center ${
@@ -263,9 +292,40 @@ export default function BulkCourseUploadModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-[#F8FAFC]">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6 bg-[#F8FAFC]">
           {step === "UPLOAD" && (
             <div className="space-y-5">
+              {/* Optional Target College Selector when opened from global Courses/Colleges page */}
+              {!collegeId && (
+                <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#E8F3EC] text-[#4A7B5B] flex items-center justify-center shrink-0">
+                      <Building2 className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-gray-800">
+                        Target College (Optional)
+                      </div>
+                      <div className="text-[11px] text-gray-500">
+                        Select a college to upload all courses directly into it without needing College Name/ID in the sheet.
+                      </div>
+                    </div>
+                  </div>
+                  <select
+                    value={selectedCollegeId}
+                    onChange={(e) => setSelectedCollegeId(e.target.value)}
+                    className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-gray-700 focus:border-[#4A7B5B] outline-none sm:min-w-[260px]"
+                  >
+                    <option value="">All Colleges (Use College column from file)</option>
+                    {collegeOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}{c.city ? ` (${c.city})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Template Download Card */}
               <div className="bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -274,7 +334,9 @@ export default function BulkCourseUploadModal({
                     Official Bulk Course Import Template (66 Fields · LPU &amp; Verified Intelligence Ready)
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Includes all core offering fields PLUS Programme Type, Brochure/Video URLs, Accreditations, Highlights, Electives, Study Abroad, PEO/PO/PSO, 3-Tier Career Prospects, Recruiters &amp; Packages, Scholarship Slabs, Hostel/Exam Fees, Important Dates, Admission Stages &amp; FAQs — plus valid college/course references in Sheet 2.
+                    {effectiveCollegeId
+                      ? `Tailored for ${effectiveCollegeName || "this college"} — College Name/ID column is omitted so you can fill courses directly and upload. Includes all 66 LPU fields, Student Credit Card & valid references in Sheet 2.`
+                      : "Includes all core offering fields PLUS Programme Type, Brochure/Video URLs, Accreditations, Highlights, Electives, Study Abroad, PEO/PO/PSO, 3-Tier Career Prospects, Recruiters & Packages, Scholarship Slabs, Hostel/Exam Fees, Important Dates, Admission Stages & FAQs — plus valid college/course references in Sheet 2."}
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
@@ -330,7 +392,9 @@ export default function BulkCourseUploadModal({
                       Choose an Excel (.xlsx) or CSV file to upload
                     </h4>
                     <p className="text-xs text-gray-500 max-w-md mx-auto">
-                      Drag & drop your filled courses sheet here or click to browse. You can include multiple courses across multiple colleges in one sheet.
+                      {effectiveCollegeId
+                        ? `Drag & drop your filled courses sheet here or click to browse. All rows will upload directly into ${effectiveCollegeName || "this college"}.`
+                        : "Drag & drop your filled courses sheet here or click to browse. You can include multiple courses across multiple colleges in one sheet."}
                     </p>
                     <span className="inline-block mt-4 px-4 py-2 bg-gray-100 group-hover:bg-[#4A7B5B] group-hover:text-white rounded-xl text-xs font-semibold text-gray-700 transition-colors">
                       Browse Files
@@ -343,13 +407,13 @@ export default function BulkCourseUploadModal({
                 <Layers className="w-5 h-5 shrink-0 text-[#2563EB] mt-0.5" />
                 <div>
                   <span className="font-bold block mb-0.5">
-                    {collegeId
-                      ? `College-Specific LPU Details + Zero Duplicate Protection (${collegeName || "Selected College"}):`
+                    {effectiveCollegeId
+                      ? `College-Specific LPU Details + Zero Duplicate Protection (${effectiveCollegeName || "Selected College"}):`
                       : "Automatic Canonical Course Deduplication:"}
                   </span>
-                  {collegeId ? (
+                  {effectiveCollegeId ? (
                     <>
-                      All 66 LPU-style details (fees, highlights, PEO/PO/PSO, placements, scholarships, dates &amp; FAQs) are saved specifically on <strong>{collegeName || "this college"}</strong>&apos;s courses. Duplicate rows in the file or existing courses in this college are automatically deduplicated so each course appears only once, while common page-level CourseMasters stay clean.
+                      All 66 LPU-style details (fees, highlights, PEO/PO/PSO, placements, scholarships, dates &amp; FAQs) are saved specifically on <strong>{effectiveCollegeName || "this college"}</strong>&apos;s courses — no College Name or ID column required. Duplicate rows in the file or existing courses in this college are automatically deduplicated so each course appears only once, while common page-level CourseMasters stay clean.
                     </>
                   ) : (
                     <>
@@ -540,7 +604,7 @@ export default function BulkCourseUploadModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#E2E8F0] bg-white flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-[#E2E8F0] bg-white flex items-center justify-between gap-3 shrink-0">
           {step === "UPLOAD" && (
             <>
               <button

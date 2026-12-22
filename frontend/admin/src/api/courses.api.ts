@@ -633,32 +633,41 @@ export const coursesApi = {
     let safeCollegeSlug = "";
     let collegesList: any[] = [];
     if (isOnline) {
-      try {
-        const colRes = await api.get<{ data?: any[] }>("/colleges", {
-          params: { page: 1, limit: 200 },
-          timeout: 5000,
-        });
-        collegesList = colRes.data?.data ?? [];
-        if (collegeId) {
-          const match = collegesList.find((c: any) => c.id === collegeId);
-          if (match) {
+      if (collegeId) {
+        try {
+          const singleRes = await api.get<any>(`/colleges/${collegeId}`, { timeout: 5000 });
+          const match = singleRes.data?.data ?? singleRes.data;
+          if (match?.id) {
             targetCollegeName = match.name || collegeId;
             safeCollegeSlug = `_${String(match.slug || match.name || "college")
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "_")
               .replace(/^_+|_+$/g, "")}`;
           }
+        } catch {
+          // Non-fatal: still generate college-scoped template without college name in filename
         }
-      } catch {
-        // Non-fatal: still generate template without live college list
+      } else {
+        try {
+          const optRes = await api.get<{ data?: any[] }>("/colleges/options", { timeout: 5000 });
+          collegesList = optRes.data?.data ?? [];
+        } catch {
+          try {
+            const colRes = await api.get<{ data?: any[] }>("/colleges", {
+              params: { page: 1, limit: 500 },
+              timeout: 5000,
+            });
+            collegesList = colRes.data?.data ?? [];
+          } catch {
+            // Non-fatal: still generate template without live college list
+          }
+        }
       }
     }
-    const row1College = targetCollegeName || "Government Medical College, Bharatpur";
-    const row2College = targetCollegeName || "Delhi Technological University";
 
     // Full LPU-enhanced + Student Credit Card + 18-Stream client-side template
-    const cols = [
-      ["College Name or ID *", row1College, row2College],
+    const allCols = [
+      ["College Name or ID (Optional if Target College selected)", "Government Medical College, Bharatpur", "Delhi Technological University"],
       ["Course Name *", "MBBS", "B.Tech Computer Science and Engineering"],
       ["Course Master ID (Optional)", "", ""],
       ["Category (DENTAL/MEDICAL/ENGINEERING/MANAGEMENT/VETERINARY/AYURVEDA/UNANI/HOMEOPATHY/PHARMACY/PARAMEDICAL/AGRICULTURE/NURSING/LAW/SCIENCE/COMPUTER_APPLICATIONS/HOTEL_MANAGEMENT/EDUCATION/COMMERCE/OTHER)", "MEDICAL", "ENGINEERING"],
@@ -730,6 +739,7 @@ export const coursesApi = {
       ["FAQs (Question :: Answer | ...)", "Is 1 year internship mandatory? :: Yes, 12-month rotating internship.", "Are placements included? :: Yes, dedicated placement labs run from Semester 3."],
     ];
 
+    const cols = collegeId ? allCols.slice(1) : allCols;
     const headers = cols.map((c) => c[0]);
     const row1 = cols.map((c) => c[1]);
     const row2 = cols.map((c) => c[2]);
@@ -741,17 +751,26 @@ export const coursesApi = {
 
     const refRows: any[][] = [
       ["VALID OPTIONS & REFERENCE", "Allowed Values / Notes"],
-      ...(targetCollegeName ? [["Target College", `${targetCollegeName} (ID: ${collegeId})`]] : []),
+      ...(collegeId
+        ? [
+            ["Target College", targetCollegeName ? `${targetCollegeName} (ID: ${collegeId})` : collegeId],
+            ["College Scope Note", "All courses in this file upload directly into this college (no College Name or ID column needed)."],
+          ]
+        : []),
       ["18 Stream Categories", "DENTAL, MEDICAL, ENGINEERING, MANAGEMENT, VETERINARY, AYURVEDA, UNANI, HOMEOPATHY (Homeopath), PHARMACY, PARAMEDICAL, AGRICULTURE, NURSING, LAW, SCIENCE (Sciences), COMPUTER_APPLICATIONS, HOTEL_MANAGEMENT, EDUCATION, COMMERCE, ARTS, DESIGN, OTHER"],
       ["Level", "UG, PG, DIPLOMA, CERTIFICATE, PHD, INTEGRATED"],
       ["Duration Type", "YEARS, MONTHS, SEMESTERS"],
       ["Mode", "FULL_TIME, PART_TIME, DISTANCE, ONLINE, HYBRID"],
       ["Student Credit Card", "Set TRUE + list comma-separated states (e.g. Bihar, West Bengal). Set Bihar Student Credit Card Yojana = TRUE for automatic Bihar BSCCY tagging."],
       ["Status", "PUBLISHED, DRAFT, ARCHIVED"],
-      [],
-      ["COLLEGES REFERENCE (Use exact College Name or ID)"],
-      ["College ID", "College Name", "City", "State"],
-      ...collegesList.map((c: any) => [c.id, c.name, c.city, c.state]),
+      ...(collegeId
+        ? []
+        : [
+            [],
+            ["COLLEGES REFERENCE (Optional if Target College is selected in the upload modal)"],
+            ["College ID", "College Name", "City", "State"],
+            ...collegesList.map((c: any) => [c.id, c.name, c.city, c.state]),
+          ]),
     ];
     const refWs = XLSX.utils.aoa_to_sheet(refRows);
     refWs["!cols"] = [{ wch: 28 }, { wch: 46 }, { wch: 22 }, { wch: 22 }];
@@ -847,13 +866,41 @@ export const coursesApi = {
     };
 
     const headers = matrix[0].map(normHeader);
-    const [collegesRes, coursesRes] = await Promise.all([
-      api.get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 500 } }),
-      api.get<CourseListResponse>("/courses", { params: { page: 1, limit: 500 } }),
-    ]);
+    let colleges: any[] = [];
+    let existingCourses: any[] = [];
+    let lockedCollege: any = undefined;
 
-    const colleges = collegesRes.data?.data ?? [];
-    const existingCourses = coursesRes.data?.data ?? [];
+    if (collegeId) {
+      const [singleCollegeRes, coursesRes] = await Promise.all([
+        api.get<any>(`/colleges/${collegeId}`),
+        api.get<CourseListResponse>("/courses", { params: { collegeId, page: 1, limit: 500 } }).catch(() => ({ data: { data: [] } })),
+      ]);
+      const colObj = singleCollegeRes.data?.data ?? singleCollegeRes.data;
+      if (colObj?.id) {
+        lockedCollege = colObj;
+        colleges = [colObj];
+        existingCourses = Array.isArray(colObj.courses) && colObj.courses.length > 0
+          ? colObj.courses
+          : (coursesRes.data?.data ?? []);
+      }
+      if (!lockedCollege) {
+        throw new Error(`Target college (${collegeId}) not found.`);
+      }
+    } else {
+      const [collegesData, coursesRes] = await Promise.all([
+        api
+          .get<{ data?: any[] }>("/colleges/options")
+          .then((r) => r.data?.data ?? [])
+          .catch(() =>
+            api
+              .get<{ data?: any[] }>("/colleges", { params: { page: 1, limit: 500 } })
+              .then((r) => r.data?.data ?? []),
+          ),
+        api.get<CourseListResponse>("/courses", { params: { page: 1, limit: 500 } }),
+      ]);
+      colleges = collegesData;
+      existingCourses = coursesRes.data?.data ?? [];
+    }
 
     const colById = new Map(colleges.map((c: any) => [c.id, c]));
     const colBySlug = new Map(colleges.map((c: any) => [String(c.slug || "").toLowerCase(), c]));
@@ -863,7 +910,6 @@ export const coursesApi = {
     const errorsList: Array<{ row: number; field: string; message: string }> = [];
     const uniqueKeys = new Set<string>();
     const seenCollegeCourseInFile = new Map<string, number>();
-    const lockedCollege = collegeId ? colById.get(collegeId) : undefined;
 
     for (let i = 1; i < matrix.length; i++) {
       const cells = matrix[i];
@@ -874,32 +920,27 @@ export const coursesApi = {
       const rowIndex = i + 1;
       const errs: string[] = [];
       const rawCollegeInput = String(obj.college ?? "").trim();
-      const collegeInput = rawCollegeInput || lockedCollege?.name || "";
+      const collegeInput = lockedCollege ? lockedCollege.name : rawCollegeInput;
       const courseName = String(obj.name ?? "").trim();
 
-      if (!collegeInput && !lockedCollege) {
-        errs.push("College Name or ID is required");
-        errorsList.push({ row: rowIndex, field: "college", message: "Required" });
+      if (!lockedCollege && !collegeInput) {
+        errs.push("Please select a Target College or fill College Name / ID in the sheet");
+        errorsList.push({ row: rowIndex, field: "college", message: "Required when no Target College selected" });
       }
       if (!courseName || courseName.length < 2) {
         errs.push("Course Name is required");
         errorsList.push({ row: rowIndex, field: "name", message: "Required" });
       }
 
-      const matchedFromInput = rawCollegeInput
-        ? colById.get(rawCollegeInput) ||
-          colBySlug.get(rawCollegeInput.toLowerCase()) ||
-          colByName.get(rawCollegeInput.toLowerCase())
-        : undefined;
       const resolvedCollege = lockedCollege
-        ? rawCollegeInput && matchedFromInput && matchedFromInput.id !== lockedCollege.id
-          ? undefined
-          : lockedCollege
-        : matchedFromInput;
-      if (lockedCollege && rawCollegeInput && !resolvedCollege) {
-        errs.push(`Row targets another college, but this upload is scoped to "${lockedCollege.name}"`);
-        errorsList.push({ row: rowIndex, field: "college", message: `Expected ${lockedCollege.name}` });
-      } else if (!lockedCollege && rawCollegeInput && !resolvedCollege) {
+        ? lockedCollege
+        : rawCollegeInput
+          ? colById.get(rawCollegeInput) ||
+            colBySlug.get(rawCollegeInput.toLowerCase()) ||
+            colByName.get(rawCollegeInput.toLowerCase())
+          : undefined;
+
+      if (!lockedCollege && rawCollegeInput && !resolvedCollege) {
         errs.push(`College "${rawCollegeInput}" not found`);
         errorsList.push({ row: rowIndex, field: "college", message: `Not found: ${rawCollegeInput}` });
       }
@@ -1078,7 +1119,10 @@ export const coursesApi = {
             });
           } else {
             const { rowIndex: _r, collegeName: _cn, existingCourseId, ...payload } = row;
-            const res = await api.patch<Course>(`/courses/${existingCourseId}`, payload);
+            const res = await api.patch<Course>(`/courses/${existingCourseId}`, {
+              ...payload,
+              ...(collegeId ? { collegeId } : {}),
+            });
             successfullyUpdated++;
             items.push({
               row: rowNum,
@@ -1092,7 +1136,10 @@ export const coursesApi = {
           }
         } else {
           const { rowIndex: _r, collegeName: _cn, existingCourseId: _ex, ...payload } = row;
-          const res = await api.post<Course>("/courses", payload);
+          const res = await api.post<Course>("/courses", {
+            ...payload,
+            ...(collegeId ? { collegeId } : {}),
+          });
           successfullyCreated++;
           items.push({
             row: rowNum,
