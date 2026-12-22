@@ -780,7 +780,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
       <div className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl flex flex-col max-h-[94vh] overflow-hidden border border-[#E2E8F0]">
         
         {/* Header with Title and Publish/Draft Toggle */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC]">
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC] shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#E8F3EC] flex items-center justify-center text-[#4A7B5B]">
               <Building2 className="w-5 h-5" />
@@ -837,7 +837,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="px-6 bg-white border-b border-gray-100 flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <div className="px-6 bg-white border-b border-gray-100 flex items-center gap-1 overflow-x-auto overflow-y-hidden shrink-0 no-scrollbar">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.key;
@@ -846,7 +846,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-colors ${
+                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap shrink-0 transition-colors ${
                   isActive
                     ? "border-[#4A7B5B] text-[#4A7B5B] font-bold"
                     : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-200"
@@ -860,7 +860,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         </div>
 
         {/* Form Body */}
-        <div className="flex-1 overflow-y-auto p-6 bg-[#F8FAFC]">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 bg-[#F8FAFC]">
           {isLoadingDetails && <AdminDrawerSkeleton />}
 
           {!isLoadingDetails && (
@@ -1070,7 +1070,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
                         />
                       </div>
-                      <div className="sm:col-span-3">
+                      <div className="sm:col-span-2 lg:col-span-3">
                         <label className="block font-semibold text-gray-700 mb-1">Full Campus Address</label>
                         <input
                           name="address"
@@ -1177,7 +1177,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           className="w-full h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
                         />
                       </div>
-                      <div className="sm:col-span-3">
+                      <div className="sm:col-span-2 lg:col-span-3">
                         <label className="block font-semibold text-gray-700 mb-1">Accreditations (Comma Separated)</label>
                         <input
                           name="accreditation"
@@ -1187,7 +1187,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                           placeholder="NAAC A++, NIRF Ranked, NBA"
                         />
                       </div>
-                      <div className="sm:col-span-3">
+                      <div className="sm:col-span-2 lg:col-span-3">
                         <label className="block font-semibold text-gray-700 mb-1">Approvals (Comma Separated)</label>
                         <input
                           value={formData.approvals?.join(", ") || ""}
@@ -1226,7 +1226,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                             name="logo"
                             value={formData.logo || ""}
                             onChange={handleChange}
-                            className="flex-1 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
                             placeholder="https://"
                           />
                           {formData.logo && (
@@ -1258,7 +1258,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                             name="brochureUrl"
                             value={formData.brochureUrl || ""}
                             onChange={handleChange}
-                            className="flex-1 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
                             placeholder="https://.../brochure.pdf"
                           />
                           {formData.brochureUrl && (
@@ -1296,7 +1296,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                             name="banner"
                             value={formData.banner || ""}
                             onChange={handleChange}
-                            className="flex-1 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
+                            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-[#E2E8F0] focus:border-[#4A7B5B] outline-none text-sm"
                             placeholder="https://"
                           />
                           {formData.banner && (
@@ -3059,7 +3059,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 px-6 border-t border-[#F1F5F9] bg-white flex items-center justify-between">
+        <div className="p-4 px-6 border-t border-[#F1F5F9] bg-white flex items-center justify-between shrink-0">
           <div className="text-xs text-gray-500 font-medium">
             Status: <span className="font-bold text-[#4A7B5B]">{formData.status}</span>
           </div>
