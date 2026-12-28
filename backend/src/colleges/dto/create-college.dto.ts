@@ -385,6 +385,10 @@ export class CreateCollegeDto {
   @IsBoolean()
   scholarshipAvailable?: boolean;
 
+  @IsOptional()
+  @IsBoolean()
+  drccAccepted?: boolean;
+
   // Overview additions
   @IsOptional()
   @Type(() => Number)

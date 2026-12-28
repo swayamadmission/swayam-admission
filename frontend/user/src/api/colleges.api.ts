@@ -135,6 +135,7 @@ export interface College {
   otherFacilities?: string | string[];
   transportAvailable?: boolean;
   scholarshipAvailable?: boolean;
+  drccAccepted?: boolean;
   totalFees?: number;
   hasHostel?: boolean;
   featured?: boolean;
@@ -221,6 +222,7 @@ export interface CollegeQueryParams {
   placementMin?: number;
   ownership?: string;
   hostel?: boolean;
+  drccAccepted?: boolean;
   status?: string;
   courseMasterId?: string;
 }

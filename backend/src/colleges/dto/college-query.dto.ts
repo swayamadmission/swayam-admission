@@ -67,6 +67,11 @@ export class CollegeQueryDto extends PaginationQueryDto {
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
+  drccAccepted?: boolean;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
   featured?: boolean;
 
   @IsOptional()

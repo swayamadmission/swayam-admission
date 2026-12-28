@@ -220,6 +220,7 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
         boysHostelAvailable: true,
         girlsHostelAvailable: true,
         scholarshipAvailable: true,
+        drccAccepted: false,
         hostelFacilities: ["Wi-Fi", "24/7 Security", "Gym", "Cafeteria"],
         otherFacilities: ["Wi-Fi Campus", "Central Library", "Computer Centre", "Sports Complex", "Medical Facility", "Auditorium"],
         placementCompanies: ["TCS", "Infosys", "Wipro", "Capgemini"],
@@ -1505,16 +1506,28 @@ export default function CollegeFormModal({ isOpen, onClose, college }: CollegeFo
                       <Sparkles className="w-4 h-4 text-[#F0AE1A]" /> Scholarships, Campus Facilities & Reviews Breakdown
                     </h3>
 
-                    <label className="flex items-center gap-2 cursor-pointer font-semibold text-gray-800">
-                      <input
-                        type="checkbox"
-                        name="scholarshipAvailable"
-                        checked={!!formData.scholarshipAvailable}
-                        onChange={handleChange}
-                        className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"
-                      />
-                      Scholarships & Financial Aid Available
-                    </label>
+                    <div className="flex flex-wrap items-center gap-6">
+                      <label className="flex items-center gap-2 cursor-pointer font-semibold text-gray-800">
+                        <input
+                          type="checkbox"
+                          name="scholarshipAvailable"
+                          checked={!!formData.scholarshipAvailable}
+                          onChange={handleChange}
+                          className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"
+                        />
+                        Scholarships & Financial Aid Available
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer font-semibold text-emerald-800">
+                        <input
+                          type="checkbox"
+                          name="drccAccepted"
+                          checked={!!formData.drccAccepted}
+                          onChange={handleChange}
+                          className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"
+                        />
+                        DRCC Accepted (Bihar Student Credit Card)
+                      </label>
+                    </div>
 
                     <div>
                       <label className="block font-semibold text-gray-700 mb-1.5">Scholarship Schemes</label>

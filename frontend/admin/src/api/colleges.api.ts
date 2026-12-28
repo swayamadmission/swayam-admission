@@ -163,6 +163,7 @@ export interface College {
   otherFacilities?: string | string[];
   transportAvailable?: boolean;
   scholarshipAvailable?: boolean;
+  drccAccepted?: boolean;
   applicationFee?: number;
   featured?: boolean;
   verified?: boolean;
@@ -264,6 +265,7 @@ export interface CollegeQueryParams {
   budgetMax?: number;
   placementMin?: number;
   hostel?: boolean;
+  drccAccepted?: boolean;
   approval?: string;
   naacGrade?: string;
   featured?: boolean;
@@ -397,6 +399,7 @@ export interface BulkValidationPreviewRow {
   fees?: number | string;
   placementRate?: number | string;
   hasHostel: boolean;
+  drccAccepted?: boolean;
   galleryCount: number;
   coursesCount: number;
   status: string;

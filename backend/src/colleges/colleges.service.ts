@@ -96,6 +96,7 @@ export class CollegesService {
     state?: string;
     city?: string;
     hostel?: boolean;
+    drccAccepted?: boolean;
     approval?: string;
     naacGrade?: string;
     featured?: boolean;
@@ -113,6 +114,7 @@ export class CollegesService {
       state,
       city,
       hostel,
+      drccAccepted,
       approval,
       naacGrade,
       featured,
@@ -160,6 +162,7 @@ export class CollegesService {
     }
     if (ownership) whereClause.ownership = ownership as any;
     if (hostel !== undefined) whereClause.hostelAvailable = hostel;
+    if (drccAccepted !== undefined) whereClause.drccAccepted = drccAccepted;
     if (placementMin) whereClause.highestPackage = { gte: placementMin };
     if (naacGrade) whereClause.naacGrade = naacGrade;
     if (featured !== undefined) whereClause.featured = featured;
@@ -451,6 +454,7 @@ export class CollegesService {
     if (dto.otherFacilities !== undefined) data.otherFacilities = dto.otherFacilities;
     if (dto.transportAvailable !== undefined) data.transportAvailable = dto.transportAvailable;
     if (dto.scholarshipAvailable !== undefined) data.scholarshipAvailable = dto.scholarshipAvailable;
+    if (dto.drccAccepted !== undefined) data.drccAccepted = dto.drccAccepted;
     if (dto.applicationFee !== undefined) data.applicationFee = dto.applicationFee;
     if (dto.featured !== undefined) data.featured = dto.featured;
     if (dto.verified !== undefined) data.verified = dto.verified;

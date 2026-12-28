@@ -53,6 +53,7 @@ export class CollegesController {
     @Query('state') state?: string,
     @Query('city') city?: string,
     @Query('hostel') hostel?: string,
+    @Query('drccAccepted') drccAccepted?: string,
     @Query('approval') approval?: string,
     @Query('naacGrade') naacGrade?: string,
     @Query('featured') featured?: string,
@@ -70,6 +71,12 @@ export class CollegesController {
       state,
       city,
       hostel: hostel === 'true' ? true : hostel === 'false' ? false : undefined,
+      drccAccepted:
+        drccAccepted === 'true'
+          ? true
+          : drccAccepted === 'false'
+            ? false
+            : undefined,
       approval,
       naacGrade,
       featured:

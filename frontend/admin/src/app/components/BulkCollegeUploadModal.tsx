@@ -292,7 +292,7 @@ export default function BulkCollegeUploadModal({
                     Official College Import Templates
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Download the pre-formatted 86-column template with all college fields (Overview, Admissions, Rankings, Scholarships, Fees, Hostel, Placement, Study Materials, Gallery, Videos, FAQs, Courses & SEO).
+                    Download the pre-formatted template with all college fields (Overview, Admissions, Rankings, Scholarships, DRCC Accepted, Fees, Hostel, Placement, Study Materials, Gallery, Videos, FAQs, Courses &amp; SEO).
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
@@ -518,6 +518,7 @@ export default function BulkCollegeUploadModal({
                         <th className="py-2.5 px-3">Type</th>
                         <th className="py-2.5 px-3">Media Status</th>
                         <th className="py-2.5 px-3">Hostel</th>
+                        <th className="py-2.5 px-3">DRCC</th>
                         <th className="py-2.5 px-3">Gallery</th>
                         <th className="py-2.5 px-3">Status</th>
                       </tr>
@@ -599,6 +600,15 @@ export default function BulkCollegeUploadModal({
                           <td className="py-2.5 px-3">
                             {row.hasHostel ? (
                               <span className="text-[#4A7B5B] font-semibold">Yes</span>
+                            ) : (
+                              <span className="text-gray-400">No</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {row.drccAccepted ? (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                Yes
+                              </span>
                             ) : (
                               <span className="text-gray-400">No</span>
                             )}

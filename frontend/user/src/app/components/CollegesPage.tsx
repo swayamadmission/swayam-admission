@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router";
-import { Search, MapPin, Star, SlidersHorizontal, X, GraduationCap, Scale, Bookmark, LayoutGrid, Table2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, MapPin, Star, SlidersHorizontal, X, GraduationCap, Scale, Bookmark, LayoutGrid, Table2, ChevronLeft, ChevronRight, CreditCard } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +36,7 @@ export default function CollegesPage() {
   const [typeFilter, setTypeFilter] = useState("All Types");
   const [ownershipFilter, setOwnershipFilter] = useState("All Ownerships");
   const [hostelRequired, setHostelRequired] = useState(false);
+  const [drccOnly, setDrccOnly] = useState(false);
   const [budgetMax, setBudgetMax] = useState<number | "">("");
   const [view, setView] = useState<"grid" | "table">(initialView);
   const [page, setPage] = useState<number>(initialPage);
@@ -52,7 +53,7 @@ export default function CollegesPage() {
       return;
     }
     setPage(1);
-  }, [debouncedSearch, stateFilter, cityFilter, courseFilter, typeFilter, ownershipFilter, hostelRequired, budgetMax]);
+  }, [debouncedSearch, stateFilter, cityFilter, courseFilter, typeFilter, ownershipFilter, hostelRequired, drccOnly, budgetMax]);
 
   // Keep page & view synced to URL query params for reload / back navigation
   useEffect(() => {
@@ -79,6 +80,7 @@ export default function CollegesPage() {
   if (typeFilter !== "All Types") queryParams.type = typeFilter.toUpperCase();
   if (ownershipFilter !== "All Ownerships") queryParams.ownership = ownershipFilter;
   if (hostelRequired) queryParams.hostel = true;
+  if (drccOnly) queryParams.drccAccepted = true;
   if (budgetMax !== "") queryParams.budgetMax = Number(budgetMax);
   if (courseMasterIdParam) queryParams.courseMasterId = courseMasterIdParam;
 
@@ -120,7 +122,7 @@ export default function CollegesPage() {
     return Array.from({ length: 7 }, (_, i) => page - 3 + i);
   };
 
-  const hasFilters = stateFilter !== "All States" || cityFilter !== "" || courseFilter !== "All Courses" || typeFilter !== "All Types" || ownershipFilter !== "All Ownerships" || hostelRequired || budgetMax !== "";
+  const hasFilters = stateFilter !== "All States" || cityFilter !== "" || courseFilter !== "All Courses" || typeFilter !== "All Types" || ownershipFilter !== "All Ownerships" || hostelRequired || drccOnly || budgetMax !== "";
 
   const [compareList, setCompareList] = useState<{id:string, name:string}[]>([]);
 
@@ -278,14 +280,20 @@ export default function CollegesPage() {
                 className="w-full px-3 py-2.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-sm text-gray-700 focus:outline-none focus:border-[#4A7B5B]"/>
             </div>
 
-            <div className="flex items-center gap-2 mt-6">
-              <input type="checkbox" id="hostel" checked={hostelRequired} onChange={e=>setHostelRequired(e.target.checked)} className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"/>
-              <label htmlFor="hostel" className="text-sm text-gray-700 font-medium">Hostel Available</label>
+            <div className="flex flex-wrap items-center gap-4 mt-6">
+              <label htmlFor="hostel" className="flex items-center gap-2 text-sm text-gray-700 font-medium cursor-pointer">
+                <input type="checkbox" id="hostel" checked={hostelRequired} onChange={e=>setHostelRequired(e.target.checked)} className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"/>
+                Hostel Available
+              </label>
+              <label htmlFor="drcc" className="flex items-center gap-2 text-sm text-gray-700 font-medium cursor-pointer">
+                <input type="checkbox" id="drcc" checked={drccOnly} onChange={e=>setDrccOnly(e.target.checked)} className="rounded text-[#4A7B5B] focus:ring-[#4A7B5B]"/>
+                DRCC Accepted
+              </label>
             </div>
 
             {hasFilters && (
               <div className="sm:col-span-4 flex justify-end">
-                <button onClick={()=>{setStateFilter("All States");setCityFilter("");setCourseFilter("All Courses");setTypeFilter("All Types");setOwnershipFilter("All Ownerships");setHostelRequired(false);setBudgetMax("")}}
+                <button onClick={()=>{setStateFilter("All States");setCityFilter("");setCourseFilter("All Courses");setTypeFilter("All Types");setOwnershipFilter("All Ownerships");setHostelRequired(false);setDrccOnly(false);setBudgetMax("")}}
                   className="flex items-center gap-1.5 text-sm text-red-500 hover:text-red-700">
                   <X size={13}/> Clear all filters
                 </button>
@@ -409,6 +417,11 @@ export default function CollegesPage() {
                   </div>
                 </div>
                 <div className="flex gap-1 flex-wrap mb-3">
+                  {c.drccAccepted && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg" style={{fontSize:"10px",fontWeight:600}}>
+                      <CreditCard size={10} className="shrink-0" /> DRCC Accepted
+                    </span>
+                  )}
                   {c.courses && c.courses.slice(0,3).map((co: any)=>(
                     <span key={co.id} className="px-2 py-0.5 bg-[#F8FAFC] border border-gray-100 text-gray-600 rounded-lg" style={{fontSize:"10px",fontWeight:500}}>{co.name}</span>
                   ))}

@@ -615,12 +615,20 @@ export default function CollegeDetailPage() {
                 )}
 
                 {/* Scholarships & Financial Aid */}
-                {(apiCollege.scholarshipAvailable || scholarshipDetails.length > 0) && (
+                {(apiCollege.scholarshipAvailable || apiCollege.drccAccepted || scholarshipDetails.length > 0) && (
                   <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <h3 className="font-bold text-base text-[#4A7B5B] flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-[#F0AE1A]" /> Scholarships & Financial Aid
-                      </h3>
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h3 className="font-bold text-base text-[#4A7B5B] flex items-center gap-2">
+                          <Sparkles className="w-5 h-5 text-[#F0AE1A]" /> Scholarships & Financial Aid
+                        </h3>
+                        {apiCollege.drccAccepted && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                            <CreditCard size={13} className="shrink-0" />
+                            DRCC Accepted (Bihar Student Credit Card)
+                          </span>
+                        )}
+                      </div>
                       <Link to="/scholarships" className="text-xs font-semibold text-[#4A7B5B] hover:underline">
                         Explore Govt & State Scholarships
                       </Link>

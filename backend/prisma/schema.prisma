@@ -897,6 +897,7 @@ model College {
   hostelAvailable        Boolean                    @default(false)
   transportAvailable     Boolean                    @default(false)
   scholarshipAvailable   Boolean                    @default(false)
+  drccAccepted           Boolean                    @default(false)
   applicationFee         Float?
   featured               Boolean                    @default(false)
   verified               Boolean                    @default(false)

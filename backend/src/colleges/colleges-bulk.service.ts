@@ -54,6 +54,7 @@ export interface BulkValidationResult {
     fees?: number | string;
     placementRate?: number | string;
     hasHostel: boolean;
+    drccAccepted?: boolean;
     galleryCount: number;
     coursesCount: number;
     status: string;
@@ -289,6 +290,12 @@ const TEMPLATE_COLUMNS = [
   {
     key: 'scholarshipAvailable',
     label: 'Scholarship Available (YES/NO)',
+    required: false,
+    example: 'YES',
+  },
+  {
+    key: 'drccAccepted',
+    label: 'DRCC Accepted (YES/NO)',
     required: false,
     example: 'YES',
   },
@@ -858,6 +865,8 @@ export class CollegesBulkService {
         normalized.transportAvailable = cleanVal;
       } else if (cleanKey.includes('scholarship')) {
         normalized.scholarshipAvailable = cleanVal;
+      } else if (cleanKey.includes('drcc')) {
+        normalized.drccAccepted = cleanVal;
       } else if (cleanKey === 'logo' || cleanKey.includes('logo image') || cleanKey.includes('logo url')) {
         normalized.logo = cleanVal;
       } else if (cleanKey.includes('banner') || cleanKey.includes('cover')) {
@@ -1076,6 +1085,9 @@ export class CollegesBulkService {
       transportAvailable: this.parseBoolean(row.transportAvailable),
       transportDetails: row.transportDetails ? String(row.transportDetails).trim() : undefined,
       scholarshipAvailable: this.parseBoolean(row.scholarshipAvailable),
+      drccAccepted:
+        this.parseBoolean(row.drccAccepted) ||
+        this.parseBoolean(row.defaultCourseBiharCreditCard),
       academicResources: this.parseJsonValue<any[]>(row.academicResources, 'array'),
       campusVideoUrl: row.campusVideoUrl ? String(row.campusVideoUrl).trim() : undefined,
       campusVideos: this.parseJsonValue<any[]>(row.campusVideos, 'array'),
@@ -1091,14 +1103,16 @@ export class CollegesBulkService {
       seoKeywords: this.parseStringArray(row.seoKeywords),
       defaultCourse: row.defaultCourseName
         ? (() => {
-            const biharCc = this.parseBoolean(row.defaultCourseBiharCreditCard);
+            const drccFlag =
+              this.parseBoolean(row.drccAccepted) ||
+              this.parseBoolean(row.defaultCourseBiharCreditCard);
             const ccStates = normalizeStudentCreditCardStates(
               row.defaultCourseCreditCardStates,
-              biharCc,
+              drccFlag,
             );
             const ccAvail =
               this.parseBoolean(row.defaultCourseCreditCard) ||
-              biharCc ||
+              drccFlag ||
               ccStates.length > 0;
             const rawCat = row.defaultCourseCategory
               ? String(row.defaultCourseCategory).trim().toUpperCase().replace(/[\s-]+/g, '_')
@@ -1197,6 +1211,7 @@ export class CollegesBulkService {
       'Library, Sports Arena, Innovation Center, Student Activity Center';
     sampleRow2['Transport Available (YES/NO)'] = 'YES';
     sampleRow2['Scholarship Available (YES/NO)'] = 'YES';
+    sampleRow2['DRCC Accepted (YES/NO)'] = 'YES';
     sampleRow2['Logo Image URL'] =
       'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?w=200&q=80';
     sampleRow2['Cover / Banner URL'] =
@@ -1267,6 +1282,12 @@ export class CollegesBulkService {
     sampleRow2['Intake / Seats'] = '180';
     sampleRow2['Course Eligibility'] =
       'Class 12 with 75% aggregate in PCM and valid BITSAT score';
+    sampleRow2['Primary Course Stream / Category'] = 'ENGINEERING';
+    sampleRow2['Student Credit Card Available (YES/NO)'] = 'YES';
+    sampleRow2['Bihar Student Credit Card Yojana (YES/NO)'] = 'YES';
+    sampleRow2['Student Credit Card States (Comma Separated)'] = 'Bihar, West Bengal, Jharkhand';
+    sampleRow2['Student Credit Card Note'] = 'Eligible under Bihar Student Credit Card Yojana (DRCC) & State Loan Schemes';
+    sampleRow2['Popular Primary Course (YES/NO)'] = 'YES';
 
     if (format === 'csv') {
       const ws = XLSX.utils.json_to_sheet([sampleRow1, sampleRow2], {
@@ -1316,6 +1337,7 @@ export class CollegesBulkService {
                 : c.key === 'defaultCourseCategory'
                   ? Object.values(CourseCategory).join(', ')
                   : c.key.includes('Available') ||
+                      c.key === 'drccAccepted' ||
                       c.key === 'featured' ||
                       c.key === 'verified' ||
                       c.key === 'defaultCourseCreditCard' ||
@@ -2204,6 +2226,10 @@ export class CollegesBulkService {
             row.boysHostelAvailable ||
             row.girlsHostelAvailable,
         ),
+        drccAccepted: sanitizedData
+          ? Boolean(sanitizedData.drccAccepted)
+          : this.parseBoolean(row.drccAccepted) ||
+            this.parseBoolean(row.defaultCourseBiharCreditCard),
         galleryCount: galleryUrls.length,
         coursesCount: row.defaultCourseName ? 1 : 0,
         status: sanitizedData ? sanitizedData.status : 'PUBLISHED',
@@ -2433,6 +2459,7 @@ export class CollegesBulkService {
               transportAvailable: row.transportAvailable,
               transportDetails: row.transportDetails,
               scholarshipAvailable: row.scholarshipAvailable,
+              drccAccepted: Boolean(row.drccAccepted),
               ...(row.academicResources !== undefined ? { academicResources: row.academicResources } : {}),
               campusVideoUrl: row.campusVideoUrl,
               ...(row.campusVideos !== undefined ? { campusVideos: row.campusVideos } : {}),
@@ -2661,6 +2688,7 @@ export class CollegesBulkService {
               transportAvailable: row.transportAvailable ?? false,
               transportDetails: row.transportDetails,
               scholarshipAvailable: row.scholarshipAvailable ?? false,
+              drccAccepted: row.drccAccepted ?? false,
               ...(row.academicResources !== undefined ? { academicResources: row.academicResources } : {}),
               campusVideoUrl: row.campusVideoUrl,
               ...(row.campusVideos !== undefined ? { campusVideos: row.campusVideos } : {}),
