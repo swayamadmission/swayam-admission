@@ -8,6 +8,7 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  CreditCard,
   DollarSign,
   FileText,
   GraduationCap,
@@ -217,7 +218,8 @@ export default function CourseDetailPage() {
                 </span>
                 {(course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0)) && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                    💳 Student Credit Card
+                    <CreditCard size={12} className="shrink-0" />
+                    Student Credit Card
                     {course.studentCreditCardStates && course.studentCreditCardStates.length > 0
                       ? `: ${course.studentCreditCardStates.slice(0, 3).join(", ")}${course.studentCreditCardStates.length > 3 ? ` +${course.studentCreditCardStates.length - 3}` : ""}`
                       : " Eligible"}
@@ -1308,7 +1310,8 @@ export default function CourseDetailPage() {
                     </div>
                     {rec.studentCreditCardAvailable && (
                       <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
-                        💳 Credit Card
+                        <CreditCard size={10} className="shrink-0" />
+                        Credit Card
                         {rec.studentCreditCardStates && rec.studentCreditCardStates.length > 0
                           ? ` (${rec.studentCreditCardStates.join(", ")})`
                           : " Available"}
@@ -1387,8 +1390,9 @@ export default function CourseDetailPage() {
           <div className={`mb-4 p-4 rounded-xl border ${course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0) ? "bg-emerald-50/70 border-emerald-200" : "bg-[#F8FAFC] border-gray-100"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-[#2D5A3D]">
-                  💳 Student Credit Card Availability:
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#2D5A3D]">
+                  <CreditCard size={15} className="shrink-0" />
+                  Student Credit Card Availability:
                 </span>
                 {course.studentCreditCardAvailable || (course.studentCreditCardStates && course.studentCreditCardStates.length > 0) ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
@@ -1401,8 +1405,9 @@ export default function CourseDetailPage() {
                 )}
               </div>
               {course.studentCreditCardStates?.some((s) => s.toLowerCase() === "bihar") && (
-                <span className="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
-                  ✓ Covered under Bihar Student Credit Card Yojana (BSCCY)
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
+                  <GraduationCap size={13} className="shrink-0" />
+                  Covered under Bihar Student Credit Card Yojana (BSCCY)
                 </span>
               )}
             </div>

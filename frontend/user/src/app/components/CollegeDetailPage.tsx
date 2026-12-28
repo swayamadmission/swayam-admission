@@ -38,6 +38,7 @@ import {
   MessageCircle,
   ExternalLink,
   Layers,
+  CreditCard,
 } from "lucide-react";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
@@ -1049,7 +1050,8 @@ export default function CollegeDetailPage() {
                                   )}
                                   {(c.studentCreditCardAvailable || (Array.isArray(c.studentCreditCardStates) && c.studentCreditCardStates.length > 0)) && (
                                     <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
-                                      💳 Student Credit Card
+                                      <CreditCard size={11} className="shrink-0" />
+                                      Student Credit Card
                                       {Array.isArray(c.studentCreditCardStates) && c.studentCreditCardStates.length > 0
                                         ? `: ${c.studentCreditCardStates.join(", ")}`
                                         : " Eligible"}

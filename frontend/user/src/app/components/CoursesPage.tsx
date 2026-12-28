@@ -15,6 +15,8 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  CreditCard,
+  GraduationCap,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { coursesApi, CourseQueryParams } from "../../api/courses.api";
@@ -337,25 +339,27 @@ export default function CoursesPage() {
             <button
               type="button"
               onClick={() => setCreditCardOnly((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
                 creditCardOnly
                   ? "bg-[#4A7B5B] text-white border-[#4A7B5B]"
                   : "bg-[#F8FAFC] text-gray-700 border-gray-200 hover:border-[#4A7B5B]"
               }`}
             >
-              💳 {creditCardOnly ? "✓ Credit Card Available" : "Credit Card"}
+              <CreditCard size={13} className="shrink-0" />
+              {creditCardOnly ? "Credit Card Available" : "Credit Card"}
             </button>
 
             <button
               type="button"
               onClick={() => setBiharCreditCard((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
                 biharCreditCard
                   ? "bg-amber-600 text-white border-amber-600"
                   : "bg-amber-50/70 text-amber-900 border-amber-200 hover:border-amber-400"
               }`}
             >
-              🎓 {biharCreditCard ? "✓ Bihar Student Credit Card Yojana" : "Bihar Student Credit Card Yojana"}
+              <GraduationCap size={14} className="shrink-0" />
+              Bihar Student Credit Card Yojana
             </button>
 
             <select
@@ -375,13 +379,14 @@ export default function CoursesPage() {
             <button
               type="button"
               onClick={() => setPopularOnly((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
                 popularOnly
                   ? "bg-[#4A7B5B] text-white border-[#4A7B5B]"
                   : "bg-[#F8FAFC] text-gray-700 border-gray-200 hover:border-[#4A7B5B]"
               }`}
             >
-              ⭐ {popularOnly ? "✓ Popular Courses" : "Popular Courses"}
+              <Star size={13} className="shrink-0" />
+              Popular Courses
             </button>
           </div>
         </div>
@@ -494,8 +499,9 @@ export default function CoursesPage() {
                           </span>
                         )}
                         {course.featured && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
-                            ⭐ Popular
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                            <Star size={10} className="fill-amber-500 text-amber-500 shrink-0" />
+                            Popular
                           </span>
                         )}
                       </div>
@@ -504,7 +510,8 @@ export default function CoursesPage() {
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800"
                           style={{ fontSize: "10px", fontWeight: 600 }}
                         >
-                          💳 Credit Card
+                          <CreditCard size={10} className="shrink-0" />
+                          Credit Card
                           {course.studentCreditCardStates && course.studentCreditCardStates.length > 0
                             ? `: ${course.studentCreditCardStates.slice(0, 2).join(", ")}${course.studentCreditCardStates.length > 2 ? ` +${course.studentCreditCardStates.length - 2}` : ""}`
                             : " Available"}
