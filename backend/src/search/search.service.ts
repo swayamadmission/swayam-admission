@@ -75,6 +75,85 @@ function scoreRelevance(title: string, kw: string, bonus: number = 0): number {
   return score;
 }
 
+function normalizeEntityKey(value?: string | null): string {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function formatStreamLabel(raw: string): string {
+  const cleaned = raw.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  if (cleaned === cleaned.toUpperCase()) {
+    return cleaned
+      .toLowerCase()
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  return cleaned;
+}
+
+function addUniqueStream(streamMap: Map<string, string>, raw?: string | null): void {
+  if (!raw) return;
+  const formatted = formatStreamLabel(raw);
+  if (!formatted) return;
+  const key = normalizeEntityKey(formatted);
+  if (!key) return;
+  const existing = streamMap.get(key);
+  if (!existing) {
+    streamMap.set(key, formatted);
+    return;
+  }
+  // Prefer curated mixed-case labels over uppercase-converted ones
+  const existingHasLower = /[a-z]/.test(existing);
+  const nextHasLower = /[a-z]/.test(formatted);
+  if (!existingHasLower && nextHasLower) {
+    streamMap.set(key, formatted);
+  }
+}
+
+function dedupeByEntityKey<T>(items: T[], getKey: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    const k = getKey(item);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(item);
+  }
+  return out;
+}
+
+function dedupeCourseMasters(items: any[]): any[] {
+  const byKey = new Map<string, any>();
+  for (const item of items) {
+    const key =
+      item.canonicalKey ||
+      `${normalizeEntityKey(item.name)}::${String(item.level || '').toUpperCase()}`;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...item });
+      continue;
+    }
+    const existingCount = existing.offeringCount ?? 0;
+    const nextCount = item.offeringCount ?? 0;
+    const mergedCount = existingCount + nextCount;
+    const fees = [
+      existing.minFee,
+      existing.maxFee,
+      item.minFee,
+      item.maxFee,
+    ].filter((f): f is number => typeof f === 'number' && f > 0);
+    const preferred = nextCount > existingCount ? { ...item } : { ...existing };
+    preferred.offeringCount = mergedCount;
+    preferred.minFee = fees.length ? Math.min(...fees) : null;
+    preferred.maxFee = fees.length ? Math.max(...fees) : null;
+    byKey.set(key, preferred);
+  }
+  return Array.from(byKey.values());
+}
+
 @Injectable()
 export class SearchService {
   constructor(private readonly prisma: PrismaService) {}
@@ -160,14 +239,16 @@ export class SearchService {
             take: takeCount * 2,
           })
           .then((res) => {
-            const ranked = res
-              .map((c) => ({
-                item: c,
-                score: scoreRelevance(c.name, trimmed, (c.featured ? 10 : 0) + (c.nirfRanking ? 5 : 0)),
-              }))
-              .sort((a, b) => b.score - a.score)
-              .slice(0, takeCount)
-              .map((r) => r.item);
+            const ranked = dedupeByEntityKey(
+              res
+                .map((c) => ({
+                  item: c,
+                  score: scoreRelevance(c.name, trimmed, (c.featured ? 10 : 0) + (c.nirfRanking ? 5 : 0)),
+                }))
+                .sort((a, b) => b.score - a.score)
+                .map((r) => r.item),
+              (c) => `${normalizeEntityKey(c.name)}::${normalizeEntityKey(c.city)}`,
+            ).slice(0, takeCount);
             return { type: 'colleges', data: ranked };
           }),
       );
@@ -208,20 +289,22 @@ export class SearchService {
             take: takeCount * 2,
           })
           .then((res) => {
-            const ranked = res
-              .map((cm) => {
-                const fees = cm.offerings.map((o) => o.totalFees).filter((f): f is number => typeof f === 'number' && f > 0);
-                return {
-                  item: {
-                    ...cm,
-                    offeringCount: new Set(cm.offerings.map((o) => o.collegeId)).size,
-                    minFee: fees.length ? Math.min(...fees) : null,
-                    maxFee: fees.length ? Math.max(...fees) : null,
-                    college: cm.offerings[0]?.college || null,
-                  },
-                  score: scoreRelevance(cm.name, trimmed, cm.featured ? 8 : 0),
-                };
-              })
+            const mapped = res.map((cm) => {
+              const fees = cm.offerings.map((o) => o.totalFees).filter((f): f is number => typeof f === 'number' && f > 0);
+              return {
+                ...cm,
+                offeringCount: new Set(cm.offerings.map((o) => o.collegeId)).size,
+                minFee: fees.length ? Math.min(...fees) : null,
+                maxFee: fees.length ? Math.max(...fees) : null,
+                college: cm.offerings[0]?.college || null,
+              };
+            });
+            const deduped = dedupeCourseMasters(mapped);
+            const ranked = deduped
+              .map((cm) => ({
+                item: cm,
+                score: scoreRelevance(cm.name, trimmed, (cm.featured ? 8 : 0) + Math.min(cm.offeringCount || 0, 10)),
+              }))
               .sort((a, b) => b.score - a.score)
               .slice(0, takeCount)
               .map((r) => r.item);
@@ -351,14 +434,16 @@ export class SearchService {
           }));
 
           const combined = [...guideBlogs, ...formattedCareers];
-          const ranked = combined
-            .map((g) => ({
-              item: g,
-              score: scoreRelevance(g.title, trimmed, (g as any).featured ? 5 : 0),
-            }))
-            .sort((a, b) => b.score - a.score)
-            .slice(0, takeCount)
-            .map((r) => r.item);
+          const ranked = dedupeByEntityKey(
+            combined
+              .map((g) => ({
+                item: g,
+                score: scoreRelevance(g.title, trimmed, (g as any).featured ? 5 : 0),
+              }))
+              .sort((a, b) => b.score - a.score)
+              .map((r) => r.item),
+            (g) => normalizeEntityKey(g.title) || g.id,
+          ).slice(0, takeCount);
 
           return { type: 'guides', data: ranked };
         }),
@@ -461,26 +546,29 @@ export class SearchService {
             take: 6,
           }),
         ]).then(([courseCats, careerStreams]) => {
-          const streamSet = new Set<string>();
+          const streamMap = new Map<string, string>();
           courseCats.forEach((c) => {
             if (c.category && c.category.toLowerCase().includes(trimmed.toLowerCase())) {
-              streamSet.add(c.category.replace(/_/g, ' '));
+              addUniqueStream(streamMap, c.category);
+            }
+            if (c.stream && c.stream.toLowerCase().includes(trimmed.toLowerCase())) {
+              addUniqueStream(streamMap, c.stream);
             }
           });
           careerStreams.forEach((c) => {
-            if (c.stream) streamSet.add(c.stream);
+            if (c.stream) addUniqueStream(streamMap, c.stream);
           });
 
           // Check known streams for keyword match
           KNOWN_STREAMS.forEach((ks) => {
             if (ks.toLowerCase().includes(trimmed.toLowerCase())) {
-              streamSet.add(ks);
+              addUniqueStream(streamMap, ks);
             }
           });
 
-          const streamItems = Array.from(streamSet)
+          const streamItems = Array.from(streamMap.values())
             .map((stream) => ({
-              id: `stream-${stream.toLowerCase().replace(/\s+/g, '-')}`,
+              id: `stream-${stream.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
               name: stream,
               title: stream,
               type: 'Stream',
@@ -782,16 +870,23 @@ export class SearchService {
         take: 6,
       }),
 
-      // Courses
-      this.prisma.course.findMany({
+      // Courses (Unique Canonical CourseMasters)
+      this.prisma.courseMaster.findMany({
         where: {
-          status: { not: 'ARCHIVED' },
-          OR: courseOrConditions,
+          status: 'PUBLISHED',
+          OR: [
+            ...courseOrConditions,
+            { stream: searchFilter },
+            { specialization: searchFilter },
+          ],
         },
         include: {
-          college: { select: { name: true, city: true } },
+          offerings: {
+            where: { status: { in: ['PUBLISHED', 'ACTIVE'] }, college: { status: { not: 'ARCHIVED' } } },
+            select: { collegeId: true },
+          },
         },
-        take: 6,
+        take: 10,
       }),
 
       // Study Materials
@@ -974,20 +1069,28 @@ export class SearchService {
       .slice(0, 4)
       .map((r) => r.item);
 
-    // Format & Rank Courses
-    const courseItems: SearchSuggestionItem[] = courses
+    // Format & Rank Courses (Canonical & Deduplicated)
+    const courseItems: SearchSuggestionItem[] = dedupeCourseMasters(
+      courses.map((co) => ({
+        ...co,
+        offeringCount: new Set((co.offerings || []).map((o: any) => o.collegeId)).size,
+      })),
+    )
       .map((co) => ({
         item: {
           id: co.id,
           title: co.name,
-          subtitle: co.college?.name ? `Offered by ${co.college.name}` : (co.category || 'Academic Course'),
+          subtitle:
+            co.offeringCount > 0
+              ? `Offered by ${co.offeringCount} ${co.offeringCount === 1 ? 'college' : 'colleges'}`
+              : (co.stream || co.category || 'Academic Course'),
           type: 'course' as const,
           slug: co.slug || co.id,
-          badge: co.category || 'Course',
-          url: `/courses?q=${encodeURIComponent(co.name)}`,
+          badge: co.stream || co.category || 'Course',
+          url: `/courses/${co.slug || co.id}`,
           meta: co,
         },
-        score: scoreRelevance(co.name, trimmed, co.featured ? 6 : 0),
+        score: scoreRelevance(co.name, trimmed, (co.featured ? 6 : 0) + Math.min(co.offeringCount || 0, 5)),
       }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 4)
@@ -1060,12 +1163,18 @@ export class SearchService {
       meta: s,
     }));
 
-    // Format Streams matching keyword
-    const streamItems: SearchSuggestionItem[] = KNOWN_STREAMS
-      .filter((stream) => stream.toLowerCase().includes(trimmed.toLowerCase()))
+    // Format Streams matching keyword (case-insensitive dedupe)
+    const suggestionStreamMap = new Map<string, string>();
+    matchingCategories.forEach((cat) => addUniqueStream(suggestionStreamMap, cat));
+    KNOWN_STREAMS.forEach((stream) => {
+      if (stream.toLowerCase().includes(trimmed.toLowerCase())) {
+        addUniqueStream(suggestionStreamMap, stream);
+      }
+    });
+    const streamItems: SearchSuggestionItem[] = Array.from(suggestionStreamMap.values())
       .slice(0, 3)
       .map((stream) => ({
-        id: `stream-${stream.toLowerCase().replace(/\s+/g, '-')}`,
+        id: `stream-${stream.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         title: stream,
         subtitle: `Explore ${stream} courses and colleges`,
         type: 'stream' as const,
@@ -1175,13 +1284,16 @@ export class SearchService {
           orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
         }),
 
-        // Top Trending Courses
-        this.prisma.course.findMany({
-          where: { status: { not: 'ARCHIVED' } },
+        // Top Trending Courses (Canonical CourseMasters)
+        this.prisma.courseMaster.findMany({
+          where: { status: 'PUBLISHED' },
           include: {
-            college: { select: { name: true, city: true } },
+            offerings: {
+              where: { status: { in: ['PUBLISHED', 'ACTIVE'] }, college: { status: { not: 'ARCHIVED' } } },
+              select: { collegeId: true },
+            },
           },
-          take: 4,
+          take: 6,
           orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
         }),
 
@@ -1330,18 +1442,25 @@ export class SearchService {
       });
     }
 
-    // Dynamic Streams extracted from active courses & study materials
-    const streamSet = new Set<string>();
+    // Dynamic Streams extracted from active courses & study materials (case-insensitive dedupe)
+    const trendingStreamMap = new Map<string, string>();
     courses.forEach((c) => {
-      if (c.category) streamSet.add(c.category.toString().replace(/_/g, ' '));
+      if (c.category) addUniqueStream(trendingStreamMap, c.category.toString());
+      if ((c as any).stream) addUniqueStream(trendingStreamMap, (c as any).stream);
     });
     studyMaterials.forEach((m) => {
-      if (m.stream) streamSet.add(m.stream);
-      if (m.category) streamSet.add(m.category);
+      if (m.stream) addUniqueStream(trendingStreamMap, m.stream);
+      if (m.category) addUniqueStream(trendingStreamMap, m.category);
     });
-    KNOWN_STREAMS.slice(0, 6).forEach((s) => streamSet.add(s));
+    KNOWN_STREAMS.slice(0, 6).forEach((s) => addUniqueStream(trendingStreamMap, s));
 
-    const streams = Array.from(streamSet).slice(0, 8);
+    const streams = Array.from(trendingStreamMap.values()).slice(0, 8);
+    const dedupedTrendingCourses = dedupeCourseMasters(
+      courses.map((co) => ({
+        ...co,
+        offeringCount: new Set((co.offerings || []).map((o: any) => o.collegeId)).size,
+      })),
+    ).slice(0, 4);
 
     return {
       searches,
@@ -1354,13 +1473,16 @@ export class SearchService {
         url: `/colleges/${c.id}`,
         meta: c,
       })),
-      courses: courses.map((co) => ({
+      courses: dedupedTrendingCourses.map((co) => ({
         id: co.id,
         title: co.name,
-        subtitle: co.college?.name ? `Offered by ${co.college.name}` : (co.category || 'Course'),
+        subtitle:
+          co.offeringCount > 0
+            ? `Offered by ${co.offeringCount} ${co.offeringCount === 1 ? 'college' : 'colleges'}`
+            : (co.stream || co.category || 'Course'),
         type: 'course' as const,
-        badge: co.category || 'Course',
-        url: `/courses?q=${encodeURIComponent(co.name)}`,
+        badge: co.stream || co.category || 'Course',
+        url: `/courses/${co.slug || co.id}`,
         meta: co,
       })),
       studyMaterials: studyMaterials.map((sm) => ({

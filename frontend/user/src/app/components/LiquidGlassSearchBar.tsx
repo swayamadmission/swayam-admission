@@ -140,18 +140,40 @@ export const LiquidGlassSearchBar: React.FC<LiquidGlassSearchBarProps> = ({
         .getSuggestions(trimmed)
         .then((res) => {
           if (res.data) {
+            const norm = (v?: string) =>
+              String(v || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+            const dedupeItems = (items: SearchSuggestionItem[] = []) => {
+              const seen = new Set<string>();
+              return items.filter((it) => {
+                const k = `${it.type}::${norm(it.title)}`;
+                if (!norm(it.title) || seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+            };
+            const colleges = dedupeItems(res.data.colleges || []);
+            const courses = dedupeItems(res.data.courses || []);
+            const studyMaterials = dedupeItems(res.data.studyMaterials || []);
+            const guides = dedupeItems(res.data.guides || []);
+            const exams = dedupeItems(res.data.exams || []);
+            const scholarships = dedupeItems(res.data.scholarships || []);
+            const streams = dedupeItems(res.data.streams || []);
+            const blogs = dedupeItems(res.data.blogs || []);
+            const reports = dedupeItems(res.data.reports || []);
+            const locations = dedupeItems(res.data.locations || []);
+            const all = dedupeItems(res.data.all || []);
             setSuggestions({
-              all: res.data.all || [],
-              colleges: res.data.colleges || [],
-              courses: res.data.courses || [],
-              studyMaterials: res.data.studyMaterials || [],
-              guides: res.data.guides || [],
-              exams: res.data.exams || [],
-              scholarships: res.data.scholarships || [],
-              streams: res.data.streams || [],
-              blogs: res.data.blogs || [],
-              reports: res.data.reports || [],
-              locations: res.data.locations || [],
+              all,
+              colleges,
+              courses,
+              studyMaterials,
+              guides,
+              exams,
+              scholarships,
+              streams,
+              blogs,
+              reports,
+              locations,
             });
           }
         })

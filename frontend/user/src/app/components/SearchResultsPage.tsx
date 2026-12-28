@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useSearchParams, Link } from "react-router";
 import {
   Search,
@@ -64,16 +64,128 @@ export const SearchResultsPage: React.FC = () => {
       });
   }, [query]);
 
-  const colleges = results.colleges || [];
-  const courses = results.courses || [];
-  const studyMaterials = results.studyMaterials || [];
-  const guides = results.guides || [];
-  const exams = results.exams || [];
-  const scholarships = results.scholarships || [];
-  const streams = results.streams || [];
-  const blogs = results.blogs || [];
-  const reports = results.reports || [];
-  const locations = results.locations || [];
+  const normalizeKey = (val?: string | null) =>
+    String(val || "")
+      .toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+
+  const dedupeSimple = (list: any[], getKey: (item: any) => string) => {
+    const seen = new Set<string>();
+    const out: any[] = [];
+    for (const item of list || []) {
+      const k = getKey(item) || String(item?.id || "");
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(item);
+    }
+    return out;
+  };
+
+  const colleges = useMemo(
+    () =>
+      dedupeSimple(
+        results.colleges || [],
+        (c) => `${normalizeKey(c.name)}::${normalizeKey(c.city)}` || String(c.id || ""),
+      ),
+    [results.colleges],
+  );
+
+  const courses = useMemo(() => {
+    const byKey = new Map<string, any>();
+    for (const co of results.courses || []) {
+      const key =
+        co.courseMasterId ||
+        `${normalizeKey(co.name)}::${String(co.level || "").toUpperCase()}` ||
+        String(co.id || "");
+      if (!key) continue;
+      const existing = byKey.get(key);
+      const coCollegeKey = co.college?.id || normalizeKey(co.college?.name);
+      if (!existing) {
+        const collegeKeys = new Set<string>();
+        if (coCollegeKey) collegeKeys.add(coCollegeKey);
+        byKey.set(key, {
+          ...co,
+          _collegeKeys: collegeKeys,
+          _hasCanonicalMaster: typeof co.offeringCount === "number" || Boolean(co.courseMasterId),
+        });
+        continue;
+      }
+      if (coCollegeKey) existing._collegeKeys.add(coCollegeKey);
+      // Merge counts if API returned multiple canonical rows or individual offerings
+      if (typeof co.offeringCount === "number" && typeof existing.offeringCount === "number") {
+        existing.offeringCount = Math.max(existing.offeringCount, existing._collegeKeys.size) + co.offeringCount;
+      } else if (existing._collegeKeys.size > 0) {
+        existing.offeringCount = existing._collegeKeys.size;
+        existing._hasCanonicalMaster = false;
+      }
+      if (!existing.stream && co.stream) existing.stream = co.stream;
+      if (!existing.category && co.category) existing.category = co.category;
+    }
+    return Array.from(byKey.values()).map(({ _collegeKeys, _hasCanonicalMaster, ...rest }) => ({
+      ...rest,
+      offeringCount:
+        typeof rest.offeringCount === "number"
+          ? rest.offeringCount
+          : _collegeKeys.size > 1
+            ? _collegeKeys.size
+            : undefined,
+      _linkToQueryFallback: !_hasCanonicalMaster && _collegeKeys.size > 1,
+    }));
+  }, [results.courses]);
+
+  const studyMaterials = useMemo(
+    () => dedupeSimple(results.studyMaterials || [], (m) => normalizeKey(m.title) || m.id),
+    [results.studyMaterials],
+  );
+  const guides = useMemo(
+    () => dedupeSimple(results.guides || [], (g) => normalizeKey(g.title) || g.id),
+    [results.guides],
+  );
+  const exams = useMemo(
+    () => dedupeSimple(results.exams || [], (e) => normalizeKey(e.examName) || e.id),
+    [results.exams],
+  );
+  const scholarships = useMemo(
+    () => dedupeSimple(results.scholarships || [], (s) => normalizeKey(s.scholarshipName) || s.id),
+    [results.scholarships],
+  );
+  const streams = useMemo(() => {
+    const byKey = new Map<string, any>();
+    for (const st of results.streams || []) {
+      const label = String(st?.name || st?.title || "").replace(/_/g, " ").trim();
+      const key = normalizeKey(label);
+      if (!key) continue;
+      const existing = byKey.get(key);
+      if (!existing) {
+        const display =
+          label === label.toUpperCase()
+            ? label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+            : label;
+        byKey.set(key, { ...st, name: display, title: display });
+        continue;
+      }
+      const existingLower = /[a-z]/.test(String(existing.name || ""));
+      const nextLower = /[a-z]/.test(label);
+      if (!existingLower && nextLower) {
+        byKey.set(key, { ...st, name: label, title: label });
+      }
+    }
+    return Array.from(byKey.values());
+  }, [results.streams]);
+  const blogs = useMemo(
+    () => dedupeSimple(results.blogs || [], (b) => normalizeKey(b.title) || b.id),
+    [results.blogs],
+  );
+  const reports = useMemo(
+    () => dedupeSimple(results.reports || [], (r) => normalizeKey(r.title) || r.id),
+    [results.reports],
+  );
+  const locations = useMemo(
+    () => dedupeSimple(results.locations || [], (l) => normalizeKey(l.name || l.title) || l.id),
+    [results.locations],
+  );
 
   const totalResults =
     colleges.length +
@@ -448,7 +560,11 @@ export const SearchResultsPage: React.FC = () => {
                   {courses.map((co: any) => (
                     <Link
                       key={co.id}
-                      to={`/courses/${co.slug || co.id}`}
+                      to={
+                        co._linkToQueryFallback
+                          ? `/courses?q=${encodeURIComponent(co.name)}`
+                          : `/courses/${co.courseMaster?.slug || co.slug || co.id}`
+                      }
                       className="bg-white p-4 rounded-2xl border border-gray-200 hover:border-emerald-500/50 hover:shadow-lg transition-all flex flex-col justify-between group"
                     >
                       <div>
