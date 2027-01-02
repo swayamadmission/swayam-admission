@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   ChevronRight, Award, Calendar, Users, CheckCircle, FileText, Clock,
-  ExternalLink, ChevronDown, ChevronUp, ArrowRight, IndianRupee
+  ExternalLink, ChevronDown, ChevronUp, ArrowRight, IndianRupee, Sparkles, Globe, MapPin
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { scholarshipsApi } from "../../api/scholarships.api";
@@ -197,6 +197,76 @@ export default function ScholarshipDetailPage() {
   const apiScholarship = scholarshipRes?.data;
   const related = (relatedRes?.data?.data || []).filter((s: any) => s.slug !== slug);
 
+  // Dynamic SEO, AEO & GEO Head Injection (Meta, Canonical, OG, Twitter, JSON-LD)
+  useEffect(() => {
+    if (!apiScholarship) return;
+    const setMeta = (attr: "name" | "property", key: string, content?: string) => {
+      if (!content) return;
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    document.title =
+      apiScholarship.seoTitle ||
+      `${apiScholarship.scholarshipName} Eligibility, Amount & Apply | Swayam Admission`;
+    setMeta(
+      "name",
+      "description",
+      apiScholarship.seoDescription ||
+        apiScholarship.aiSummary ||
+        apiScholarship.description ||
+        `${apiScholarship.scholarshipName} scholarship details.`,
+    );
+    if (Array.isArray(apiScholarship.seoKeywords) && apiScholarship.seoKeywords.length > 0) {
+      setMeta("name", "keywords", apiScholarship.seoKeywords.join(", "));
+    }
+    setMeta("name", "robots", apiScholarship.metaRobots || "index, follow");
+    setMeta("property", "og:title", apiScholarship.ogTitle || apiScholarship.seoTitle || apiScholarship.scholarshipName);
+    setMeta(
+      "property",
+      "og:description",
+      apiScholarship.ogDescription || apiScholarship.seoDescription || apiScholarship.aiSummary || apiScholarship.description,
+    );
+    setMeta("property", "og:type", "article");
+    if (apiScholarship.ogImage) setMeta("property", "og:image", apiScholarship.ogImage);
+    setMeta("name", "twitter:card", apiScholarship.twitterCard || "summary_large_image");
+    setMeta("name", "twitter:title", apiScholarship.ogTitle || apiScholarship.seoTitle || apiScholarship.scholarshipName);
+    setMeta(
+      "name",
+      "twitter:description",
+      apiScholarship.ogDescription || apiScholarship.seoDescription || apiScholarship.aiSummary,
+    );
+
+    const canonicalHref = apiScholarship.canonicalUrl || window.location.href;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalHref);
+
+    if (Array.isArray(apiScholarship.schemaOrg) && apiScholarship.schemaOrg.length > 0) {
+      const existing = document.getElementById("json-ld-schema-scholarship");
+      if (existing) existing.remove();
+      const script = document.createElement("script");
+      script.type = "application/ld+json";
+      script.id = "json-ld-schema-scholarship";
+      script.innerHTML = JSON.stringify(apiScholarship.schemaOrg);
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      const existing = document.getElementById("json-ld-schema-scholarship");
+      if (existing) existing.remove();
+    };
+  }, [apiScholarship]);
+
   let faqsRaw: any = [];
   try {
     if (typeof apiScholarship?.faqs === 'string') {
@@ -211,33 +281,46 @@ export default function ScholarshipDetailPage() {
     shortName: apiScholarship.scholarshipName,
     slug: apiScholarship.slug,
     category: apiScholarship.category || "General",
-    amount: apiScholarship.amount ? `₹${apiScholarship.amount}` : "Varies",
-    deadline: apiScholarship.applicationEnd ? new Date(apiScholarship.applicationEnd).toLocaleDateString() : 'N/A',
+    amount: apiScholarship.amount ? `₹${apiScholarship.amount.toLocaleString("en-IN")}` : apiScholarship.percentage ? `${apiScholarship.percentage}% Coverage` : "Varies",
+    deadline: apiScholarship.applicationEnd ? new Date(apiScholarship.applicationEnd).toLocaleDateString("en-IN") : 'N/A',
     provider: apiScholarship.provider || "N/A",
     eligibility: apiScholarship.eligibility || "See official website for eligibility criteria.",
-    students: "N/A",
+    students: apiScholarship.state || "All India",
     badge: (apiScholarship as any).badge || "",
     ...getCategoryColor(apiScholarship.category || ""),
     eligibleCategories: []
   } : null;
 
   const detail = apiScholarship ? {
-    overview: "This scholarship provides financial assistance to eligible students pursuing higher education.",
-    highlights: ["Direct bank transfer", "No repayment required"],
+    overview: apiScholarship.description || apiScholarship.aiSummary || "This scholarship provides financial assistance to eligible students pursuing higher education.",
+    highlights: (Array.isArray(apiScholarship.keyTakeaways) && apiScholarship.keyTakeaways.length > 0)
+      ? apiScholarship.keyTakeaways
+      : ["Direct bank transfer", apiScholarship.renewalRequired ? "Renewable annually" : "Merit / Need Grant"],
     eligibilityCriteria: [
-      apiScholarship.eligibility || "Must be an Indian citizen enrolled in a recognized institution"
+      apiScholarship.eligibility || "Must be an Indian citizen enrolled in a recognized institution",
+      ...(apiScholarship.incomeLimit ? [`Annual family income limit: Up to ₹${apiScholarship.incomeLimit.toLocaleString("en-IN")}`] : []),
+      ...(apiScholarship.requiredMarks ? [`Minimum required marks: ${apiScholarship.requiredMarks}%`] : []),
     ],
     benefits: [
       { label: "Scholarship Amount", value: scholarship?.amount || "Varies" },
-      { label: "Duration", value: "Duration of the course" },
+      { label: "Application Mode", value: apiScholarship.applicationMode || "ONLINE" },
+      { label: "Duration / Renewal", value: apiScholarship.renewalRequired ? "Annual Renewal Applicable" : "Course Duration" },
     ],
     documents: apiScholarship.requiredDocuments?.length ? apiScholarship.requiredDocuments : DEFAULT_DETAIL.documents,
     steps: DEFAULT_DETAIL.steps,
     dates: [
-      { event: "Application Opens", date: apiScholarship.applicationStart ? new Date(apiScholarship.applicationStart).toLocaleDateString() : 'TBA' },
-      { event: "Last Date to Apply", date: apiScholarship.applicationEnd ? new Date(apiScholarship.applicationEnd).toLocaleDateString() : 'TBA' },
+      { event: "Application Opens", date: apiScholarship.applicationStart ? new Date(apiScholarship.applicationStart).toLocaleDateString("en-IN") : 'TBA' },
+      { event: "Last Date to Apply", date: apiScholarship.applicationEnd ? new Date(apiScholarship.applicationEnd).toLocaleDateString("en-IN") : 'TBA' },
     ],
-    faqs: faqsRaw.length ? faqsRaw : DEFAULT_DETAIL.faqs,
+    faqs: (Array.isArray(faqsRaw) && faqsRaw.length
+      ? faqsRaw
+      : Array.isArray(apiScholarship.aeoQuickAnswers) && apiScholarship.aeoQuickAnswers.length
+        ? apiScholarship.aeoQuickAnswers
+        : DEFAULT_DETAIL.faqs
+    ).map((f: any) => ({
+      q: f.q || f.question,
+      a: f.a || f.answer,
+    })),
     applyUrl: apiScholarship.officialWebsite || DEFAULT_DETAIL.applyUrl,
   } : DEFAULT_DETAIL;
 
@@ -337,11 +420,38 @@ export default function ScholarshipDetailPage() {
 
             {activeTab === "overview" && (
               <div className="space-y-6">
+                {/* AEO Direct Answer & TL;DR (Speakable for Voice/AI) */}
+                {(apiScholarship?.aiSummary || apiScholarship?.tldr) && (
+                  <div className="aeo-direct-answer bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
+                      <Sparkles size={16} className="text-amber-600" /> Quick Answer &amp; Overview
+                    </div>
+                    {apiScholarship?.aiSummary && (
+                      <p className="text-slate-800 text-sm leading-relaxed font-medium">{apiScholarship.aiSummary}</p>
+                    )}
+                    {apiScholarship?.tldr && (
+                      <p className="text-xs text-amber-900/90 font-semibold pt-1 border-t border-amber-200/60">
+                        TL;DR: {apiScholarship.tldr}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <div className="bg-white rounded-2xl p-6 border border-gray-100">
-                  <h2 className="mb-3" style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>About this Scholarship</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>About this Scholarship</h2>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold">
+                      <MapPin size={12} /> {apiScholarship?.geoTargetRegion || apiScholarship?.state || "All India"}
+                    </span>
+                  </div>
                   <p style={{ fontSize: "14px", color: "#475569", lineHeight: 1.7 }}>{detail.overview}</p>
+                  {apiScholarship?.geoSummary && apiScholarship.geoSummary !== detail.overview && (
+                    <p className="mt-3 pt-3 border-t border-gray-100 text-xs text-slate-600 leading-relaxed">
+                      {apiScholarship.geoSummary}
+                    </p>
+                  )}
                 </div>
-                <div className="bg-white rounded-2xl p-6 border border-gray-100">
+                <div className="aeo-key-takeaways bg-white rounded-2xl p-6 border border-gray-100">
                   <h2 className="mb-4" style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>Key Highlights</h2>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {detail.highlights.map((h, i) => (
@@ -363,6 +473,30 @@ export default function ScholarshipDetailPage() {
                     ))}
                   </div>
                 </div>
+                {(apiScholarship?.officialWebsite || (Array.isArray(apiScholarship?.citations) && apiScholarship.citations.length > 0)) && (
+                  <div className="bg-white rounded-2xl p-5 border border-gray-100 space-y-2">
+                    <h4 style={{ fontSize: "13px", fontWeight: 700, color: "#4A7B5B" }} className="flex items-center gap-1.5">
+                      <Globe size={14} /> Official Authority &amp; References
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {apiScholarship?.officialWebsite && (
+                        <a
+                          href={apiScholarship.officialWebsite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs px-3 py-1.5 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] font-semibold hover:underline"
+                        >
+                          Official Website ↗
+                        </a>
+                      )}
+                      {(apiScholarship?.citations ?? []).slice(0, 4).map((cite, idx) => (
+                        <span key={idx} className="text-xs px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-gray-100 text-slate-600">
+                          {cite}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

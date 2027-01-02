@@ -24,11 +24,11 @@ export class CreateScholarshipDto {
 
   @IsOptional()
   @IsString()
-  scholarshipType?: string; // Merit, Need Based, Minority, Government, Special
+  scholarshipType?: string; // Merit Based, Need Based, Minority, Sports, Special Ability, General
 
   @IsOptional()
   @IsString()
-  category?: string; // Central, State, Private, Corporate, NGO
+  category?: string; // Central, State, Private, Corporate, NGO, University
 
   @IsOptional()
   @IsString()
@@ -110,6 +110,93 @@ export class CreateScholarshipDto {
 
   @IsOptional()
   faqs?: any;
+
+  // ── SEO Fields ────────────────────────────────────────────────────────────
+  @IsOptional()
+  @IsString()
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  seoKeywords?: string[];
+
+  @IsOptional()
+  @IsString()
+  canonicalUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  metaRobots?: string;
+
+  @IsOptional()
+  @IsString()
+  ogTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  ogDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  ogImage?: string;
+
+  @IsOptional()
+  @IsString()
+  twitterCard?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  sitemapInclusion?: boolean;
+
+  // ── AEO Fields ────────────────────────────────────────────────────────────
+  @IsOptional()
+  @IsString()
+  aiSummary?: string;
+
+  @IsOptional()
+  @IsString()
+  tldr?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  keyTakeaways?: string[];
+
+  @IsOptional()
+  aeoQuickAnswers?: any;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  voiceQueries?: string[];
+
+  // ── GEO Fields ────────────────────────────────────────────────────────────
+  @IsOptional()
+  @IsString()
+  geoSummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  geoEntityTags?: string[];
+
+  @IsOptional()
+  @IsString()
+  geoTargetRegion?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  citations?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  autoOptimizeSeo?: boolean;
 
   @IsOptional()
   @IsBoolean()

@@ -66,7 +66,7 @@ export default function StateDetailPage() {
   // Fetch real scholarships from database for this state
   const { data: scholarshipsRes, isLoading: isLoadingScholarships } = useQuery({
     queryKey: ["state_scholarships", stateName, stateId],
-    queryFn: () => scholarshipsApi.findAll({ state: stateName, ...(stateId ? { stateId } : {}), limit: 50 }),
+    queryFn: () => scholarshipsApi.findAll({ state: stateName, status: "PUBLISHED", ...(stateId ? { stateId } : {}), limit: 50 }),
     enabled: !!stateName,
   });
 
@@ -113,9 +113,20 @@ export default function StateDetailPage() {
     : Array.isArray(scholarshipsRes?.data)
     ? (scholarshipsRes.data as unknown as Scholarship[])
     : [];
-  const dbScholarships: Scholarship[] = rawScholarships.filter(
-    (s: any) => s && (s.status === "PUBLISHED" || !s.status)
-  );
+  const dbScholarships: Scholarship[] = (() => {
+    const seen = new Set<string>();
+    return rawScholarships.filter((s: any) => {
+      if (!s || (s.status && s.status !== "PUBLISHED")) return false;
+      const norm = String(s.scholarshipName || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      const key = `${norm}::${s.stateId || s.state || "ALL_INDIA"}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  })();
 
   const dbUpdates: any[] = Array.isArray(updatesRes)
     ? updatesRes

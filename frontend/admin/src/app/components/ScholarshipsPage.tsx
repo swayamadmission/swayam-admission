@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Search, Plus, Download, LayoutGrid, Table2,
+  Search, Plus, Download, LayoutGrid, Table2, Upload,
   Calendar, BookOpen, GraduationCap, IndianRupee, Star, Users,
   MoreHorizontal, Edit, Trash2, Eye, ChevronLeft, ChevronRight,
   ChevronDown, Filter, CheckCircle2, Shield, Clock, Award
@@ -15,6 +15,7 @@ import {
 import { useDebounce } from "../../hooks/useDebounce";
 import ScholarshipFormModal from "./ScholarshipFormModal";
 import ScholarshipDetailDrawer from "./ScholarshipDetailDrawer";
+import BulkScholarshipUploadModal from "./BulkScholarshipUploadModal";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -69,6 +70,7 @@ export default function ScholarshipsPage() {
 
   // Modals
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedScholarship, setSelectedScholarship] = useState<Scholarship | null>(null);
   const [selectedScholarshipId, setSelectedScholarshipId] = useState<string | null>(null);
@@ -281,7 +283,15 @@ export default function ScholarshipsPage() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={() => setIsBulkOpen(true)}
+            className="h-9 px-3.5 rounded-xl border border-[#4A7B5B]/30 bg-[#E8F3EC] text-[#4A7B5B] text-sm font-semibold flex items-center gap-1.5 hover:bg-[#d8ebd2] transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            Bulk Upload (.xlsx / .csv)
+          </button>
+
           <button
             onClick={handleExport}
             className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#475569] text-sm font-medium flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors"
@@ -760,6 +770,16 @@ export default function ScholarshipsPage() {
       )}
 
       {/* ── Modals ───────────────────────────────────────────────────────────── */}
+      <BulkScholarshipUploadModal
+        isOpen={isBulkOpen}
+        onClose={() => setIsBulkOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["admin_scholarships"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_scholarships_stats"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
+        }}
+      />
+
       <ScholarshipFormModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}

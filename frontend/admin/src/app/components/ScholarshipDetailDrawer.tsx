@@ -357,6 +357,28 @@ export default function ScholarshipDetailDrawer({
                 </Section>
               )}
 
+              {/* SEO, AEO & GEO Readiness */}
+              <Section title="SEO, AEO & GEO Readiness" icon={Globe} defaultOpen={false}>
+                <div className="grid grid-cols-4 gap-2 mb-2">
+                  {[
+                    { label: "SEO", val: scholarship.seoScore ?? 0 },
+                    { label: "AEO", val: scholarship.aeoScore ?? 0 },
+                    { label: "GEO", val: scholarship.geoScore ?? 0 },
+                    { label: "Overall", val: scholarship.overallSeoScore ?? 0 },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-white p-2 rounded-lg border border-[#E2E8F0] text-center">
+                      <div className="text-xs font-bold text-[#4A7B5B]">{s.val}/100</div>
+                      <div className="text-[10px] text-[#94A3B8]">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <InfoRow label="Meta Title" value={scholarship.seoTitle} />
+                <InfoRow label="Meta Desc" value={scholarship.seoDescription} />
+                <InfoRow label="AEO Summary" value={scholarship.aiSummary} />
+                <InfoRow label="GEO Region" value={scholarship.geoTargetRegion} />
+                <InfoRow label="Slug" value={scholarship.slug} />
+              </Section>
+
               {/* Timeline */}
               <Section title="Timeline & Deadlines" icon={Calendar}>
                 <InfoRow

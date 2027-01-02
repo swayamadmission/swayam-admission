@@ -1,47 +1,29 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Search, Award, ChevronRight, Filter, X, CheckCircle, IndianRupee, Calendar, Users, TrendingUp, Sparkles } from "lucide-react";
+import { Search, Award, ChevronRight, X, CheckCircle, IndianRupee, Calendar, Users, TrendingUp, Sparkles, MapPin } from "lucide-react";
 import { PageBannerSlider } from "./common/PageBannerSlider";
 import { ScholarshipListSkeleton } from "./common/SkeletonLoaders";
-
-export interface Scholarship {
-  slug: string;
-  name: string;
-  shortName: string;
-  category: "Government" | "Merit-based" | "State-specific" | "Private/NGO";
-  amount: string;
-  amountNum: number;
-  deadline: string;
-  deadlineDate: string;
-  provider: string;
-  eligibility: string;
-  eligibleStates: string[];
-  eligibleCategories: string[];
-  maxIncome: number;
-  eligibleCourses: string[];
-  color: string;
-  bg: string;
-  students: string;
-  featured: boolean;
-  description: string;
-  badge?: string;
-}
-
 import { useQuery } from "@tanstack/react-query";
-import { scholarshipsApi, ScholarshipQueryParams } from "../../api/scholarships.api";
+import { scholarshipsApi, Scholarship as ApiScholarship, ScholarshipQueryParams } from "../../api/scholarships.api";
+import { geographyApi } from "../../api/geography.api";
 import { useDebounce } from "../../hooks/useDebounce";
 
 const getCategoryColor = (category: string) => {
   switch (category?.toLowerCase()) {
+    case "central":
     case "government": return { color: "#4A7B5B", bg: "#E8F3EC" };
-    case "merit-based": return { color: "#3B82F6", bg: "#DBEAFE" };
+    case "merit-based":
+    case "private": return { color: "#3B82F6", bg: "#DBEAFE" };
+    case "state":
     case "state-specific": return { color: "#F59E0B", bg: "#FEF3C7" };
+    case "corporate":
+    case "ngo":
     case "private/ngo": return { color: "#EC4899", bg: "#FCE7F3" };
     default: return { color: "#3B82F6", bg: "#DBEAFE" };
   }
 };
 
-const CATEGORIES = ["All", "Government", "Merit-based", "State-specific", "Private/NGO"];
+const CATEGORIES = ["All", "Central", "State", "Private", "Corporate", "NGO", "University"];
 const INCOME_OPTIONS = [
   { label: "Any Income", value: 9999999 },
   { label: "Below ₹1 Lakh", value: 100000 },
@@ -50,19 +32,42 @@ const INCOME_OPTIONS = [
   { label: "Below ₹8 Lakh", value: 800000 },
 ];
 const COURSE_OPTIONS = ["All Courses", "B.Tech", "MBBS", "B.Sc", "B.A.", "MBA", "B.Pharm", "B.Ed", "M.Sc", "LLB"];
-const STATE_OPTIONS = ["All States", "Bihar", "Uttar Pradesh", "Delhi NCR", "Punjab", "Rajasthan", "Madhya Pradesh", "Maharashtra"];
+const STATE_OPTIONS = ["All States", "Bihar", "Uttar Pradesh", "Delhi", "Punjab", "Rajasthan", "Madhya Pradesh", "Maharashtra"];
 const CATEGORY_OPTIONS = ["All", "SC", "ST", "OBC", "General-EWS", "Minorities"];
 
 const CATEGORY_COLORS: Record<string, string> = {
+  "Central": "#4A7B5B",
   "Government": "#4A7B5B",
   "Merit-based": "#3B82F6",
+  "Private": "#3B82F6",
+  "State": "#F59E0B",
   "State-specific": "#F59E0B",
+  "Corporate": "#EC4899",
+  "NGO": "#10B981",
+  "University": "#8B5CF6",
   "Private/NGO": "#EC4899",
 };
+
+function normalizeScholarshipKey(s: ApiScholarship): string {
+  const norm = String(s.scholarshipName || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[()[\]{}]/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const scope = s.stateId
+    ? String(s.stateId).toLowerCase()
+    : s.state && !["all india", "national", "central"].includes(s.state.toLowerCase())
+      ? s.state.toLowerCase().trim()
+      : "ALL_INDIA";
+  return `${norm}::${scope}`;
+}
 
 export default function ScholarshipsPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [selectedState, setSelectedState] = useState("");
   const [showChecker, setShowChecker] = useState(false);
 
   // Eligibility checker state
@@ -70,20 +75,39 @@ export default function ScholarshipsPage() {
   const [checkerCategory, setCheckerCategory] = useState("All");
   const [checkerIncome, setCheckerIncome] = useState(9999999);
   const [checkerCourse, setCheckerCourse] = useState("All Courses");
-  const [checkerResults, setCheckerResults] = useState<Scholarship[] | null>(null);
+  const [checkerResults, setCheckerResults] = useState<ApiScholarship[] | null>(null);
 
   const debouncedSearch = useDebounce(search, 500);
 
-  const queryParams: ScholarshipQueryParams = { limit: 100 };
+  const { data: statesData } = useQuery({
+    queryKey: ["public_states_list"],
+    queryFn: () => geographyApi.getStates(),
+    staleTime: 300_000,
+  });
+  const statesList = Array.isArray(statesData) ? statesData : [];
+
+  const queryParams: ScholarshipQueryParams = { status: "PUBLISHED", limit: 100 };
   if (debouncedSearch) queryParams.q = debouncedSearch;
   if (category !== "All") queryParams.category = category;
+  if (selectedState) queryParams.state = selectedState;
 
   const { data: scholarshipsRes, isLoading } = useQuery({
     queryKey: ["scholarships", queryParams],
     queryFn: () => scholarshipsApi.findAll(queryParams),
   });
 
-  const allScholarships = scholarshipsRes?.data?.data || [];
+  // Strict defensive deduplication on public website
+  const allScholarships = useMemo(() => {
+    const raw = scholarshipsRes?.data?.data || [];
+    const seen = new Set<string>();
+    return raw.filter((s) => {
+      if (s.status && s.status !== "PUBLISHED") return false;
+      const key = normalizeScholarshipKey(s);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [scholarshipsRes]);
   const filtered = allScholarships;
   const featured = allScholarships.filter((s: any) => s.featured);
 
@@ -267,13 +291,28 @@ export default function ScholarshipsPage() {
           </div>
         </div>
 
-        {/* Search + Category Filter */}
+        {/* Search + State Filter */}
         <div>
           <div className="flex flex-col sm:flex-row gap-3 mb-5">
             <div className="flex-1 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-3">
               <Search size={16} className="text-gray-400 shrink-0" />
-              <input type="text" placeholder="Search scholarships..." value={search} onChange={e => setSearch(e.target.value)}
+              <input type="text" placeholder="Search scholarships by name, provider..." value={search} onChange={e => setSearch(e.target.value)}
                 className="flex-1 bg-transparent border-none outline-none text-sm text-gray-700 placeholder:text-gray-400" />
+            </div>
+            <div className="sm:w-64 flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2.5">
+              <MapPin size={15} className="text-[#4A7B5B] shrink-0" />
+              <select
+                value={selectedState}
+                onChange={(e) => setSelectedState(e.target.value)}
+                className="flex-1 bg-transparent border-none outline-none text-sm text-gray-700 cursor-pointer"
+              >
+                <option value="">All States (Central + State)</option>
+                {statesList.map((st) => (
+                  <option key={st.id} value={st.name}>
+                    {st.name} ({st.code})
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

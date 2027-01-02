@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourseCategory } from '@prisma/client';
 import { buildExamDedupeKey } from '../exams/exam-seo-geo.util';
+import { buildScholarshipDedupeKey } from '../scholarships/scholarship-seo-geo.util';
 
 export interface SearchSuggestionItem {
   id: string;
@@ -505,7 +506,7 @@ export class SearchService {
         this.prisma.scholarship
           .findMany({
             where: {
-              status: { not: 'ARCHIVED' },
+              status: 'PUBLISHED',
               OR: [
                 { scholarshipName: searchFilter },
                 { provider: searchFilter },
@@ -517,6 +518,8 @@ export class SearchService {
               scholarshipName: true,
               provider: true,
               category: true,
+              state: true,
+              stateId: true,
               slug: true,
               amount: true,
               applicationEnd: true,
@@ -525,7 +528,18 @@ export class SearchService {
             take: takeCount * 2,
           })
           .then((res) => {
-            const ranked = res
+            const seenSch = new Set<string>();
+            const deduped = res.filter((s) => {
+              const key = buildScholarshipDedupeKey(
+                s.scholarshipName,
+                s.stateId,
+                s.state,
+              );
+              if (seenSch.has(key)) return false;
+              seenSch.add(key);
+              return true;
+            });
+            const ranked = deduped
               .map((s) => ({
                 item: s,
                 score: scoreRelevance(s.scholarshipName, trimmed, s.featured ? 6 : 0),
@@ -989,7 +1003,7 @@ export class SearchService {
       // Scholarships
       this.prisma.scholarship.findMany({
         where: {
-          status: { not: 'ARCHIVED' },
+          status: 'PUBLISHED',
           OR: [
             { scholarshipName: searchFilter },
             { provider: searchFilter },
@@ -1001,10 +1015,12 @@ export class SearchService {
           scholarshipName: true,
           provider: true,
           category: true,
+          state: true,
+          stateId: true,
           slug: true,
           amount: true,
         },
-        take: 4,
+        take: 8,
       }),
 
       // States
@@ -1170,17 +1186,30 @@ export class SearchService {
         meta: e,
       }));
 
-    // Format Scholarships
-    const scholarshipItems: SearchSuggestionItem[] = scholarships.map((s) => ({
-      id: s.id,
-      title: s.scholarshipName,
-      subtitle: `Provider: ${s.provider || 'Verified Scheme'}${s.amount ? ` · Up to ₹${s.amount}` : ''}`,
-      type: 'scholarship' as const,
-      slug: s.slug || s.id,
-      badge: 'Scholarship',
-      url: `/scholarships/${s.slug || s.id}`,
-      meta: s,
-    }));
+    // Format Scholarships (deduplicated)
+    const seenSugSch = new Set<string>();
+    const scholarshipItems: SearchSuggestionItem[] = scholarships
+      .filter((s) => {
+        const key = buildScholarshipDedupeKey(
+          s.scholarshipName,
+          (s as any).stateId,
+          (s as any).state,
+        );
+        if (seenSugSch.has(key)) return false;
+        seenSugSch.add(key);
+        return true;
+      })
+      .slice(0, 4)
+      .map((s) => ({
+        id: s.id,
+        title: s.scholarshipName,
+        subtitle: `Provider: ${s.provider || 'Verified Scheme'}${s.amount ? ` · Up to ₹${s.amount}` : ''}`,
+        type: 'scholarship' as const,
+        slug: s.slug || s.id,
+        badge: 'Scholarship',
+        url: `/scholarships/${s.slug || s.id}`,
+        meta: s,
+      }));
 
     // Format Streams matching keyword (case-insensitive dedupe)
     const suggestionStreamMap = new Map<string, string>();
@@ -1375,16 +1404,18 @@ export class SearchService {
 
         // Top Trending Scholarships
         this.prisma.scholarship.findMany({
-          where: { status: { not: 'ARCHIVED' } },
+          where: { status: 'PUBLISHED' },
           select: {
             id: true,
             scholarshipName: true,
             provider: true,
             category: true,
+            state: true,
+            stateId: true,
             slug: true,
             amount: true,
           },
-          take: 3,
+          take: 6,
           orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
         }),
 
@@ -1543,15 +1574,30 @@ export class SearchService {
             meta: e,
           }));
       })(),
-      scholarships: scholarships.map((s) => ({
-        id: s.id,
-        title: s.scholarshipName,
-        subtitle: s.provider || 'Scholarship Opportunity',
-        type: 'scholarship' as const,
-        badge: 'Scholarship',
-        url: `/scholarships/${s.slug || s.id}`,
-        meta: s,
-      })),
+      scholarships: (() => {
+        const seenTrendingSch = new Set<string>();
+        return scholarships
+          .filter((s) => {
+            const key = buildScholarshipDedupeKey(
+              s.scholarshipName,
+              (s as any).stateId,
+              (s as any).state,
+            );
+            if (seenTrendingSch.has(key)) return false;
+            seenTrendingSch.add(key);
+            return true;
+          })
+          .slice(0, 3)
+          .map((s) => ({
+            id: s.id,
+            title: s.scholarshipName,
+            subtitle: s.provider || 'Scholarship Opportunity',
+            type: 'scholarship' as const,
+            badge: 'Scholarship',
+            url: `/scholarships/${s.slug || s.id}`,
+            meta: s,
+          }));
+      })(),
       streams,
       blogs: blogs.map((b) => ({
         id: b.id,
