@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourseCategory } from '@prisma/client';
+import { buildExamDedupeKey } from '../exams/exam-seo-geo.util';
 
 export interface SearchSuggestionItem {
   id: string;
@@ -456,7 +457,7 @@ export class SearchService {
         this.prisma.exam
           .findMany({
             where: {
-              status: { not: 'ARCHIVED' },
+              status: 'PUBLISHED',
               OR: [
                 { examName: searchFilter },
                 { category: searchFilter },
@@ -469,6 +470,7 @@ export class SearchService {
               slug: true,
               category: true,
               level: true,
+              stateId: true,
               examMode: true,
               applicationEnd: true,
               examDate: true,
@@ -477,7 +479,14 @@ export class SearchService {
             take: takeCount * 2,
           })
           .then((res) => {
-            const ranked = res
+            const seenExams = new Set<string>();
+            const deduped = res.filter((e) => {
+              const key = buildExamDedupeKey(e.examName, e.stateId);
+              if (seenExams.has(key)) return false;
+              seenExams.add(key);
+              return true;
+            });
+            const ranked = deduped
               .map((e) => ({
                 item: e,
                 score: scoreRelevance(e.examName, trimmed, e.featured ? 6 : 0),
@@ -963,7 +972,7 @@ export class SearchService {
       // Exams
       this.prisma.exam.findMany({
         where: {
-          status: { not: 'ARCHIVED' },
+          status: 'PUBLISHED',
           OR: [{ examName: searchFilter }, { category: searchFilter }],
         },
         select: {
@@ -971,9 +980,10 @@ export class SearchService {
           examName: true,
           slug: true,
           category: true,
+          stateId: true,
           examMode: true,
         },
-        take: 4,
+        take: 8,
       }),
 
       // Scholarships
@@ -1139,17 +1149,26 @@ export class SearchService {
       })),
     ].slice(0, 4);
 
-    // Format Exams
-    const examItems: SearchSuggestionItem[] = exams.map((e) => ({
-      id: e.id,
-      title: e.examName,
-      subtitle: `${e.category || 'Entrance Exam'}${e.examMode ? ` · ${e.examMode}` : ''}`,
-      type: 'exam' as const,
-      slug: e.slug || e.id,
-      badge: 'Exam',
-      url: `/exams/${e.slug || e.id}`,
-      meta: e,
-    }));
+    // Format Exams (deduplicated)
+    const seenSugExams = new Set<string>();
+    const examItems: SearchSuggestionItem[] = exams
+      .filter((e) => {
+        const key = buildExamDedupeKey(e.examName, (e as any).stateId);
+        if (seenSugExams.has(key)) return false;
+        seenSugExams.add(key);
+        return true;
+      })
+      .slice(0, 4)
+      .map((e) => ({
+        id: e.id,
+        title: e.examName,
+        subtitle: `${e.category || 'Entrance Exam'}${e.examMode ? ` · ${e.examMode}` : ''}`,
+        type: 'exam' as const,
+        slug: e.slug || e.id,
+        badge: 'Exam',
+        url: `/exams/${e.slug || e.id}`,
+        meta: e,
+      }));
 
     // Format Scholarships
     const scholarshipItems: SearchSuggestionItem[] = scholarships.map((s) => ({
@@ -1341,15 +1360,16 @@ export class SearchService {
 
         // Top Trending Exams
         this.prisma.exam.findMany({
-          where: { status: { not: 'ARCHIVED' } },
+          where: { status: 'PUBLISHED' },
           select: {
             id: true,
             examName: true,
             slug: true,
             category: true,
+            stateId: true,
             examMode: true,
           },
-          take: 3,
+          take: 6,
           orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
         }),
 
@@ -1503,15 +1523,26 @@ export class SearchService {
         url: `/blog/${g.slug || g.id}`,
         meta: g,
       })),
-      exams: exams.map((e) => ({
-        id: e.id,
-        title: e.examName,
-        subtitle: e.category || 'Entrance Exam',
-        type: 'exam' as const,
-        badge: 'Exam',
-        url: `/exams/${e.slug || e.id}`,
-        meta: e,
-      })),
+      exams: (() => {
+        const seenTrending = new Set<string>();
+        return exams
+          .filter((e) => {
+            const key = buildExamDedupeKey(e.examName, (e as any).stateId);
+            if (seenTrending.has(key)) return false;
+            seenTrending.add(key);
+            return true;
+          })
+          .slice(0, 3)
+          .map((e) => ({
+            id: e.id,
+            title: e.examName,
+            subtitle: e.category || 'Entrance Exam',
+            type: 'exam' as const,
+            badge: 'Exam',
+            url: `/exams/${e.slug || e.id}`,
+            meta: e,
+          }));
+      })(),
       scholarships: scholarships.map((s) => ({
         id: s.id,
         title: s.scholarshipName,

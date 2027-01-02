@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Search, Plus, Download, LayoutGrid, Table2,
+  Search, Plus, Download, LayoutGrid, Table2, Upload,
   Calendar, BookOpen, GraduationCap, IndianRupee, Star, Users,
   MoreHorizontal, Edit, Trash2, Eye, ChevronLeft, ChevronRight,
   ChevronDown, Filter, CheckCircle2, Shield, Clock
@@ -11,6 +11,7 @@ import { organizationApi, StateItem } from "../../api/organization.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import ExamFormModal from "./ExamFormModal";
 import ExamDetailDrawer from "./ExamDetailDrawer";
+import BulkExamUploadModal from "./BulkExamUploadModal";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,7 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 };
 
 const LEVEL_LABELS: Record<string, string> = {
+  CENTRAL: "Central",
   NATIONAL: "National",
   STATE: "State",
   PRIVATE: "Private",
@@ -106,6 +108,7 @@ export default function ExamsPage() {
 
   // Modals
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
@@ -327,7 +330,15 @@ export default function ExamsPage() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={() => setIsBulkOpen(true)}
+            className="h-9 px-3.5 rounded-xl border border-[#4A7B5B]/30 bg-[#E8F3EC] text-[#4A7B5B] text-sm font-semibold flex items-center gap-1.5 hover:bg-[#d8ebd2] transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            Bulk Upload (.xlsx)
+          </button>
+
           <button
             onClick={handleExport}
             className="h-9 px-3 rounded-xl border border-[#E2E8F0] bg-white text-[#475569] text-sm font-medium flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors"
@@ -864,6 +875,16 @@ export default function ExamsPage() {
       )}
 
       {/* ── Modals ───────────────────────────────────────────────────────────── */}
+      <BulkExamUploadModal
+        isOpen={isBulkOpen}
+        onClose={() => setIsBulkOpen(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["admin_exams"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_exams_stats"] });
+          queryClient.invalidateQueries({ queryKey: ["admin_dashboard_metrics"] });
+        }}
+      />
+
       <ExamFormModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}

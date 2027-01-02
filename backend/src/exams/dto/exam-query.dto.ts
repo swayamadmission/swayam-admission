@@ -24,7 +24,7 @@ export class ExamQueryDto {
 
   @IsOptional()
   @IsString()
-  level?: string;
+  level?: string; // CENTRAL, NATIONAL, CENTRAL_NATIONAL, STATE, PRIVATE, UG, PG
 
   @IsOptional()
   @IsString()

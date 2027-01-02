@@ -443,6 +443,28 @@ export default function ExamDetailDrawer({
                 )}
               </Section>
 
+              {/* SEO, AEO & GEO */}
+              <Section title="SEO, AEO & GEO Readiness" icon={Globe} defaultOpen={false}>
+                <div className="grid grid-cols-4 gap-2 mb-2">
+                  {[
+                    { label: "SEO", val: exam.seoScore ?? 0 },
+                    { label: "AEO", val: exam.aeoScore ?? 0 },
+                    { label: "GEO", val: exam.geoScore ?? 0 },
+                    { label: "Overall", val: exam.overallSeoScore ?? 0 },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-white p-2 rounded-lg border border-[#E2E8F0] text-center">
+                      <div className="text-xs font-bold text-[#4A7B5B]">{s.val}/100</div>
+                      <div className="text-[10px] text-[#94A3B8]">{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <InfoRow label="Meta Title" value={exam.seoTitle} />
+                <InfoRow label="Meta Desc" value={exam.seoDescription} />
+                <InfoRow label="AEO Summary" value={exam.aiSummary} />
+                <InfoRow label="GEO Region" value={exam.geoTargetRegion} />
+                <InfoRow label="Slug" value={exam.slug} />
+              </Section>
+
               {/* Timeline */}
               <Section title="Metadata & Audit" icon={Clock} defaultOpen={false}>
                 <InfoRow label="Created At" value={exam.createdAt ? new Date(exam.createdAt).toLocaleString("en-IN") : "N/A"} />

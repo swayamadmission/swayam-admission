@@ -26,6 +26,30 @@ export interface Exam {
   importantBooks?: string[];
   previousYearPapers?: string[];
   faqs?: any;
+  // SEO / AEO / GEO
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string[];
+  canonicalUrl?: string;
+  metaRobots?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  twitterCard?: string;
+  aiSummary?: string;
+  tldr?: string;
+  keyTakeaways?: string[];
+  aeoQuickAnswers?: Array<{ question: string; answer: string }>;
+  voiceQueries?: string[];
+  geoSummary?: string;
+  geoEntityTags?: string[];
+  geoTargetRegion?: string;
+  citations?: string[];
+  schemaOrg?: any[];
+  seoScore?: number;
+  aeoScore?: number;
+  geoScore?: number;
+  overallSeoScore?: number;
   description?: string;
   stateId?: string;
   state?: {
@@ -33,6 +57,22 @@ export interface Exam {
     name: string;
     code: string;
   };
+  courses?: Array<{
+    courseId: string;
+    examId: string;
+    course?: {
+      id: string;
+      name: string;
+      slug?: string;
+      college?: {
+        id: string;
+        name: string;
+        slug?: string;
+        city?: string;
+        state?: string;
+      };
+    };
+  }>;
   featured: boolean;
   status: string;
 }
@@ -45,6 +85,7 @@ export interface ExamQueryParams {
   level?: string;
   stateId?: string;
   state?: string;
+  examMode?: string;
   status?: string;
   featured?: boolean;
 }

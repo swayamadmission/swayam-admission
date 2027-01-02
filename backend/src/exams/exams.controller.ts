@@ -12,9 +12,14 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { ExamsService } from './exams.service';
+import { ExamsBulkService } from './exams-bulk.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { UpdateExamDto } from './dto/update-exam.dto';
 import { ExamQueryDto } from './dto/exam-query.dto';
@@ -29,6 +34,7 @@ interface ExportExamItem {
   slug: string;
   category: string;
   level: string;
+  state?: { name: string; code: string } | null;
   examMode?: string | null;
   conductedBy?: string | null;
   applicationStart?: Date | string | null;
@@ -37,6 +43,11 @@ interface ExportExamItem {
   resultDate?: Date | string | null;
   applicationFee?: number | null;
   officialWebsite?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoScore?: number;
+  aeoScore?: number;
+  geoScore?: number;
   featured: boolean;
   status: string;
   createdAt: Date | string;
@@ -45,7 +56,10 @@ interface ExportExamItem {
 @ApiTags('Exams')
 @Controller('exams')
 export class ExamsController {
-  constructor(private readonly examsService: ExamsService) {}
+  constructor(
+    private readonly examsService: ExamsService,
+    private readonly examsBulkService: ExamsBulkService,
+  ) {}
 
   // ── Dashboard Stats ───────────────────────────────────────────────────────
   @Get('stats')
@@ -55,6 +69,84 @@ export class ExamsController {
   @ApiOperation({ summary: 'Get entrance exam dashboard statistics' })
   getDashboardStats() {
     return this.examsService.getDashboardStats();
+  }
+
+  // ── Bulk Upload Entrance Exams (.xlsx / .csv) ─────────────────────────────
+  @Get('bulk/template')
+  @ApiOperation({
+    summary:
+      'Download official bulk entrance exam import template (.xlsx or .csv) with Central/State & SEO/AEO/GEO fields',
+  })
+  async downloadBulkTemplate(
+    @Query('format') format: 'xlsx' | 'csv' = 'xlsx',
+    @Res() res: Response,
+  ) {
+    const safeFormat = format === 'csv' ? 'csv' : 'xlsx';
+    const template = await this.examsBulkService.generateTemplate(safeFormat);
+    res.setHeader('Content-Type', template.mimeType);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${template.filename}"`,
+    );
+    return res.send(template.buffer);
+  }
+
+  @Post('bulk/validate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }),
+  )
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Validate bulk entrance exam .xlsx/.csv file, check duplicates, resolve Central/State levels & score SEO/AEO/GEO',
+  })
+  async validateBulkUpload(
+    @UploadedFile() file?: Express.Multer.File,
+    @Body('rows') jsonRows?: any[],
+    @Body('autoEnrichSeo') autoEnrichSeo?: string | boolean,
+  ) {
+    if (!file && (!Array.isArray(jsonRows) || jsonRows.length === 0)) {
+      throw new BadRequestException(
+        'Please upload an Excel (.xlsx) or CSV file to validate.',
+      );
+    }
+    const autoEnrich =
+      autoEnrichSeo === undefined
+        ? true
+        : autoEnrichSeo === true || autoEnrichSeo === 'true';
+    const result = await this.examsBulkService.validateUpload(
+      file || jsonRows!,
+      { autoEnrichSeo: autoEnrich },
+    );
+    return { success: true, data: result };
+  }
+
+  @Post('bulk/import')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'CONTENT_MANAGER')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Execute bulk entrance exam import with strict duplicate prevention and SEO/AEO/GEO enrichment',
+  })
+  async executeBulkImport(
+    @Body()
+    dto: {
+      rows: any[];
+      updateStrategy?: 'SKIP_EXISTING' | 'UPDATE_EXISTING';
+      autoEnrichSeo?: boolean;
+    },
+    @Request() req: { user: { id: string } },
+  ) {
+    const result = await this.examsBulkService.executeImport(
+      dto.rows,
+      dto.updateStrategy || 'SKIP_EXISTING',
+      req.user.id,
+      dto.autoEnrichSeo !== false,
+    );
+    return { success: true, data: result };
   }
 
   // ── Export CSV ────────────────────────────────────────────────────────────
@@ -77,6 +169,7 @@ export class ExamsController {
       'Slug',
       'Category',
       'Level',
+      'State',
       'Exam Mode',
       'Conducted By',
       'Application Start',
@@ -85,6 +178,10 @@ export class ExamsController {
       'Result Date',
       'Application Fee',
       'Official Website',
+      'SEO Title',
+      'SEO Score',
+      'AEO Score',
+      'GEO Score',
       'Featured',
       'Status',
       'Created At',
@@ -97,6 +194,7 @@ export class ExamsController {
         e.slug,
         e.category,
         e.level,
+        `"${e.state?.name ?? 'All India / Central'}"`,
         e.examMode ?? '',
         `"${e.conductedBy ?? ''}"`,
         e.applicationStart
@@ -109,6 +207,10 @@ export class ExamsController {
         e.resultDate ? new Date(e.resultDate).toLocaleDateString('en-IN') : '',
         e.applicationFee ?? '',
         `"${e.officialWebsite ?? ''}"`,
+        `"${(e.seoTitle ?? '').replace(/"/g, '""')}"`,
+        e.seoScore ?? '',
+        e.aeoScore ?? '',
+        e.geoScore ?? '',
         e.featured,
         e.status,
         new Date(e.createdAt).toLocaleDateString('en-IN'),
@@ -134,9 +236,9 @@ export class ExamsController {
     return this.examsService.findAll(query);
   }
 
-  // ── Detail ────────────────────────────────────────────────────────────────
+  // ── Detail (ID or Slug) ───────────────────────────────────────────────────
   @Get(':id')
-  @ApiOperation({ summary: 'Get entrance exam details by ID' })
+  @ApiOperation({ summary: 'Get entrance exam details by ID or slug' })
   findById(@Param('id') id: string) {
     return this.examsService.findById(id);
   }

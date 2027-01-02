@@ -59,7 +59,7 @@ export default function StateDetailPage() {
   // Fetch real entrance exams from database for this state
   const { data: examsRes, isLoading: isLoadingExams } = useQuery({
     queryKey: ["state_exams", stateName, stateId],
-    queryFn: () => examsApi.findAll({ state: stateName, limit: 50 }),
+    queryFn: () => examsApi.findAll({ state: stateName, status: "PUBLISHED", limit: 50 }),
     enabled: !!stateName,
   });
 
@@ -93,9 +93,20 @@ export default function StateDetailPage() {
     : Array.isArray(examsRes?.data)
     ? (examsRes.data as unknown as Exam[])
     : [];
-  const dbExams: Exam[] = rawExams.filter(
-    (e: any) => e && (e.status === "PUBLISHED" || !e.status)
-  );
+  const dbExams: Exam[] = (() => {
+    const seen = new Set<string>();
+    return rawExams.filter((e: any) => {
+      if (!e || (e.status && e.status !== "PUBLISHED")) return false;
+      const norm = String(e.examName || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      const key = `${norm}::${e.stateId || "CENTRAL"}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  })();
 
   const rawScholarships = Array.isArray(scholarshipsRes?.data?.data)
     ? scholarshipsRes.data.data
@@ -598,9 +609,11 @@ export default function StateDetailPage() {
                               {exam.examMode === "ONLINE" ? "Online CBT" : exam.examMode === "OFFLINE" ? "Pen & Paper" : "Hybrid"}
                             </span>
                           </div>
-                          <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>
-                            {exam.examName}
-                          </h3>
+                          <Link to={`/exams/${exam.slug || exam.id}`} className="hover:underline">
+                            <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>
+                              {exam.examName}
+                            </h3>
+                          </Link>
                           <p className="text-xs text-gray-400 mt-0.5">
                             Conducted by: <span className="text-gray-600 font-medium">{exam.conductedBy || "State Examination Authority"}</span>
                           </p>

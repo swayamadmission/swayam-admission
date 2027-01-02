@@ -47,8 +47,33 @@ export interface Exam {
   importantBooks?: string[];
   previousYearPapers?: string[];
   faqs?: any;
+  // SEO
   seoTitle?: string;
   seoDescription?: string;
+  seoKeywords?: string[];
+  canonicalUrl?: string;
+  metaRobots?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  twitterCard?: string;
+  sitemapInclusion?: boolean;
+  // AEO
+  aiSummary?: string;
+  tldr?: string;
+  keyTakeaways?: string[];
+  aeoQuickAnswers?: Array<{ question: string; answer: string }>;
+  voiceQueries?: string[];
+  // GEO
+  geoSummary?: string;
+  geoEntityTags?: string[];
+  geoTargetRegion?: string;
+  citations?: string[];
+  schemaOrg?: any[];
+  seoScore?: number;
+  aeoScore?: number;
+  geoScore?: number;
+  overallSeoScore?: number;
   description?: string;
   stateId?: string;
   state?: {
@@ -71,6 +96,7 @@ export interface ExamDashboardStats {
   resultsDeclared: number;
   featuredExams: number;
   nationalExams: number;
+  centralExams?: number;
   stateExams: number;
   privateExams: number;
   mostAppliedExam: string;
@@ -126,8 +152,29 @@ export type CreateExamPayload = {
   importantBooks?: string[];
   previousYearPapers?: string[];
   faqs?: any;
+  // SEO
   seoTitle?: string;
   seoDescription?: string;
+  seoKeywords?: string[];
+  canonicalUrl?: string;
+  metaRobots?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  twitterCard?: string;
+  sitemapInclusion?: boolean;
+  // AEO
+  aiSummary?: string;
+  tldr?: string;
+  keyTakeaways?: string[];
+  aeoQuickAnswers?: Array<{ question: string; answer: string }>;
+  voiceQueries?: string[];
+  // GEO
+  geoSummary?: string;
+  geoEntityTags?: string[];
+  geoTargetRegion?: string;
+  citations?: string[];
+  autoOptimizeSeo?: boolean;
   description?: string;
   stateId?: string;
   featured?: boolean;
@@ -136,6 +183,79 @@ export type CreateExamPayload = {
 };
 
 export type UpdateExamPayload = Partial<CreateExamPayload>;
+
+export interface BulkExamPreviewRow {
+  rowIndex: number;
+  action: "CREATE" | "UPDATE" | "DUPLICATE" | "INVALID";
+  isExistingDuplicate?: boolean;
+  duplicateOfRow?: number;
+  existingExamName?: string;
+  examName: string;
+  category: string;
+  level: string;
+  stateName?: string | null;
+  examMode: string;
+  conductedBy?: string;
+  examDate?: string | null;
+  applicationFee?: number | null;
+  status: string;
+  seoScore: number;
+  aeoScore: number;
+  geoScore: number;
+  overallSeoScore: number;
+  errors: string[];
+  sanitizedData?: any;
+}
+
+export interface BulkExamValidationResponse {
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  duplicateRows: number;
+  rowsToCreate: number;
+  rowsToUpdate: number;
+  centralCount: number;
+  stateCount: number;
+  avgSeoScore: number;
+  avgAeoScore: number;
+  avgGeoScore: number;
+  errors: Array<{ row: number; examName?: string; field: string; message: string }>;
+  duplicates: Array<{
+    row: number;
+    examName: string;
+    level: string;
+    stateName?: string | null;
+    existingExamId?: string;
+    existingExamName: string;
+    duplicateOfRow?: number;
+    source: "FILE" | "DATABASE";
+    message: string;
+  }>;
+  previewRows: BulkExamPreviewRow[];
+}
+
+export interface BulkExamImportResponse {
+  totalProcessed: number;
+  successfullyCreated: number;
+  successfullyUpdated: number;
+  skipped: number;
+  failed: number;
+  duplicateRecords: number;
+  items: Array<{
+    row: number;
+    examName: string;
+    level: string;
+    stateName?: string | null;
+    status: "CREATED" | "UPDATED" | "SKIPPED" | "FAILED";
+    examId?: string;
+    slug?: string;
+    seoScore?: number;
+    aeoScore?: number;
+    geoScore?: number;
+    message?: string;
+  }>;
+  reportCsv: string;
+}
 
 // ─── API Client ──────────────────────────────────────────────────────────────
 
@@ -160,4 +280,50 @@ export const examsApi = {
 
   export: (params?: ExamQueryParams) =>
     api.get("/exams/export", { params, responseType: "blob" }),
+
+  downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx") => {
+    const res = await api.get("/exams/bulk/template", {
+      params: { format },
+      responseType: "blob",
+    });
+    const ext = format === "csv" ? "csv" : "xlsx";
+    const mime =
+      format === "csv"
+        ? "text/csv;charset=utf-8;"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const blob = new Blob([res.data as BlobPart], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `swayam_entrance_exams_bulk_template.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  validateBulkUpload: (file: File, autoEnrichSeo = true) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("autoEnrichSeo", String(autoEnrichSeo));
+    return api.post<{ success: boolean; data: BulkExamValidationResponse }>(
+      "/exams/bulk/validate",
+      formData,
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 120_000,
+      },
+    );
+  },
+
+  executeBulkImport: (
+    rows: any[],
+    updateStrategy: "SKIP_EXISTING" | "UPDATE_EXISTING" = "SKIP_EXISTING",
+    autoEnrichSeo = true,
+  ) =>
+    api.post<{ success: boolean; data: BulkExamImportResponse }>(
+      "/exams/bulk/import",
+      { rows, updateStrategy, autoEnrichSeo },
+      { timeout: 120_000 },
+    ),
 };

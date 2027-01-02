@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   ChevronRight, Calendar, Clock, Users, FileText, CheckCircle2,
-  AlertCircle, BookOpen, ChevronDown, ChevronUp, ArrowRight, Phone, GraduationCap, Download
+  AlertCircle, BookOpen, ChevronDown, ChevronUp, ArrowRight, Phone, GraduationCap, Download, Sparkles, Globe, MapPin
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { examsApi } from "../../api/exams.api";
@@ -91,20 +91,105 @@ export default function ExamDetailPage() {
   });
   const { icon: Icon, color, bg } = getDefaultExamData(apiExam?.category || "");
 
+  // Dynamic SEO, AEO & GEO Head Injection (Meta, Canonical, OG, Twitter, JSON-LD)
+  useEffect(() => {
+    if (!apiExam) return;
+    const setMeta = (attr: "name" | "property", key: string, content?: string) => {
+      if (!content) return;
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    document.title =
+      apiExam.seoTitle ||
+      `${apiExam.examName} Exam Date, Eligibility, Syllabus & Pattern | Swayam Admission`;
+    setMeta(
+      "name",
+      "description",
+      apiExam.seoDescription ||
+        apiExam.aiSummary ||
+        apiExam.description ||
+        `${apiExam.examName} entrance exam details.`,
+    );
+    if (Array.isArray(apiExam.seoKeywords) && apiExam.seoKeywords.length > 0) {
+      setMeta("name", "keywords", apiExam.seoKeywords.join(", "));
+    }
+    setMeta("name", "robots", apiExam.metaRobots || "index, follow");
+    setMeta("property", "og:title", apiExam.ogTitle || apiExam.seoTitle || apiExam.examName);
+    setMeta(
+      "property",
+      "og:description",
+      apiExam.ogDescription || apiExam.seoDescription || apiExam.aiSummary || apiExam.description,
+    );
+    setMeta("property", "og:type", "article");
+    if (apiExam.ogImage) setMeta("property", "og:image", apiExam.ogImage);
+    setMeta("name", "twitter:card", apiExam.twitterCard || "summary_large_image");
+    setMeta("name", "twitter:title", apiExam.ogTitle || apiExam.seoTitle || apiExam.examName);
+    setMeta(
+      "name",
+      "twitter:description",
+      apiExam.ogDescription || apiExam.seoDescription || apiExam.aiSummary,
+    );
+
+    const canonicalHref = apiExam.canonicalUrl || window.location.href;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalHref);
+
+    if (Array.isArray(apiExam.schemaOrg) && apiExam.schemaOrg.length > 0) {
+      const existing = document.getElementById("json-ld-schema-exam");
+      if (existing) existing.remove();
+      const script = document.createElement("script");
+      script.type = "application/ld+json";
+      script.id = "json-ld-schema-exam";
+      script.innerHTML = JSON.stringify(apiExam.schemaOrg);
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      const existing = document.getElementById("json-ld-schema-exam");
+      if (existing) existing.remove();
+    };
+  }, [apiExam]);
+
+  const linkedColleges = Array.isArray(apiExam?.courses)
+    ? Array.from(
+        new Set(
+          apiExam.courses
+            .map((c) => c.course?.college?.name)
+            .filter((n): n is string => Boolean(n)),
+        ),
+      )
+    : [];
+
   const exam = apiExam ? {
     name: apiExam.examName,
     fullName: apiExam.examName,
     category: apiExam.category,
+    level: apiExam.state?.name
+      ? `${apiExam.state.name} State Level`
+      : apiExam.level === "CENTRAL" || apiExam.level === "NATIONAL"
+        ? "Central / National Level"
+        : apiExam.level || "National",
     conducting: apiExam.conductedBy || "TBA",
     mode: apiExam.examMode || "TBA",
-    frequency: "TBA", // Fallback
-    nextDate: apiExam.examDate ? new Date(apiExam.examDate).toLocaleDateString() : "TBA",
-    registrationEnd: apiExam.applicationEnd ? new Date(apiExam.applicationEnd).toLocaleDateString() : "TBA",
-    totalApplicants: "N/A",
+    frequency: apiExam.state?.name ? `${apiExam.state.name} State Exam` : "All India",
+    nextDate: apiExam.examDate ? new Date(apiExam.examDate).toLocaleDateString("en-IN") : "TBA",
+    registrationEnd: apiExam.applicationEnd ? new Date(apiExam.applicationEnd).toLocaleDateString("en-IN") : "TBA",
+    totalApplicants: apiExam.applicationFee ? `₹${apiExam.applicationFee} Fee` : "Check Portal",
     difficulty: "Moderate",
-    description: "Entrance examination.",
+    description: apiExam.description || apiExam.aiSummary || "Entrance examination details and schedule.",
     eligibility: apiExam.eligibility || "Check official website",
-    topColleges: ["Top College 1", "Top College 2", "Top College 3"],
+    topColleges: linkedColleges.length > 0 ? linkedColleges : ["Explore Participating Colleges"],
   } : null;
 
   let patternRaw: any = null;
@@ -126,20 +211,34 @@ export default function ExamDetailPage() {
   } catch(e) {}
 
   const detail = apiExam ? {
-    pattern: patternRaw || DEFAULT_DETAIL.pattern,
+    pattern: Array.isArray(patternRaw) ? patternRaw : DEFAULT_DETAIL.pattern,
+    patternText: typeof apiExam.pattern === "string" && !Array.isArray(patternRaw) ? apiExam.pattern : null,
     totalMarks: apiExam.totalMarks || DEFAULT_DETAIL.totalMarks,
     duration: apiExam.duration || DEFAULT_DETAIL.duration,
     marking: "+4 for correct, -1 for wrong",
-    syllabus: apiExam.syllabus ? [{ subject: "General", topics: apiExam.syllabus }] : DEFAULT_DETAIL.syllabus,
+    syllabus: Array.isArray(apiExam.syllabus) && apiExam.syllabus.length > 0
+      ? [{ subject: "Exam Syllabus", topics: apiExam.syllabus }]
+      : DEFAULT_DETAIL.syllabus,
     importantDates: [
-      { event: "Registration Opens", date: apiExam.applicationStart ? new Date(apiExam.applicationStart).toLocaleDateString() : "TBA" },
-      { event: "Registration Closes", date: apiExam.applicationEnd ? new Date(apiExam.applicationEnd).toLocaleDateString() : "TBA" },
-      { event: "Exam Date", date: apiExam.examDate ? new Date(apiExam.examDate).toLocaleDateString() : "TBA" },
-      { event: "Result", date: apiExam.resultDate ? new Date(apiExam.resultDate).toLocaleDateString() : "TBA" },
+      { event: "Registration Opens", date: apiExam.applicationStart ? new Date(apiExam.applicationStart).toLocaleDateString("en-IN") : "TBA" },
+      { event: "Registration Closes", date: apiExam.applicationEnd ? new Date(apiExam.applicationEnd).toLocaleDateString("en-IN") : "TBA" },
+      { event: "Exam Date", date: apiExam.examDate ? new Date(apiExam.examDate).toLocaleDateString("en-IN") : "TBA" },
+      { event: "Result", date: apiExam.resultDate ? new Date(apiExam.resultDate).toLocaleDateString("en-IN") : "TBA" },
+      ...(apiExam.counsellingDate
+        ? [{ event: "Counselling Starts", date: new Date(apiExam.counsellingDate).toLocaleDateString("en-IN") }]
+        : []),
     ],
     applicationSteps: DEFAULT_DETAIL.applicationSteps,
     counseling: DEFAULT_DETAIL.counseling,
-    faqs: faqsRaw.length ? faqsRaw : DEFAULT_DETAIL.faqs,
+    faqs: (Array.isArray(faqsRaw) && faqsRaw.length
+      ? faqsRaw
+      : Array.isArray(apiExam.aeoQuickAnswers) && apiExam.aeoQuickAnswers.length
+        ? apiExam.aeoQuickAnswers
+        : DEFAULT_DETAIL.faqs
+    ).map((f: any) => ({
+      q: f.q || f.question,
+      a: f.a || f.answer,
+    })),
   } : DEFAULT_DETAIL;
   const [activeTab, setActiveTab] = useState("Overview");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -179,7 +278,7 @@ export default function ExamDetailPage() {
               <div className="flex flex-wrap gap-3">
                 {[
                   { Icon: Calendar, label: exam?.nextDate },
-                  { Icon: Users, label: exam?.totalApplicants + " Applicants" },
+                  { Icon: Users, label: exam?.totalApplicants },
                   { Icon: Clock, label: exam?.frequency },
                   { Icon: FileText, label: exam?.mode },
                 ].map(({ Icon, label }) => (
@@ -216,15 +315,60 @@ export default function ExamDetailPage() {
             {/* OVERVIEW */}
             {activeTab === "Overview" && (
               <div className="space-y-5">
+                {/* AEO Quick Answer & TL;DR (Speakable for Voice/AI) */}
+                {(apiExam?.aiSummary || apiExam?.tldr) && (
+                  <div className="aeo-direct-answer bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
+                      <Sparkles size={16} className="text-amber-600" /> Quick Answer &amp; Overview
+                    </div>
+                    {apiExam?.aiSummary && (
+                      <p className="text-slate-800 text-sm leading-relaxed font-medium">{apiExam.aiSummary}</p>
+                    )}
+                    {apiExam?.tldr && (
+                      <p className="text-xs text-amber-900/90 font-semibold pt-1 border-t border-amber-200/60">
+                        TL;DR: {apiExam.tldr}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <div className="bg-white rounded-2xl p-5 border border-gray-100">
-                  <h3 className="mb-3" style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>About {exam?.name}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 style={{ fontSize: "16px", fontWeight: 700, color: "#4A7B5B" }}>About {exam?.name}</h3>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8F3EC] text-[#4A7B5B] text-xs font-semibold">
+                      <MapPin size={12} /> {exam?.level}
+                    </span>
+                  </div>
                   <p style={{ fontSize: "14px", color: "#4B5563", lineHeight: 1.7 }}>{exam?.description}</p>
+                  {apiExam?.geoSummary && apiExam.geoSummary !== exam?.description && (
+                    <p className="mt-3 pt-3 border-t border-gray-100 text-xs text-slate-600 leading-relaxed">
+                      {apiExam.geoSummary}
+                    </p>
+                  )}
                 </div>
+
+                {/* AEO Key Takeaways */}
+                {Array.isArray(apiExam?.keyTakeaways) && apiExam.keyTakeaways.length > 0 && (
+                  <div className="aeo-key-takeaways bg-white rounded-2xl p-5 border border-gray-100 space-y-2.5">
+                    <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#4A7B5B" }} className="flex items-center gap-2">
+                      <CheckCircle2 size={16} className="text-[#4A7B5B]" /> Key Highlights
+                    </h3>
+                    <ul className="grid sm:grid-cols-2 gap-2">
+                      {apiExam.keyTakeaways.map((point, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 bg-[#F8FAFC] p-2.5 rounded-xl border border-gray-100">
+                          <CheckCircle2 size={13} className="text-[#4A7B5B] shrink-0 mt-0.5" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     { label: "Total Marks", value: detail.totalMarks },
                     { label: "Duration", value: detail.duration },
-                    { label: "Total Applicants", value: exam?.totalApplicants },
+                    { label: "App Fee", value: exam?.totalApplicants },
                     { label: "Mode", value: exam?.mode },
                   ].map(s => (
                     <div key={s.label} className="bg-white rounded-2xl p-4 border border-gray-100 text-center">
@@ -251,6 +395,30 @@ export default function ExamDetailPage() {
                     ))}
                   </div>
                 </div>
+                {(apiExam?.officialWebsite || (Array.isArray(apiExam?.citations) && apiExam.citations.length > 0)) && (
+                  <div className="bg-white rounded-2xl p-5 border border-gray-100 space-y-2">
+                    <h4 style={{ fontSize: "13px", fontWeight: 700, color: "#4A7B5B" }} className="flex items-center gap-1.5">
+                      <Globe size={14} /> Official Authority &amp; References
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {apiExam?.officialWebsite && (
+                        <a
+                          href={apiExam.officialWebsite}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs px-3 py-1.5 rounded-lg bg-[#E8F3EC] text-[#4A7B5B] font-semibold hover:underline"
+                        >
+                          Official Website ↗
+                        </a>
+                      )}
+                      {(apiExam?.citations ?? []).slice(0, 4).map((cite, idx) => (
+                        <span key={idx} className="text-xs px-3 py-1.5 rounded-lg bg-[#F8FAFC] border border-gray-100 text-slate-600">
+                          {cite}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -264,6 +432,11 @@ export default function ExamDetailPage() {
                       Total: {detail.totalMarks} Marks
                     </span>
                   </div>
+                  {detail.patternText && (
+                    <div className="p-4 bg-[#F8FAFC] border-b border-gray-100 text-sm text-slate-700 leading-relaxed">
+                      {detail.patternText}
+                    </div>
+                  )}
                   <div className="divide-y divide-gray-50">
                     {detail.pattern.map((p: any) => (
                       <div key={p.section} className="flex items-center justify-between p-4">
