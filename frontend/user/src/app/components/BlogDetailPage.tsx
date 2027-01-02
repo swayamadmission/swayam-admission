@@ -25,6 +25,7 @@ import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "sonner";
 import { DetailPageSkeleton } from "./common/SkeletonLoaders";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 export default function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -171,10 +172,11 @@ export default function BlogDetailPage() {
               <span className="px-3 py-1 bg-[#4A7B5B]/10 text-[#4A7B5B] rounded-full text-xs font-bold uppercase tracking-wider">
                 {blog.category}
               </span>
-              <div className="flex items-center gap-4 text-xs text-slate-400 font-medium">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-medium">
                 <span className="flex items-center gap-1.5"><Calendar size={13} /> {blog.publishedAt ? new Date(blog.publishedAt).toLocaleDateString() : new Date(blog.createdAt).toLocaleDateString()}</span>
                 <span className="flex items-center gap-1.5"><Clock size={13} /> {blog.readingTime || 5} min read</span>
                 <span className="flex items-center gap-1.5"><User size={13} /> {blog.author?.fullName || "Editorial Staff"}</span>
+                <LastUpdatedBadge date={blog.updatedAt} fallbackDate={blog.publishedAt || blog.createdAt} />
               </div>
             </div>
 

@@ -4,6 +4,7 @@ import { Shield, FileText, Calendar, Cookie, MessageSquare, Send, CheckCircle2 }
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LegalUserApi, PublicLegalPolicy, CookieDeclaration } from "../../api/legal.api";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 function formatDateDDMMYYYY(dateStr?: string | null): string {
   if (!dateStr) return "-";
@@ -138,8 +139,14 @@ export default function PublicLegalPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#4A7B5B]">
+                  <div className="mt-5 pt-3 border-t border-[#F1F5F9] flex items-center justify-between gap-2 text-xs font-semibold text-[#4A7B5B]">
                     <span>Read Full Policy</span>
+                    <LastUpdatedBadge
+                      date={p.updatedAt}
+                      fallbackDate={p.publishedAt || p.effectiveDate}
+                      variant="inline"
+                      label="Updated"
+                    />
                   </div>
                 </Link>
               ))}

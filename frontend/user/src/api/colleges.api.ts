@@ -141,6 +141,8 @@ export interface College {
   featured?: boolean;
   verified?: boolean;
   status?: string;
+  createdAt?: string;
+  updatedAt?: string;
   seoTitle?: string;
   seoDescription?: string;
   seoKeywords?: string[];

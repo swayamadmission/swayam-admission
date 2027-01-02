@@ -1088,6 +1088,8 @@ export class ExamsService {
           geoEntityTags: geo.entityTags,
           geoTargetRegion: geo.targetRegion,
           citations: geo.citations,
+          createdAt: exam.createdAt,
+          updatedAt: exam.updatedAt,
         },
         true,
       );

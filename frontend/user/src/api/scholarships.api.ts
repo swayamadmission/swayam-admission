@@ -46,6 +46,8 @@ export interface Scholarship {
   schemaOrg?: any[];
   featured: boolean;
   status: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ScholarshipQueryParams {

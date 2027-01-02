@@ -374,6 +374,43 @@ export default function CollegeDetailDrawer({
                   )}
                 </div>
               </div>
+
+              {/* Automatic Upload & Update Timestamps */}
+              {(college.updatedAt || college.createdAt) && (
+                <div className="bg-white p-4 rounded-xl border border-[#F1F5F9] shadow-xs">
+                  <h3 className="text-xs font-semibold text-[#4A7B5B] uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#4A7B5B]" /> Record Timestamps
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#64748B]">
+                    <div>
+                      <span className="font-medium text-[#475569]">Created / Uploaded:</span>{" "}
+                      {college.createdAt
+                        ? new Date(college.createdAt).toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "—"}
+                    </div>
+                    <div>
+                      <span className="font-medium text-[#475569]">Last Updated:</span>{" "}
+                      <span className="font-semibold text-[#4A7B5B]">
+                        {college.updatedAt
+                          ? new Date(college.updatedAt).toLocaleString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

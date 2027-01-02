@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { scholarshipsApi } from "../../api/scholarships.api";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { DetailPageSkeleton } from "./common/SkeletonLoaders";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 const getCategoryColor = (category: string) => {
   switch (category?.toLowerCase()) {
@@ -369,7 +370,10 @@ export default function ScholarshipDetailPage() {
                 )}
               </div>
               <h1 className="mb-1" style={{ fontWeight: 800, color: "#4A7B5B", fontSize: "clamp(18px,3vw,26px)" }}>{scholarship?.name}</h1>
-              <p style={{ fontSize: "13px", color: "#64748b" }}>By {scholarship?.provider} • {scholarship?.students} beneficiaries</p>
+              <div className="flex flex-wrap items-center gap-3 mt-1">
+                <p style={{ fontSize: "13px", color: "#64748b" }}>By {scholarship?.provider} • {scholarship?.students}</p>
+                <LastUpdatedBadge date={apiScholarship?.updatedAt} fallbackDate={apiScholarship?.createdAt} />
+              </div>
             </div>
           </div>
 

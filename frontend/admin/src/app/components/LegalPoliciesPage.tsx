@@ -347,6 +347,7 @@ export default function LegalPoliciesPage() {
                       <th className="px-4 py-3.5">Status</th>
                       <th className="px-4 py-3.5">Effective Date</th>
                       <th className="px-4 py-3.5">Published Date</th>
+                      <th className="px-4 py-3.5">Last Updated</th>
                       <th className="px-4 py-3.5">Updated By</th>
                       <th className="px-4 py-3.5 text-right">Actions</th>
                     </tr>
@@ -393,6 +394,9 @@ export default function LegalPoliciesPage() {
                           </td>
                           <td className="px-4 py-3.5 text-xs text-[#64748B]">
                             {formatDateDDMMYYYY(p.publishedAt)}
+                          </td>
+                          <td className="px-4 py-3.5 text-xs font-medium text-[#4A7B5B]">
+                            {formatDateTimeDDMMYYYY(p.updatedAt || p.publishedAt || p.createdAt)}
                           </td>
                           <td className="px-4 py-3.5 text-xs text-[#64748B]">
                             {p.updatedBy || "System"}

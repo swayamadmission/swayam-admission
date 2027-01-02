@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { examsApi, Exam, ExamQueryParams } from "../../api/exams.api";
 import { geographyApi } from "../../api/geography.api";
 import { useDebounce } from "../../hooks/useDebounce";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 const getDefaultExamData = (category: string) => {
   let icon = FileText;
@@ -352,11 +353,17 @@ export default function ExamsPage() {
 
                   {/* Reg deadline alert */}
                   {exam.applicationEnd && (
-                    <div className="flex items-center gap-2 p-2.5 bg-red-50 rounded-xl mb-4">
+                    <div className="flex items-center gap-2 p-2.5 bg-red-50 rounded-xl mb-3">
                       <Bell size={12} className="text-red-400 shrink-0" />
                       <span style={{ fontSize: "11px", color: "#DC2626" }}>
                         Reg. Deadline: <strong>{new Date(exam.applicationEnd).toLocaleDateString("en-IN")}</strong>
                       </span>
+                    </div>
+                  )}
+
+                  {(exam.updatedAt || exam.createdAt) && (
+                    <div className="mb-3">
+                      <LastUpdatedBadge date={exam.updatedAt} fallbackDate={exam.createdAt} variant="inline" label="Updated" />
                     </div>
                   )}
 

@@ -9,6 +9,8 @@ export interface PublicLegalPolicy {
   version: string;
   effectiveDate: string;
   publishedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   changeSummary?: string | null;
 }
 

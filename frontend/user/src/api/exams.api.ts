@@ -75,6 +75,8 @@ export interface Exam {
   }>;
   featured: boolean;
   status: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ExamQueryParams {

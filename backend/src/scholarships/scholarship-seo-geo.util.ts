@@ -54,6 +54,8 @@ export interface ScholarshipSeoAeoGeoInput {
   geoEntityTags?: string[] | null;
   geoTargetRegion?: string | null;
   citations?: string[] | null;
+  createdAt?: Date | string | null;
+  updatedAt?: Date | string | null;
 }
 
 export type ScholarshipSeoAeoGeoScores = {
@@ -417,6 +419,8 @@ export function buildScholarshipSeoAeoGeoBundle(
         : [];
 
   // Schema.org JSON-LD Graph (SEO + AEO + GEO)
+  const dateModifiedIso = formatIsoDate(s.updatedAt || s.createdAt);
+  const datePublishedIso = formatIsoDate(s.createdAt);
   const schemas: any[] = [];
   schemas.push({
     '@context': 'https://schema.org',
@@ -426,6 +430,8 @@ export function buildScholarshipSeoAeoGeoBundle(
     name: seoTitle || name,
     description: seoDescription || aiSummary,
     inLanguage: 'en-IN',
+    ...(datePublishedIso ? { datePublished: datePublishedIso } : {}),
+    ...(dateModifiedIso ? { dateModified: dateModifiedIso } : {}),
     speakable: {
       '@type': 'SpeakableSpecification',
       cssSelector: ['.aeo-direct-answer', '.aeo-key-takeaways', 'h1'],

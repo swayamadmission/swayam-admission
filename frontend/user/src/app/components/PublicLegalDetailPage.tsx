@@ -4,6 +4,7 @@ import { Shield, Calendar, ArrowLeft, FileText, CheckCircle2 } from "lucide-reac
 import { LegalUserApi, PublicLegalPolicy } from "../../api/legal.api";
 import { LegalDocumentSkeleton } from "./common/SkeletonLoaders";
 import LegalDocumentRenderer from "./common/LegalDocumentRenderer";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 function formatDateDDMMYYYY(dateStr?: string | null): string {
   if (!dateStr) return "-";
@@ -130,6 +131,7 @@ export default function PublicLegalDetailPage() {
                       <span>Published: <strong className="text-[#1E293B]">{formatDateDDMMYYYY(policy.publishedAt)}</strong></span>
                     </>
                   )}
+                  <LastUpdatedBadge date={policy.updatedAt} fallbackDate={policy.publishedAt || policy.effectiveDate} />
                 </div>
 
                 {policy.changeSummary && (

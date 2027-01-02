@@ -9,6 +9,7 @@ import { blogsApi, PublicBlogQueryParams } from "../../api/blogs.api";
 import { alertsApi } from "../../api/alerts.api";
 import { useDebounce } from "../../hooks/useDebounce";
 import { formatIndianDate } from "../../utils/date.utils";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 const CATEGORIES = [
   { id: "all", label: "All Articles", icon: Newspaper },
@@ -181,14 +182,16 @@ export default function BlogPage() {
                   <p className="mb-4 line-clamp-3" style={{ fontSize: "14px", color: "#64748b", lineHeight: 1.7 }}>
                     {featured.excerpt || (featured as any).tldr}
                   </p>
-                  <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center gap-3" style={{ fontSize: "12px", color: "#94a3b8" }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <div className="flex flex-wrap items-center gap-3" style={{ fontSize: "12px", color: "#94a3b8" }}>
                       <span>{featured.publishedAt ? formatIndianDate(featured.publishedAt) : "Recent"}</span>
                       <span>·</span>
                       <div className="flex items-center gap-1">
                         <Clock size={12} />
                         {featured.readingTime || 5} min read
                       </div>
+                      <span>·</span>
+                      <LastUpdatedBadge date={featured.updatedAt} fallbackDate={featured.publishedAt || featured.createdAt} variant="inline" label="Updated" />
                     </div>
                     <div className="flex items-center gap-1.5 text-[#4A7B5B]" style={{ fontSize: "13px", fontWeight: 600 }}>
                       Read Article
@@ -287,8 +290,8 @@ export default function BlogPage() {
                       </div>
                     </div>
 
-                    <div className="p-4 pt-0 flex items-center justify-between text-slate-400 text-[11px]">
-                      <span>{blog.publishedAt ? formatIndianDate(blog.publishedAt) : "Recent"}</span>
+                    <div className="p-4 pt-0 flex flex-wrap items-center justify-between gap-1 text-slate-400 text-[11px]">
+                      <LastUpdatedBadge date={blog.updatedAt} fallbackDate={blog.publishedAt || blog.createdAt} variant="inline" label="Updated" />
                       <span className="flex items-center gap-1 text-[#4A7B5B]" style={{ fontSize: "11px", fontWeight: 600 }}>
                         Read Article
                       </span>

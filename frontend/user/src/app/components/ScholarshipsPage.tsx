@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { scholarshipsApi, Scholarship as ApiScholarship, ScholarshipQueryParams } from "../../api/scholarships.api";
 import { geographyApi } from "../../api/geography.api";
 import { useDebounce } from "../../hooks/useDebounce";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 const getCategoryColor = (category: string) => {
   switch (category?.toLowerCase()) {
@@ -351,7 +352,10 @@ export default function ScholarshipsPage() {
                     {(s as any).badge && <span className="px-2 py-0.5 rounded-full" style={{ fontSize: "10px", fontWeight: 600, backgroundColor: style.bg, color: style.color }}>{(s as any).badge}</span>}
                   </div>
                   <p className="mb-2" style={{ fontSize: "12px", color: "#64748b" }}>{s.provider || "N/A"}</p>
-                  <p className="mb-3" style={{ fontSize: "12px", color: "#475569" }}>{s.eligibility || "See official website for eligibility criteria."}</p>
+                  <p className="mb-2" style={{ fontSize: "12px", color: "#475569" }}>{s.eligibility || "See official website for eligibility criteria."}</p>
+                  {(s.updatedAt || s.createdAt) && (
+                    <LastUpdatedBadge date={s.updatedAt} fallbackDate={s.createdAt} variant="inline" label="Updated" />
+                  )}
                 </div>
                 <div className="shrink-0 text-right sm:text-right">
                   <div style={{ fontSize: "16px", fontWeight: 800, color: style.color }}>{s.amount ? `₹${s.amount}` : "Varies"}</div>

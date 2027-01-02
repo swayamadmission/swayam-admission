@@ -892,6 +892,8 @@ export class ScholarshipsService {
           geoEntityTags: geo.entityTags,
           geoTargetRegion: geo.targetRegion,
           citations: geo.citations,
+          createdAt: s.createdAt,
+          updatedAt: s.updatedAt,
         },
         true,
       );

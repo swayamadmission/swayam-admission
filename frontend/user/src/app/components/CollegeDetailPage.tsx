@@ -51,6 +51,7 @@ import { studyMaterialsApi } from "../../api/study-materials.api";
 import { usersApi } from "../../api/users.api";
 import { useAuth as useAuthContext } from "../../context/AuthContext";
 import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
+import { LastUpdatedBadge, formatLastUpdatedDateTime } from "./common/LastUpdatedBadge";
 
 const TABS = ["Overview", "Courses & Fees", "Hostel", "Placement", "Study Materials", "Gallery"];
 
@@ -413,6 +414,7 @@ export default function CollegeDetailPage() {
                       ({approvedReviews.length > 0 ? `${approvedReviews.length} verified reviews` : apiCollege._count?.applications ? `${apiCollege._count.applications * 12}+ applicants` : "Verified Institution"})
                     </span>
                   </div>
+                  <LastUpdatedBadge date={apiCollege.updatedAt} fallbackDate={apiCollege.createdAt} variant="light" />
                 </div>
               </div>
             </div>
@@ -1815,6 +1817,14 @@ export default function CollegeDetailPage() {
                   <span className="text-gray-400">Hostel</span>
                   <span className="font-semibold text-[#4A7B5B]">{hostelAvailable ? "Available" : "No"}</span>
                 </div>
+                {(apiCollege.updatedAt || apiCollege.createdAt) && (
+                  <div className="flex justify-between gap-2 pt-2 border-t border-gray-100">
+                    <span className="text-gray-400 shrink-0">Last Updated</span>
+                    <span className="font-semibold text-[#4A7B5B] text-right">
+                      {formatLastUpdatedDateTime(apiCollege.updatedAt || apiCollege.createdAt)}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

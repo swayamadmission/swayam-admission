@@ -10,6 +10,7 @@ import { studyMaterialsApi, StudyMaterial } from "../../api/study-materials.api"
 import { usePublicSettings } from "../../context/PublicSettingsContext";
 import { ZIAF_GRADIENT, ZiafAiLogo } from "./common/ZiafAiBrand";
 import { DetailPageSkeleton } from "./common/SkeletonLoaders";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 import { Cpu, Stethoscope, TrendingUp, Scale } from "lucide-react";
 
@@ -275,7 +276,7 @@ export default function ExamDetailPage() {
                 )}
               </div>
               <p style={{ fontSize: "13px", color: "#64748b" }} className="mb-3">{exam?.fullName} · Conducted by {exam?.conducting}</p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {[
                   { Icon: Calendar, label: exam?.nextDate },
                   { Icon: Users, label: exam?.totalApplicants },
@@ -286,6 +287,7 @@ export default function ExamDetailPage() {
                     <Icon size={13} className="text-[#4A7B5B]" />{label}
                   </div>
                 ))}
+                <LastUpdatedBadge date={apiExam?.updatedAt} fallbackDate={apiExam?.createdAt} />
               </div>
             </div>
             <div className="flex gap-2 shrink-0">

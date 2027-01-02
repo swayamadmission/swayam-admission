@@ -13,6 +13,7 @@ import PageBannerSlider from "./common/PageBannerSlider";
 import { CollegeCardGridSkeleton } from "./common/SkeletonLoaders";
 import { Skeleton } from "./ui/skeleton";
 import { getCollegeAccreditations } from "../../utils/collegeAccreditations";
+import { LastUpdatedBadge } from "./common/LastUpdatedBadge";
 
 const COURSES_FILTER = ["All Courses","B.Tech","MBA","BCA","MCA","Nursing","Law","BBA","Hotel Management"];
 const TYPES = ["All Types","Government","Private","Deemed"];
@@ -440,6 +441,11 @@ export default function CollegesPage() {
                     <div style={{fontSize:"10px",color:"#94a3b8"}}>Verified</div>
                   </div>
                 </div>
+                {(c.updatedAt || c.createdAt) && (
+                  <div className="mb-3">
+                    <LastUpdatedBadge date={c.updatedAt} fallbackDate={c.createdAt} variant="inline" label="Updated" />
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <span className="flex-1 text-center py-2 bg-[#E8F3EC] text-[#4A7B5B] rounded-xl" style={{fontSize:"11px",fontWeight:600}}>View Details</span>
                   <Link to="/apply-now" onClick={e=>e.stopPropagation()} className="flex-1 text-center py-2 bg-[#4A7B5B] text-white rounded-xl hover:bg-[#3d6b4d] transition-colors" style={{fontSize:"11px",fontWeight:600}}>Apply Now</Link>

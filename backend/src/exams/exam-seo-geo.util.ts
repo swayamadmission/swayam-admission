@@ -53,6 +53,8 @@ export interface ExamSeoAeoGeoInput {
   // GEO
   geoSummary?: string | null;
   geoEntityTags?: string[] | null;
+  createdAt?: Date | string | null;
+  updatedAt?: Date | string | null;
   geoTargetRegion?: string | null;
   citations?: string[] | null;
 }
@@ -427,6 +429,9 @@ export function buildExamSeoAeoGeoBundle(
   const schemas: any[] = [];
 
   // 1. WebPage with Speakable (AEO Voice & AI Extraction)
+  const dateModifiedIso = formatIsoDate(exam.updatedAt || exam.createdAt);
+  const datePublishedIso = formatIsoDate(exam.createdAt);
+
   schemas.push({
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -435,6 +440,8 @@ export function buildExamSeoAeoGeoBundle(
     name: seoTitle || name,
     description: seoDescription || aiSummary,
     inLanguage: 'en-IN',
+    ...(datePublishedIso ? { datePublished: datePublishedIso } : {}),
+    ...(dateModifiedIso ? { dateModified: dateModifiedIso } : {}),
     speakable: {
       '@type': 'SpeakableSpecification',
       cssSelector: ['.aeo-direct-answer', '.aeo-key-takeaways', 'h1'],
