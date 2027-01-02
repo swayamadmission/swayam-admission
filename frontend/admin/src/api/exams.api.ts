@@ -1,4 +1,11 @@
 import api from "./axios";
+import { organizationApi } from "./organization.api";
+import {
+  executeExamImportClient,
+  generateClientExamTemplate,
+  validateExamUploadClient,
+  type StateRef,
+} from "../utils/examBulkClient";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -282,48 +289,108 @@ export const examsApi = {
     api.get("/exams/export", { params, responseType: "blob" }),
 
   downloadBulkTemplate: async (format: "xlsx" | "csv" = "xlsx") => {
-    const res = await api.get("/exams/bulk/template", {
-      params: { format },
-      responseType: "blob",
-    });
-    const ext = format === "csv" ? "csv" : "xlsx";
-    const mime =
-      format === "csv"
-        ? "text/csv;charset=utf-8;"
-        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    const blob = new Blob([res.data as BlobPart], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `swayam_entrance_exams_bulk_template.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+    if (isOnline) {
+      try {
+        const res = await api.get("/exams/bulk/template", {
+          params: { format },
+          responseType: "blob",
+          timeout: 15000,
+        });
+        const contentType = String(res.headers?.["content-type"] || "").toLowerCase();
+        const blobData = res.data instanceof Blob ? res.data : new Blob([res.data]);
+        const isInvalid =
+          blobData.size === 0 ||
+          contentType.includes("application/json") ||
+          contentType.includes("text/html");
+        if (!isInvalid) {
+          const ext = format === "csv" ? "csv" : "xlsx";
+          const mime =
+            format === "csv"
+              ? "text/csv;charset=utf-8;"
+              : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          const blob = new Blob([blobData], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `swayam_entrance_exams_bulk_template.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          return;
+        }
+      } catch {
+        // Fall back seamlessly to client-side .xlsx/.csv generator if backend route is deploying/unavailable
+      }
+    }
+
+    let statesList: StateRef[] = [];
+    try {
+      const stRes = await organizationApi.getStates();
+      const raw = Array.isArray(stRes) ? stRes : (stRes as any)?.data || [];
+      statesList = Array.isArray(raw) ? raw : [];
+    } catch {
+      // Uses built-in full Indian States & UTs fallback list
+    }
+    generateClientExamTemplate(format, statesList);
   },
 
-  validateBulkUpload: (file: File, autoEnrichSeo = true) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("autoEnrichSeo", String(autoEnrichSeo));
-    return api.post<{ success: boolean; data: BulkExamValidationResponse }>(
-      "/exams/bulk/validate",
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-        timeout: 120_000,
-      },
-    );
+  validateBulkUpload: async (file: File, autoEnrichSeo = true) => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("autoEnrichSeo", String(autoEnrichSeo));
+      return await api.post<{ success: boolean; data: BulkExamValidationResponse }>(
+        "/exams/bulk/validate",
+        formData,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+          timeout: 120_000,
+        },
+      );
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.apiError?.statusCode;
+      if (status !== 404) throw err;
+    }
+
+    const [stRes, exRes] = await Promise.all([
+      organizationApi.getStates().catch(() => []),
+      api.get<ExamListResponse>("/exams", { params: { page: 1, limit: 1000 } }).catch(() => ({ data: { data: [] } })),
+    ]);
+    const statesList: StateRef[] = Array.isArray(stRes) ? stRes : (stRes as any)?.data || [];
+    const existingExams: Exam[] = (exRes as any)?.data?.data ?? (Array.isArray((exRes as any)?.data) ? (exRes as any).data : []);
+    const result = await validateExamUploadClient(file, autoEnrichSeo, statesList, existingExams);
+    return { data: { success: true, data: result } } as any;
   },
 
-  executeBulkImport: (
+  executeBulkImport: async (
     rows: any[],
     updateStrategy: "SKIP_EXISTING" | "UPDATE_EXISTING" = "SKIP_EXISTING",
     autoEnrichSeo = true,
-  ) =>
-    api.post<{ success: boolean; data: BulkExamImportResponse }>(
-      "/exams/bulk/import",
-      { rows, updateStrategy, autoEnrichSeo },
-      { timeout: 120_000 },
-    ),
+  ) => {
+    try {
+      return await api.post<{ success: boolean; data: BulkExamImportResponse }>(
+        "/exams/bulk/import",
+        { rows, updateStrategy, autoEnrichSeo },
+        { timeout: 120_000 },
+      );
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.apiError?.statusCode;
+      if (status !== 404) throw err;
+    }
+
+    const exRes = await api
+      .get<ExamListResponse>("/exams", { params: { page: 1, limit: 1000 } })
+      .catch(() => ({ data: { data: [] } }));
+    const existingExams: Exam[] = (exRes as any)?.data?.data ?? (Array.isArray((exRes as any)?.data) ? (exRes as any).data : []);
+    const result = await executeExamImportClient(
+      rows,
+      updateStrategy,
+      existingExams,
+      (payload) => api.post<Exam>("/exams", payload).then((r) => r.data),
+      (id, payload) => api.patch<Exam>(`/exams/${id}`, payload).then((r) => r.data),
+    );
+    return { data: { success: true, data: result } } as any;
+  },
 };

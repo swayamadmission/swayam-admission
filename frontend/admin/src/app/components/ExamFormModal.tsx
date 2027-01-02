@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { examsApi, type Exam, type CreateExamPayload } from "../../api/exams.api";
+import { isDuplicateExamScopeClient } from "../../utils/examBulkClient";
 import { coursesApi } from "../../api/courses.api";
 import { organizationApi, StateItem } from "../../api/organization.api";
 
@@ -246,8 +247,23 @@ export default function ExamFormModal({ isOpen, onClose, exam }: ExamFormModalPr
   }, [exam, isOpen]);
 
   const mutation = useMutation({
-    mutationFn: (data: CreateExamPayload) => {
+    mutationFn: async (data: CreateExamPayload) => {
       if (exam?.id) return examsApi.update(exam.id, data);
+      const existingRes = await examsApi
+        .findAll({ q: data.examName, limit: 100 })
+        .catch(() => null);
+      const existingList = existingRes?.data?.data ?? [];
+      const dup = existingList.find((ex) =>
+        isDuplicateExamScopeClient(
+          { examName: data.examName, stateId: data.stateId || null },
+          { examName: ex.examName, stateId: ex.stateId || null },
+        ),
+      );
+      if (dup) {
+        throw new Error(
+          `Exam "${dup.examName}" already exists. Duplicate exams cannot be added.`,
+        );
+      }
       return examsApi.create(data);
     },
     onSuccess: () => {

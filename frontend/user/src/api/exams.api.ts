@@ -94,6 +94,29 @@ export const examsApi = {
   findAll: (params?: ExamQueryParams) => 
     api.get<{ data: Exam[], total: number }>("/exams", { params }),
 
-  findById: (id: string) => 
-    api.get<Exam>(`/exams/${id}`),
+  findById: async (idOrSlug: string) => {
+    try {
+      return await api.get<Exam>(`/exams/${idOrSlug}`);
+    } catch (err: any) {
+      if (err?.response?.status === 404 && idOrSlug) {
+        const listRes = await api.get<{ data: Exam[] }>("/exams", {
+          params: { limit: 200 },
+        });
+        const list = Array.isArray(listRes?.data?.data)
+          ? listRes.data.data
+          : Array.isArray(listRes?.data)
+            ? (listRes.data as unknown as Exam[])
+            : [];
+        const matched = list.find(
+          (e) =>
+            e.slug?.toLowerCase() === idOrSlug.toLowerCase() ||
+            e.id === idOrSlug,
+        );
+        if (matched?.id) {
+          return await api.get<Exam>(`/exams/${matched.id}`);
+        }
+      }
+      throw err;
+    }
+  },
 };

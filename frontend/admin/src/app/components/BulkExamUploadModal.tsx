@@ -72,7 +72,7 @@ export default function BulkExamUploadModal({
     } catch (err: any) {
       alert(
         "Failed to download template: " +
-          (err?.response?.data?.message || err?.message || "Unknown error"),
+          (err?.apiError?.userMessage || err?.response?.data?.message || err?.message || "Unknown error"),
       );
     } finally {
       setIsDownloadingTemplate(null);
@@ -104,7 +104,8 @@ export default function BulkExamUploadModal({
     } catch (err: any) {
       alert(
         "Validation error: " +
-          (err?.response?.data?.message ||
+          (err?.apiError?.userMessage ||
+            err?.response?.data?.message ||
             err?.message ||
             "Could not validate file"),
       );
@@ -151,7 +152,7 @@ export default function BulkExamUploadModal({
     } catch (err: any) {
       alert(
         "Import error: " +
-          (err?.response?.data?.message || err?.message || "Bulk import failed"),
+          (err?.apiError?.userMessage || err?.response?.data?.message || err?.message || "Bulk import failed"),
       );
     } finally {
       setIsImporting(false);
